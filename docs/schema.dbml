@@ -1,0 +1,698 @@
+Enum "public"."CONCEPTO_CONTABLE" {
+    "VENTAS"
+    "MERCADERIAS"
+    "DEUDORES"
+    "PROVEEDORES"
+    "AJUSTES_STOCK"
+    "CMV"
+    "DIFERENCIA_CAJA"
+    "DESCUENTOS_OTORGADOS"
+    "RECARGOS_FINANCIEROS"
+}
+
+Enum "public"."DIRECCION_MOVIMIENTO_STOCK" {
+    "ENTRADA"
+    "SALIDA"
+}
+
+Enum "public"."ESTADO_CAJA" {
+    "ABIERTA"
+    "CERRADA"
+}
+
+Enum "public"."ESTADO_OPERACION" {
+    "CONFIRMADA"
+    "ANULADA"
+}
+
+Enum "public"."ESTADO_PAGO" {
+    "PENDIENTE"
+    "PARCIAL"
+    "PAGADO"
+}
+
+Enum "public"."FORMA_PAGO" {
+    "EFECTIVO"
+    "TRANSFERENCIA"
+    "DEBITO"
+    "CREDITO"
+    "QR"
+    "CHEQUE"
+}
+
+Enum "public"."TIPO_CUENTA_CONTABLE" {
+    "ACTIVO"
+    "PASIVO"
+    "PATRIMONIO_NETO"
+    "INGRESO"
+    "EGRESO"
+}
+
+Enum "public"."TIPO_CUENTA_FONDO" {
+    "EFECTIVO"
+    "BANCO"
+    "BILLETERA_VIRTUAL"
+}
+
+Enum "public"."TIPO_MOVIMIENTO_FONDO" {
+    "TRANSFERENCIA_INTERNA"
+    "APORTE_SOCIO"
+    "RETIRO_SOCIO"
+    "GASTO_MENOR"
+    "INGRESO_EXTRA"
+}
+
+Enum "public"."TIPO_MOVIMIENTO_STOCK" {
+    "VENTA"
+    "COMPRA"
+    "MERMA"
+    "AJUSTE"
+    "DEVOLUCION_CLIENTE"
+    "ANULACION_VENTA"
+    "ANULACION_COMPRA"
+}
+
+Enum "public"."TIPO_PROMOCION" {
+    "PORCENTAJE"
+    "LLEVA_PAGA"
+    "PRECIO_CANTIDAD"
+    "COMBO"
+}
+
+Enum "public"."UNIDAD_MEDIDA" {
+    "UNIDAD"
+    "KG"
+    "LITRO"
+}
+
+Table "public"."categorias" {
+  "id" bigint [pk, not null, increment]
+  "nombre" varchar(255) [unique, not null, note: 'Ej: Lacteos, Gaseosas, Limpieza']
+  "activo" boolean [not null, default: true]
+}
+
+Table "public"."configuracion_local" {
+  "id" smallint [pk, not null, default: 1]
+  "nombre_fantasia" text [not null]
+  "razon_social" text
+  "cuit" varchar(20)
+  "direccion" text
+  "telefono" varchar(50)
+  "zona_horaria" varchar(50) [not null, default: 'America/Argentina/Buenos_Aires', note: 'Corte diario para reportes en servidor UTC']
+  "limite_credito_default" numeric(14,2) [not null, default: 20000, note: 'Valor inicial para nuevos clientes']
+  "permite_stock_negativo" boolean [not null, default: true, note: 'Permite vender con stock en cero o negativo']
+
+  checks {
+    `id = 1`
+    `limite_credito_default >= 0`
+  }
+}
+
+Table "public"."cuentas_automaticas" {
+  "concepto" CONCEPTO_CONTABLE [pk, not null]
+  "cuenta_contable_id" bigint [not null, ref: > "public"."cuentas_contables"."id"]
+}
+
+Table "public"."productos" {
+  "id" bigint [pk, not null, increment]
+  "sku" varchar(100) [unique]
+  "nombre" text [not null]
+  "categoria_id" bigint [not null, ref: > "public"."categorias"."id"]
+  "rubro_id" bigint [not null, note: 'Rubro por defecto del producto', ref: > "public"."rubros"."id"]
+  "plu" int [unique, note: 'Codigo de balanza']
+  "unidad_medida" UNIDAD_MEDIDA [not null, default: 'UNIDAD']
+  "precio_venta" numeric(14,2) [not null]
+  "precio_compra" numeric(14,2) [not null]
+  "controla_stock" boolean [not null, default: true]
+  "stock_actual" numeric(14,3) [not null, default: 0, note: 'Cache de movimientos_stock']
+  "stock_minimo" numeric(14,3) [not null, default: 0]
+  "activo" boolean [not null, default: true]
+
+  Indexes {
+    categoria_id [name: "idx_productos_categoria_id"]
+    nombre [name: "idx_productos_nombre"]
+    rubro_id [name: "idx_productos_rubro_id"]
+  }
+
+  checks {
+    `precio_venta >= 0 AND precio_compra >= 0`
+    `stock_minimo >= 0`
+  }
+}
+
+Table "public"."proveedores" {
+  "id" bigint [pk, not null, increment]
+  "razon_social" text [not null]
+  "nombre_fantasia" text
+  "cuit" varchar(20) [unique]
+  "telefono" varchar(50) [not null]
+  "telefono_opcional" varchar(50)
+  "saldo" numeric(14,2) [not null, default: 0, note: 'Positivo = deuda con proveedor; cache contable']
+  "activo" boolean [not null, default: true]
+}
+
+Table "public"."compras" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar compras ante reintentos de red']
+  "proveedor_id" bigint [not null, ref: > "public"."proveedores"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "nro_comprobante" varchar(100)
+  "estado" ESTADO_OPERACION [not null, default: 'CONFIRMADA']
+  "estado_pago" ESTADO_PAGO [not null, default: 'PENDIENTE']
+  "total" numeric(14,2) [not null]
+  "fecha" timestamptz [not null, default: `now()`]
+  "anulada_en" timestamptz
+  "anulada_por_usuario_id" bigint [ref: > "public"."usuarios"."id"]
+  "motivo_anulacion" text
+
+  Indexes {
+    fecha [name: "idx_compras_fecha"]
+    (proveedor_id, nro_comprobante) [unique, name: "idx_compras_proveedor_id_nro_comprobante", note: 'Evita duplicar facturas; los NULL no colisionan']
+  }
+
+  checks {
+    `total > 0`
+    `(estado = 'CONFIRMADA' AND anulada_en IS NULL AND anulada_por_usuario_id IS NULL AND motivo_anulacion IS NULL)
+    OR
+    (estado = 'ANULADA' AND anulada_en IS NOT NULL AND anulada_por_usuario_id IS NOT NULL AND motivo_anulacion IS NOT NULL)`
+  }
+}
+
+Table "public"."sesiones_usuario" {
+  "id" bigint [pk, not null, increment]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "token_hash" text [unique, not null, note: 'Hash del refresh token activo']
+  "user_agent" text
+  "ip" varchar(45)
+  "expira_en" timestamptz [not null]
+  "revocado_en" timestamptz
+  "creado_en" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    expira_en [name: "idx_sesiones_usuario_expira_en"]
+    (usuario_id, revocado_en) [name: "idx_sesiones_usuario_usuario_id_revocado_en"]
+  }
+
+  checks {
+    `expira_en > creado_en`
+  }
+}
+
+Table "public"."usuarios" {
+  "id" bigint [pk, not null, increment]
+  "nombre_completo" text [not null]
+  "email" varchar(255) [unique, not null, note: 'Usar citext o unique sobre lower(email) en PG']
+  "password_hash" text [not null]
+  "activo" boolean [not null, default: true]
+  "creado_en" timestamptz [not null, default: `now()`]
+  "actualizado_en" timestamptz [not null, default: `now()`]
+}
+
+Table "public"."usuario_roles" {
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "rol_id" bigint [not null, ref: > "public"."roles"."id"]
+
+  Indexes {
+    (usuario_id, rol_id) [pk]
+  }
+}
+
+Table "public"."cuentas_contables" {
+  "id" bigint [pk, not null, increment]
+  "padre_id" bigint [note: 'Cuenta agrupadora; null si es raiz', ref: > "public"."cuentas_contables"."id"]
+  "codigo" varchar(50) [unique, not null, note: 'Ej: 1.1.01, 4.1.01']
+  "nombre" varchar(255) [unique, not null]
+  "tipo" TIPO_CUENTA_CONTABLE [not null]
+  "imputable" boolean [not null, default: true, note: 'Solo cuentas imputables reciben lineas_asiento']
+  "activo" boolean [not null, default: true]
+}
+
+Table "public"."roles" {
+  "id" bigint [pk, not null, increment]
+  "nombre" varchar(100) [unique, not null, note: 'Ej: SUPERADMIN, VENDEDOR, CONTROL_STOCK']
+  "descripcion" text
+  "creado_en" timestamptz [not null, default: `now()`]
+}
+
+Table "public"."rol_permisos" {
+  "rol_id" bigint [not null, ref: > "public"."roles"."id"]
+  "permiso_id" bigint [not null, ref: > "public"."permisos"."id"]
+
+  Indexes {
+    (rol_id, permiso_id) [pk]
+  }
+}
+
+Table "public"."historial_precios" {
+  "id" bigint [pk, not null, increment]
+  "producto_id" bigint [not null, ref: > "public"."productos"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "precio_compra_anterior" numeric(14,2) [not null]
+  "precio_compra_nuevo" numeric(14,2) [not null]
+  "precio_venta_anterior" numeric(14,2) [not null]
+  "precio_venta_nuevo" numeric(14,2) [not null]
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (producto_id, fecha) [name: "idx_historial_precios_producto_id_fecha"]
+  }
+}
+
+Table "public"."permisos" {
+  "id" bigint [pk, not null, increment]
+  "codigo" varchar(100) [unique, not null, note: 'Formato recurso:accion, ej: ventas:crear']
+  "modulo" varchar(100) [not null, note: 'Ej: VENTAS, STOCK, USUARIOS, COMPRAS']
+  "descripcion" text
+}
+
+Table "public"."promociones" {
+  "id" bigint [pk, not null, increment]
+  "nombre" varchar(255) [not null, note: 'Ej: 3x2 Galletitas, 2x $3000 Coca, Combo Fernet']
+  "tipo" TIPO_PROMOCION [not null]
+  "porcentaje_descuento" numeric(5,2) [note: 'Solo para PORCENTAJE (ej: 15.00)']
+  "cantidad_requerida" int [note: 'Lleva N en LLEVA_PAGA o PRECIO_CANTIDAD']
+  "cantidad_paga" int [note: 'Paga M en LLEVA_PAGA (ej: 2 en un 3x2)']
+  "precio_promocional" numeric(14,2) [note: 'Precio final en PRECIO_CANTIDAD o COMBO']
+  "categoria_id" bigint [note: 'Aplica a toda una categoria si no usa productos', ref: > "public"."categorias"."id"]
+  "rubro_id" bigint [note: 'Aplica a todo un rubro si no usa productos', ref: > "public"."rubros"."id"]
+  "fecha_inicio" timestamptz [not null, default: `now()`]
+  "fecha_fin" timestamptz [note: 'Null si no tiene vencimiento']
+  "activo" boolean [not null, default: true]
+
+  Indexes {
+    (activo, fecha_inicio, fecha_fin) [name: "idx_promociones_vigencia"]
+  }
+
+  checks {
+    `fecha_fin IS NULL OR fecha_fin > fecha_inicio`
+    `categoria_id IS NULL OR rubro_id IS NULL`
+    `(tipo = 'PORCENTAJE' AND porcentaje_descuento > 0 AND porcentaje_descuento <= 100 AND cantidad_requerida IS NULL AND cantidad_paga IS NULL AND precio_promocional IS NULL)
+    OR (tipo = 'LLEVA_PAGA' AND cantidad_requerida > 1 AND cantidad_paga > 0 AND cantidad_paga < cantidad_requerida AND porcentaje_descuento IS NULL AND precio_promocional IS NULL)
+    OR (tipo = 'PRECIO_CANTIDAD' AND cantidad_requerida >= 1 AND precio_promocional > 0 AND porcentaje_descuento IS NULL AND cantidad_paga IS NULL)
+    OR (tipo = 'COMBO' AND precio_promocional > 0 AND porcentaje_descuento IS NULL AND cantidad_requerida IS NULL AND cantidad_paga IS NULL AND categoria_id IS NULL AND rubro_id IS NULL)`
+  }
+}
+
+Table "public"."promocion_productos" {
+  "promocion_id" bigint [not null, ref: > "public"."promociones"."id"]
+  "producto_id" bigint [not null, ref: > "public"."productos"."id"]
+  "cantidad_requerida" numeric(14,3) [not null, default: 1, note: 'Unidades exigidas del producto en un COMBO']
+
+  Indexes {
+    (promocion_id, producto_id) [pk]
+    producto_id [name: "idx_promocion_productos_producto_id"]
+  }
+
+  checks {
+    `cantidad_requerida > 0`
+  }
+}
+
+Table "public"."cajas" {
+  "id" bigint [pk, not null, increment]
+  "cuenta_fondo_id" bigint [unique, not null, note: 'Fondo de efectivo propio de esta caja', ref: > "public"."cuentas_fondo"."id"]
+  "nombre" varchar(100) [unique, not null, note: 'Ej: Caja 1, Caja Principal']
+  "ubicacion" varchar(255)
+  "activo" boolean [not null, default: true]
+  "creado_en" timestamptz [not null, default: `now()`]
+  "actualizado_en" timestamptz [not null, default: `now()`]
+}
+
+Table "public"."sesiones_caja" {
+  "id" bigint [pk, not null, increment]
+  "caja_id" bigint [not null, ref: > "public"."cajas"."id"]
+  "usuario_apertura_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "usuario_cierre_id" bigint [ref: > "public"."usuarios"."id"]
+  "monto_inicial" numeric(14,2) [not null]
+  "efectivo_declarado" numeric(14,2)
+  "efectivo_esperado" numeric(14,2)
+  "estado" ESTADO_CAJA [not null, default: 'ABIERTA']
+  "fecha_apertura" timestamptz [not null, default: `now()`]
+  "fecha_cierre" timestamptz
+
+  Indexes {
+    (caja_id, fecha_apertura) [name: "idx_sesiones_caja_caja_id_fecha_apertura"]
+    caja_id [name: "uq_sesiones_caja_abierta_por_caja", note: 'Crear como UNIQUE parcial en PG: WHERE estado = \'ABIERTA\'']
+  }
+
+  checks {
+    `monto_inicial >= 0`
+    `(estado = 'ABIERTA' AND fecha_cierre IS NULL AND usuario_cierre_id IS NULL AND efectivo_declarado IS NULL AND efectivo_esperado IS NULL)
+    OR
+    (estado = 'CERRADA' AND fecha_cierre IS NOT NULL AND usuario_cierre_id IS NOT NULL AND efectivo_declarado IS NOT NULL AND efectivo_esperado IS NOT NULL)`
+  }
+}
+
+Table "public"."medios_pago" {
+  "id" bigint [pk, not null, increment]
+  "nombre" varchar(255) [unique, not null, note: 'Ej: Efectivo, Debito Galicia, Credito Galicia, Cuenta Corriente']
+  "forma_pago" FORMA_PAGO [note: 'Null solo si es Cuenta Corriente']
+  "cuenta_fondo_id" bigint [note: 'Null si es fiado o usa fondo de caja', ref: > "public"."cuentas_fondo"."id"]
+  "es_cuenta_corriente" boolean [not null, default: false]
+  "usa_fondo_caja" boolean [not null, default: false, note: 'True para Efectivo: toma cajas.cuenta_fondo_id']
+  "recargo_porcentaje" numeric(5,2) [not null, default: 0, note: 'Recargo sugerido por defecto (ej: 10.00 credito)']
+  "descuento_porcentaje" numeric(5,2) [not null, default: 0, note: 'Descuento sugerido por defecto (ej: 10.00 efectivo)']
+  "activo" boolean [not null, default: true]
+
+  checks {
+    `recargo_porcentaje >= 0 AND descuento_porcentaje >= 0 AND descuento_porcentaje <= 100`
+    `NOT (recargo_porcentaje > 0 AND descuento_porcentaje > 0)`
+    `(es_cuenta_corriente AND NOT usa_fondo_caja AND cuenta_fondo_id IS NULL AND forma_pago IS NULL)
+    OR (usa_fondo_caja AND NOT es_cuenta_corriente AND cuenta_fondo_id IS NULL AND forma_pago = 'EFECTIVO')
+    OR (NOT es_cuenta_corriente AND NOT usa_fondo_caja AND cuenta_fondo_id IS NOT NULL AND forma_pago IS NOT NULL)`
+  }
+}
+
+Table "public"."ventas" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar ventas ante reintentos de red']
+  "sesion_caja_id" bigint [not null, ref: > "public"."sesiones_caja"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "cliente_id" bigint [ref: > "public"."clientes"."id"]
+  "subtotal" numeric(14,2) [not null, note: 'Suma de venta_items.subtotal (ya con promos de item)']
+  "descuento_total" numeric(14,2) [not null, default: 0, note: 'Descuento manual al ticket + descuentos de venta_pagos']
+  "recargo_total" numeric(14,2) [not null, default: 0, note: 'Suma de venta_pagos.recargo']
+  "total" numeric(14,2) [not null]
+  "estado" ESTADO_OPERACION [not null, default: 'CONFIRMADA']
+  "fecha" timestamptz [not null, default: `now()`]
+  "anulada_en" timestamptz
+  "anulada_por_usuario_id" bigint [ref: > "public"."usuarios"."id"]
+  "motivo_anulacion" text
+
+  Indexes {
+    cliente_id [name: "idx_ventas_cliente_id"]
+    fecha [name: "idx_ventas_fecha"]
+    sesion_caja_id [name: "idx_ventas_sesion_caja_id"]
+  }
+
+  checks {
+    `subtotal > 0 AND descuento_total >= 0 AND recargo_total >= 0 AND total > 0`
+    `total = subtotal - descuento_total + recargo_total`
+    `(estado = 'CONFIRMADA' AND anulada_en IS NULL AND anulada_por_usuario_id IS NULL AND motivo_anulacion IS NULL)
+    OR
+    (estado = 'ANULADA' AND anulada_en IS NOT NULL AND anulada_por_usuario_id IS NOT NULL AND motivo_anulacion IS NOT NULL)`
+  }
+}
+
+Table "public"."clientes" {
+  "id" bigint [pk, not null, increment]
+  "dni" varchar(20) [unique, not null]
+  "nombre_completo" text [not null]
+  "telefono" varchar(50)
+  "limite_credito" numeric(14,2) [not null, note: 'Inicializado desde configuracion_local.limite_credito_default']
+  "saldo" numeric(14,2) [not null, default: 0, note: 'Positivo = deuda; negativo = saldo a favor']
+  "activo" boolean [not null, default: true]
+
+  checks {
+    `limite_credito >= 0`
+  }
+}
+
+Table "public"."rubros" {
+  "id" bigint [pk, not null, increment]
+  "nombre" varchar(100) [unique, not null, note: 'Sector para reportes: almacen, verduleria, fiambreria']
+  "activo" boolean [not null, default: true]
+}
+
+Table "public"."movimientos_fondo" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar movimientos ante reintentos de red']
+  "tipo" TIPO_MOVIMIENTO_FONDO [not null]
+  "cuenta_origen_id" bigint [note: 'Null si es ingreso externo', ref: > "public"."cuentas_fondo"."id"]
+  "cuenta_destino_id" bigint [note: 'Null si es salida externa', ref: > "public"."cuentas_fondo"."id"]
+  "cuenta_contable_contrapartida_id" bigint [note: 'Obligatoria solo si origen o destino es null', ref: > "public"."cuentas_contables"."id"]
+  "sesion_caja_id" bigint [note: 'Se llena si mueve efectivo fisico de una caja abierta', ref: > "public"."sesiones_caja"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "monto" numeric(14,2) [not null]
+  "motivo" text [not null]
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    fecha [name: "idx_movimientos_fondo_fecha"]
+    sesion_caja_id [name: "idx_movimientos_fondo_sesion_caja_id"]
+  }
+
+  checks {
+    `monto > 0`
+    `cuenta_origen_id IS NULL OR cuenta_destino_id IS NULL OR cuenta_origen_id <> cuenta_destino_id`
+    `(cuenta_origen_id IS NOT NULL AND cuenta_destino_id IS NOT NULL) = (cuenta_contable_contrapartida_id IS NULL)`
+    `(tipo = 'TRANSFERENCIA_INTERNA' AND cuenta_origen_id IS NOT NULL AND cuenta_destino_id IS NOT NULL)
+    OR (tipo IN ('APORTE_SOCIO', 'INGRESO_EXTRA') AND cuenta_origen_id IS NULL AND cuenta_destino_id IS NOT NULL)
+    OR (tipo IN ('RETIRO_SOCIO', 'GASTO_MENOR') AND cuenta_origen_id IS NOT NULL AND cuenta_destino_id IS NULL)`
+  }
+}
+
+Table "public"."venta_pagos" {
+  "id" bigint [pk, not null, increment]
+  "venta_id" bigint [not null, ref: > "public"."ventas"."id"]
+  "medio_pago_id" bigint [not null, ref: > "public"."medios_pago"."id"]
+  "monto_base" numeric(14,2) [not null, note: 'Porcion de la venta cubierta antes de recargo/descuento']
+  "recargo" numeric(14,2) [not null, default: 0]
+  "descuento" numeric(14,2) [not null, default: 0]
+  "monto" numeric(14,2) [not null, note: 'Total real cobrado: monto_base + recargo - descuento']
+
+  Indexes {
+    venta_id [name: "idx_venta_pagos_venta_id"]
+  }
+
+  checks {
+    `monto_base > 0 AND monto > 0 AND recargo >= 0 AND descuento >= 0`
+    `NOT (recargo > 0 AND descuento > 0)`
+    `monto = monto_base + recargo - descuento`
+  }
+}
+
+Table "public"."movimientos_stock" {
+  "id" bigint [pk, not null, increment]
+  "producto_id" bigint [not null, ref: > "public"."productos"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "tipo" TIPO_MOVIMIENTO_STOCK [not null]
+  "direccion" DIRECCION_MOVIMIENTO_STOCK [not null]
+  "cantidad" numeric(14,3) [not null]
+  "motivo" text
+  "venta_item_id" bigint [ref: > "public"."venta_items"."id"]
+  "compra_item_id" bigint [ref: > "public"."compra_items"."id"]
+  "devolucion_item_id" bigint [ref: > "public"."devolucion_items"."id"]
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (producto_id, fecha) [name: "idx_movimientos_stock_producto_id_fecha"]
+    (compra_item_id, tipo) [unique, name: "idx_movimientos_stock_compra_item_id_tipo"]
+    (devolucion_item_id, tipo) [unique, name: "idx_movimientos_stock_devolucion_item_id_tipo"]
+    (venta_item_id, tipo) [unique, name: "idx_movimientos_stock_venta_item_id_tipo"]
+  }
+
+  checks {
+    `cantidad > 0`
+    `(tipo NOT IN ('AJUSTE', 'MERMA')) OR (motivo IS NOT NULL)`
+    `(tipo IN ('VENTA', 'MERMA', 'ANULACION_COMPRA') AND direccion = 'SALIDA')
+    OR (tipo IN ('COMPRA', 'ANULACION_VENTA', 'DEVOLUCION_CLIENTE') AND direccion = 'ENTRADA')
+    OR tipo = 'AJUSTE'`
+    `(tipo IN ('VENTA', 'ANULACION_VENTA')) = (venta_item_id IS NOT NULL)`
+    `(tipo IN ('COMPRA', 'ANULACION_COMPRA')) = (compra_item_id IS NOT NULL)`
+    `(tipo = 'DEVOLUCION_CLIENTE') = (devolucion_item_id IS NOT NULL)`
+  }
+}
+
+Table "public"."producto_codigos" {
+  "id" bigint [pk, not null, increment]
+  "producto_id" bigint [not null, ref: > "public"."productos"."id"]
+  "codigo" varchar(50) [unique, not null, note: 'EAN-13 como texto para preservar ceros']
+  "unidades_por_bulto" int [not null, default: 1, note: '1 = unidad, 6 = pack, etc.']
+  "precio_especial" numeric(14,2)
+
+  Indexes {
+    producto_id [name: "idx_producto_codigos_producto_id"]
+    (id, producto_id) [unique, name: "idx_producto_codigos_id_producto_id", note: 'Habilita FK compuesta desde venta_items']
+  }
+
+  checks {
+    `unidades_por_bulto > 0`
+    `precio_especial IS NULL OR precio_especial >= 0`
+  }
+}
+
+Table "public"."cuentas_fondo" {
+  "id" bigint [pk, not null, increment]
+  "cuenta_contable_id" bigint [unique, not null, note: 'Relacion 1 a 1 con su cuenta contable', ref: > "public"."cuentas_contables"."id"]
+  "nombre" varchar(255) [unique, not null, note: 'Ej: Efectivo Caja 1, Caja Fuerte, Banco Galicia']
+  "tipo" TIPO_CUENTA_FONDO [not null]
+  "saldo_actual" numeric(14,2) [not null, default: 0, note: 'Cache reconciliable contra lineas_asiento']
+  "activo" boolean [not null, default: true]
+}
+
+Table "public"."compra_pagos" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar pagos ante reintentos de red']
+  "compra_id" bigint [not null, ref: > "public"."compras"."id"]
+  "cuenta_fondo_id" bigint [not null, note: 'Fondo real de donde sale la plata', ref: > "public"."cuentas_fondo"."id"]
+  "forma_pago" FORMA_PAGO [not null]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "sesion_caja_id" bigint [note: 'Solo si sale efectivo de una caja abierta', ref: > "public"."sesiones_caja"."id"]
+  "monto" numeric(14,2) [not null]
+  "comprobante_pago" varchar(200) [note: 'Nro de transferencia, recibo o cheque']
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    compra_id [name: "idx_compra_pagos_compra_id"]
+  }
+
+  checks {
+    `monto > 0`
+  }
+}
+
+Table "public"."compra_items" {
+  "id" bigint [pk, not null, increment]
+  "compra_id" bigint [not null, ref: > "public"."compras"."id"]
+  "producto_id" bigint [not null, ref: > "public"."productos"."id"]
+  "cantidad_bultos" numeric(14,3) [not null]
+  "unidades_por_bulto" int [not null]
+  "cantidad_unidades" numeric(14,3) [not null]
+  "costo_unitario" numeric(14,4) [not null]
+
+  Indexes {
+    compra_id [name: "idx_compra_items_compra_id"]
+    producto_id [name: "idx_compra_items_producto_id"]
+  }
+
+  checks {
+    `cantidad_bultos > 0 AND unidades_por_bulto > 0`
+    `cantidad_unidades = cantidad_bultos * unidades_por_bulto`
+    `costo_unitario >= 0`
+  }
+}
+
+Table "public"."asientos_contables" {
+  "id" bigint [pk, not null, increment]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "descripcion" text [not null, note: 'Ej: Venta #1024, Pago Compra #88, Asiento Apertura']
+  "venta_id" bigint [ref: > "public"."ventas"."id"]
+  "cobro_cliente_id" bigint [ref: > "public"."cobros_cliente"."id"]
+  "compra_id" bigint [ref: > "public"."compras"."id"]
+  "compra_pago_id" bigint [ref: > "public"."compra_pagos"."id"]
+  "movimiento_fondo_id" bigint [ref: > "public"."movimientos_fondo"."id"]
+  "movimiento_stock_id" bigint [note: 'Mermas y ajustes de stock', ref: > "public"."movimientos_stock"."id"]
+  "devolucion_id" bigint [ref: > "public"."devoluciones"."id"]
+  "sesion_caja_id" bigint [note: 'Diferencia de caja al cerrar', ref: > "public"."sesiones_caja"."id"]
+  "reversa_asiento_id" bigint [unique, note: 'Asiento anulado por esta reversa', ref: - "public"."asientos_contables"."id"]
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    fecha [name: "idx_asientos_contables_fecha"]
+  }
+
+  checks {
+    `num_nonnulls(venta_id, cobro_cliente_id, compra_id, compra_pago_id, movimiento_fondo_id, movimiento_stock_id, devolucion_id, sesion_caja_id) <= 1`
+  }
+}
+
+Table "public"."lineas_asiento" {
+  "id" bigint [pk, not null, increment]
+  "asiento_id" bigint [not null, ref: > "public"."asientos_contables"."id"]
+  "cuenta_contable_id" bigint [not null, ref: > "public"."cuentas_contables"."id"]
+  "debe" numeric(14,2) [not null, default: 0]
+  "haber" numeric(14,2) [not null, default: 0]
+
+  Indexes {
+    asiento_id [name: "idx_lineas_asiento_asiento_id"]
+    cuenta_contable_id [name: "idx_lineas_asiento_cuenta_contable_id"]
+  }
+
+  checks {
+    `(debe > 0 AND haber = 0) OR (haber > 0 AND debe = 0)`
+  }
+}
+
+Table "public"."cobros_cliente" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar cobros ante reintentos de red']
+  "cliente_id" bigint [not null, ref: > "public"."clientes"."id"]
+  "cuenta_fondo_id" bigint [not null, note: 'Fondo real donde entra la plata', ref: > "public"."cuentas_fondo"."id"]
+  "forma_pago" FORMA_PAGO [not null]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "sesion_caja_id" bigint [note: 'Se llena si el cobro entra en una caja abierta', ref: > "public"."sesiones_caja"."id"]
+  "monto" numeric(14,2) [not null]
+  "comprobante_pago" varchar(200) [note: 'Nro de transferencia o recibo']
+  "observacion" text
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (cliente_id, fecha) [name: "idx_cobros_cliente_cliente_id_fecha"]
+  }
+
+  checks {
+    `monto > 0`
+  }
+}
+
+Table "public"."venta_items" {
+  "id" bigint [pk, not null, increment]
+  "venta_id" bigint [not null, ref: > "public"."ventas"."id"]
+  "producto_id" bigint [ref: > "public"."productos"."id"]
+  "producto_codigo_id" bigint [note: 'FK compuesta con producto_id hacia producto_codigos', ref: > "public"."producto_codigos"."id"]
+  "promocion_id" bigint [note: 'Promocion aplicada a esta linea si corresponde', ref: > "public"."promociones"."id"]
+  "descripcion" text [note: 'Obligatoria si producto_id es null']
+  "rubro_id" bigint [not null, ref: > "public"."rubros"."id"]
+  "cantidad" numeric(14,3) [not null, note: 'Cantidad de la presentacion (ej: 2 packs o 1.5 kg)']
+  "unidades_por_bulto" int [not null, default: 1]
+  "cantidad_unidades" numeric(14,3) [not null, note: 'Total descontado de stock']
+  "precio_unitario" numeric(14,2) [not null]
+  "descuento_monto" numeric(14,2) [not null, default: 0, note: 'Ahorro por promocion o descuento manual del item']
+  "costo_unitario" numeric(14,4) [not null, default: 0, note: 'Costo vigente al vender para calculo de CMV']
+  "subtotal" numeric(14,2) [not null]
+
+  Indexes {
+    producto_id [name: "idx_venta_items_producto_id"]
+    (venta_id, rubro_id) [name: "idx_venta_items_venta_id_rubro_id"]
+  }
+
+  checks {
+    `producto_id IS NOT NULL OR descripcion IS NOT NULL`
+    `producto_codigo_id IS NULL OR producto_id IS NOT NULL`
+    `cantidad > 0 AND unidades_por_bulto > 0`
+    `cantidad_unidades = cantidad * unidades_por_bulto`
+    `precio_unitario >= 0 AND descuento_monto >= 0 AND subtotal >= 0 AND costo_unitario >= 0`
+    `subtotal = round(cantidad * precio_unitario, 2) - descuento_monto`
+  }
+}
+
+Table "public"."devoluciones" {
+  "id" bigint [pk, not null, increment]
+  "idempotency_key" uuid [unique, not null, note: 'Evita duplicar devoluciones ante reintentos de red']
+  "venta_id" bigint [not null, ref: > "public"."ventas"."id"]
+  "sesion_caja_id" bigint [not null, ref: > "public"."sesiones_caja"."id"]
+  "usuario_id" bigint [not null, ref: > "public"."usuarios"."id"]
+  "medio_pago_id" bigint [not null, note: 'Medio usado para reintegrar o acreditar en cta cte', ref: > "public"."medios_pago"."id"]
+  "total" numeric(14,2) [not null]
+  "motivo" text [not null]
+  "fecha" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    fecha [name: "idx_devoluciones_fecha"]
+    venta_id [name: "idx_devoluciones_venta_id"]
+  }
+
+  checks {
+    `total > 0`
+  }
+}
+
+Table "public"."devolucion_items" {
+  "id" bigint [pk, not null, increment]
+  "devolucion_id" bigint [not null, ref: > "public"."devoluciones"."id"]
+  "venta_item_id" bigint [not null, ref: > "public"."venta_items"."id"]
+  "cantidad" numeric(14,3) [not null]
+  "cantidad_unidades" numeric(14,3) [not null]
+  "monto" numeric(14,2) [not null]
+  "reingresa_stock" boolean [not null, default: true, note: 'False si vuelve danado: no mueve stock, va a perdida contable']
+
+  Indexes {
+    venta_item_id [name: "idx_devolucion_items_venta_item_id"]
+    (devolucion_id, venta_item_id) [unique, name: "idx_devolucion_items_devolucion_id_venta_item_id"]
+  }
+
+  checks {
+    `cantidad > 0 AND cantidad_unidades > 0 AND monto > 0`
+  }
+}

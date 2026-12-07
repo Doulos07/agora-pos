@@ -1,0 +1,13 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# IDEs (sin barra inicial ignora .idea/ en raiz, backend/ o frontend/)
+.idea/
+.vscode/
+*.iml
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
