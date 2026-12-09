@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST que expone los endpoints de autenticación y gestión de sesiones.
+ */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -20,6 +23,9 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /**
+     * Inicia sesión con credenciales de usuario y devuelve Access Token y Refresh Token.
+     */
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request,
@@ -30,6 +36,9 @@ public class AuthController {
         return ResponseEntity.ok(authService.authenticate(request, userAgent, ip));
     }
 
+    /**
+     * Renueva el par de tokens rotando el Refresh Token activo.
+     */
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(
             @Valid @RequestBody RefreshTokenRequest request,
@@ -40,13 +49,15 @@ public class AuthController {
         return ResponseEntity.ok(authService.refresh(request, userAgent, ip));
     }
 
+    /**
+     * Revoca el Refresh Token activo para cerrar la sesión del cliente.
+     */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
         authService.logout(request);
         return ResponseEntity.noContent().build();
     }
 
-    // Prioriza X-Forwarded-For si el backend corre detrás de Nginx
     private String extraerIpCliente(HttpServletRequest request) {
         String forwardedFor = request.getHeader("X-Forwarded-For");
         if (forwardedFor != null && !forwardedFor.isBlank()) {

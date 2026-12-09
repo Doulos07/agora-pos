@@ -1,12 +1,12 @@
 -- Permisos base para arrancar el sistema
-INSERT INTO permisos (nombre, descripcion) VALUES
-    ('VENTA_CREAR', 'Registrar ventas en el punto de venta'),
-    ('VENTA_VER', 'Consultar tickets y ventas realizadas'),
-    ('CAJA_OPERAR', 'Abrir, cerrar y mover fondos de caja'),
-    ('PRODUCTO_VER', 'Consultar catálogo y precios'),
-    ('PRODUCTO_GESTIONAR', 'Crear y modificar productos, precios y stock'),
-    ('USUARIO_GESTIONAR', 'Crear y administrar usuarios y roles')
-ON CONFLICT (nombre) DO NOTHING;
+INSERT INTO permisos (codigo, modulo, descripcion) VALUES
+    ('VENTA_CREAR', 'VENTAS', 'Registrar ventas en el punto de venta'),
+    ('VENTA_VER', 'VENTAS', 'Consultar tickets y ventas realizadas'),
+    ('CAJA_OPERAR', 'CAJA', 'Abrir, cerrar y mover fondos de caja'),
+    ('PRODUCTO_VER', 'PRODUCTOS', 'Consultar catálogo y precios'),
+    ('PRODUCTO_GESTIONAR', 'PRODUCTOS', 'Crear y modificar productos, precios y stock'),
+    ('USUARIO_GESTIONAR', 'USUARIOS', 'Crear y administrar usuarios y roles')
+ON CONFLICT (codigo) DO NOTHING;
 
 -- Roles iniciales
 INSERT INTO roles (nombre, descripcion) VALUES
@@ -26,7 +26,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO rol_permisos (rol_id, permiso_id)
 SELECT r.id, p.id
 FROM roles r
-JOIN permisos p ON p.nombre IN ('VENTA_CREAR', 'VENTA_VER', 'CAJA_OPERAR', 'PRODUCTO_VER')
+JOIN permisos p ON p.codigo IN ('VENTA_CREAR', 'VENTA_VER', 'CAJA_OPERAR', 'PRODUCTO_VER')
 WHERE r.nombre = 'CAJERO'
 ON CONFLICT DO NOTHING;
 
