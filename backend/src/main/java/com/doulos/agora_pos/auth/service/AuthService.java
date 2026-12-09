@@ -3,6 +3,8 @@ package com.doulos.agora_pos.auth.service;
 import com.doulos.agora_pos.auth.dto.AuthResponse;
 import com.doulos.agora_pos.auth.dto.LoginRequest;
 import com.doulos.agora_pos.auth.dto.RefreshTokenRequest;
+import com.doulos.agora_pos.auth.dto.UsuarioActualResponse;
+import com.doulos.agora_pos.auth.entity.Permiso;
 import com.doulos.agora_pos.auth.entity.Rol;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.entity.UsuarioSesion;
@@ -169,6 +171,35 @@ public class AuthService {
                     sesion.setRevocadoEn(OffsetDateTime.now(ZoneOffset.UTC));
                     usuarioSesionRepository.save(sesion);
                 });
+    }
+
+    /**
+     * Construye el perfil y los permisos efectivos del usuario autenticado.
+     *
+     * @param usuario entidad cargada en el contexto de seguridad actual
+     * @return datos del usuario, roles y códigos de permisos vigentes
+     */
+    @Transactional(readOnly = true)
+    public UsuarioActualResponse obtenerPerfilActual(Usuario usuario) {
+        // Extrae los nombres de roles asignados al usuario
+        Set<String> roles = usuario.getRoles().stream()
+                .map(Rol::getNombre)
+                .collect(Collectors.toSet());
+
+        // Aplana todos los códigos de permisos heredados de sus roles
+        Set<String> permisos = usuario.getRoles().stream()
+                .flatMap(rol -> rol.getPermisos().stream())
+                .map(Permiso::getCodigo)
+                .collect(Collectors.toSet());
+
+        return new UsuarioActualResponse(
+                usuario.getId(),
+                usuario.getNombreCompleto(),
+                usuario.getEmail(),
+                usuario.isEnabled(),
+                roles,
+                permisos
+        );
     }
 
     /**
