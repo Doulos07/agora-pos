@@ -2,7 +2,8 @@
 INSERT INTO permisos (codigo, modulo, descripcion) VALUES
     ('VENTA_CREAR', 'VENTAS', 'Registrar ventas en el punto de venta'),
     ('VENTA_VER', 'VENTAS', 'Consultar tickets y ventas realizadas'),
-    ('CAJA_OPERAR', 'CAJA', 'Abrir, cerrar y mover fondos de caja'),
+    ('CAJA_OPERAR', 'CAJA', 'Abrir, cerrar turnos y registrar movimientos de caja'),
+    ('CAJA_GESTIONAR', 'CAJA', 'Crear, editar y desactivar cajas físicas y medios de pago'),
     ('PRODUCTO_VER', 'PRODUCTOS', 'Consultar catálogo y precios'),
     ('PRODUCTO_GESTIONAR', 'PRODUCTOS', 'Crear y modificar productos, precios y stock'),
     ('USUARIO_GESTIONAR', 'USUARIOS', 'Crear y administrar usuarios y roles')

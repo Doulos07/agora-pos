@@ -1,5 +1,8 @@
-package com.doulos.agora_pos.auth.security;
+package com.doulos.agora_pos.shared.security;
 
+import com.doulos.agora_pos.auth.security.JwtAccessDeniedHandler;
+import com.doulos.agora_pos.auth.security.JwtAuthenticationEntryPoint;
+import com.doulos.agora_pos.auth.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

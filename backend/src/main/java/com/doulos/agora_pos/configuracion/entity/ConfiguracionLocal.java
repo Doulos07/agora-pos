@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "configuracion_local")
@@ -16,7 +17,6 @@ import java.math.BigDecimal;
 public class ConfiguracionLocal {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Short id;
 
     @Column(name = "nombre_fantasia", nullable = false)
@@ -46,7 +46,7 @@ public class ConfiguracionLocal {
         this.cuit = dto.cuit();
         this.direccion = dto.direccion();
         this.telefono = dto.telefono();
-        this.limiteCreditoDefault = dto.limiteCreditoDefault();
+        this.limiteCreditoDefault = dto.limiteCreditoDefault().setScale(2, RoundingMode.HALF_UP);
         this.permiteStockNegativo = dto.permiteStockNegativo();
     }
 }

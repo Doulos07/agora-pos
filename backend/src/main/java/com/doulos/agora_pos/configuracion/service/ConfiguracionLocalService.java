@@ -26,7 +26,7 @@ public class ConfiguracionLocalService {
 
     @Transactional
     public ConfiguracionLocalResponse actualizarConfiguracion(ConfiguracionLocalActualizar dto) {
-        ConfiguracionLocal config = configuracionLocalRepository.findById((short) 1)
+        ConfiguracionLocal config = configuracionLocalRepository.findById(CONFIG_ID)
                 .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));
 
         config.actualizarDatos(dto);

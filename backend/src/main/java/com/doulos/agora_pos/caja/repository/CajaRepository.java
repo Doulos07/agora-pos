@@ -1,0 +1,9 @@
+package com.doulos.agora_pos.caja.repository;
+
+import com.doulos.agora_pos.caja.entity.Caja;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CajaRepository extends JpaRepository<Caja, Long> {
+    boolean existsByNombreIgnoreCase(String nombre);
+    boolean existsByCuentaFondoId(Long cuentaFondoId);
+}
