@@ -47,3 +47,26 @@ FROM usuarios u
 JOIN roles r ON r.nombre = 'ADMIN'
 WHERE u.email = 'admin@agora.local'
 ON CONFLICT DO NOTHING;
+
+-- Configuración inicial del comercio (fila única con id = 1)
+INSERT INTO configuracion_local (
+    id,
+    nombre_fantasia,
+    razon_social,
+    cuit,
+    direccion,
+    telefono,
+    limite_credito_default,
+    permite_stock_negativo
+)
+VALUES (
+    1,
+    'Ágora Autoservicio',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    20000.00,
+    true
+)
+ON CONFLICT (id) DO NOTHING;

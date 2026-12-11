@@ -443,6 +443,7 @@ CREATE TABLE public.clientes (
     dni varchar(20) NOT NULL UNIQUE,
     nombre_completo text NOT NULL,
     telefono varchar(50),
+    telefono_opcional varchar(50),
     limite_credito numeric(14, 2) NOT NULL,
     saldo numeric(14, 2) NOT NULL DEFAULT 0,
     activo boolean NOT NULL DEFAULT true,

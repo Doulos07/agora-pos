@@ -1,7 +1,7 @@
 # Arquitectura del Backend: Organización Modular (*Package by Feature*)
 
-**Proyecto:** Ágora POS  
-**Documento:** `02-arquitectura-modular.md`  
+**Proyecto:** Ágora POS
+**Documento:** `02-arquitectura-modular.md`
 **Stack:** Java 21 + Spring Boot + PostgreSQL
 
 ---
@@ -19,7 +19,7 @@ Dado que el modelo de datos cuenta con cerca de **30 tablas interconectadas** (v
 En proyectos pequeños (3 a 6 tablas), la estructura clásica por capas técnicas resulta simple e intuitiva:
 
 ```text
-com.doulos.agora/
+com.doulos.agora_pos/
 ├── controllers/      # 25+ clases mezcladas (VentaController, CajaController, RolController...)
 ├── services/         # 30+ clases mezcladas
 ├── repositories/     # 30+ interfaces mezcladas
@@ -38,21 +38,22 @@ Sin embargo, en un sistema empresarial como Ágora, este enfoque presenta proble
 
 ## 3. Estructura Elegida: Organización por Módulos
 
-Cada paquete raíz representa un **módulo funcional del negocio** con alta cohesión interna, manteniendo adentro sus propias subcapas (`controller`, `service`, `repository`, `entity`, `dto`) acotadas a unas pocas clases:
+Cada paquete raíz representa un **módulo funcional del negocio** con alta cohesión interna, manteniendo adentro sus propias subcapas (`controller`, `service`, `repository`, `entity`, `dto`, `security`) acotadas a unas pocas clases:
 
 ```text
-com.doulos.agora/
-├── shared/                  # Infraestructura transversal (sin lógica de negocio)
-│   ├── config/              # SecurityConfig, OpenApiConfig, CorsConfig
-│   ├── exception/           # GlobalExceptionHandler, BusinessException, ResourceNotFoundException
-│   └── dto/                 # ErrorResponse, PageResponse
+com.doulos.agora_pos/
+├── shared/                  # Infraestructura transversal (sin lógica de negocio ni imports de módulos)
+│   ├── config/              # OpenApiConfig, JacksonConfig
+│   ├── exception/           # ApiErrorResponse, GlobalExceptionHandler, BusinessException, ResourceNotFoundException
+│   └── dto/                 # PageResponse
 │
 ├── auth/                    # Autenticación, JWT, sesiones y RBAC
 │   ├── controller/          # AuthController, UsuarioController, RolController
-│   ├── service/             # AuthService, JwtService, UsuarioService
-│   ├── repository/          # UsuarioRepository, RolRepository, SesionUsuarioRepository
-│   ├── entity/              # Usuario, Rol, Permiso, SesionUsuario
-│   └── dto/                 # LoginRequest, TokenResponse, UsuarioResponse
+│   ├── service/             # AuthService, JwtService, UsuarioDetailsService, UsuarioService
+│   ├── repository/          # UsuarioRepository, RolRepository, PermisoRepository, UsuarioSesionRepository
+│   ├── entity/              # Usuario, Rol, Permiso, UsuarioSesion
+│   ├── dto/                 # LoginRequest, RefreshTokenRequest, AuthResponse, UsuarioActualResponse
+│   └── security/            # SecurityConfig, JwtAuthenticationFilter, JwtAuthenticationEntryPoint, JwtAccessDeniedHandler
 │
 ├── configuracion/           # Parámetros globales del local (singleton id = 1)
 ├── catalogo/                # Productos, códigos/bultos, categorías, rubros, promociones e historial de precios
@@ -102,7 +103,8 @@ Para que la modularización mantenga el proyecto limpio a medida que crece, se a
 ### A. Jerarquía de dependencias unidireccional
 Los módulos se organizan en niveles para evitar dependencias circulares (`BeanCurrentlyInCreationException` en Spring):
 
-* **Nivel 1 — Núcleo transversal (`shared/`, `auth/`, `configuracion/`):** No dependen de ningún módulo operativo.
+* **Nivel 0 — Infraestructura pura (`shared/`):** No importa absolutamente nada de ningún módulo de dominio. Por este motivo, `SecurityConfig` y los filtros JWT viven dentro de `auth/security/` y no en `shared/config/`, evitando acoplar `shared` con entidades o servicios de `auth`.
+* **Nivel 1 — Núcleo base (`auth/`, `configuracion/`):** Pueden consumir `shared/` (por ejemplo, `ApiErrorResponse`), pero no dependen de ningún módulo operativo.
 * **Nivel 2 — Maestros y motores centrales (`catalogo/`, `stock/`, `caja/`, `contabilidad/`):** Proveen servicios atómicos (descontar stock, registrar movimiento de fondo, generar asiento contable). Nunca importan clases de `ventas/` ni `compras/`.
 * **Nivel 3 — Módulos operativos (`ventas/`, `compras/`, `clientes/`, `proveedores/`):** Orquestan las transacciones de negocio consumiendo los servicios del Nivel 2 dentro de una misma transacción `@Transactional`.
 

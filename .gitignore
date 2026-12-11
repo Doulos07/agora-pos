@@ -11,3 +11,6 @@
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Configuración local de Obsidian
+.obsidian/
