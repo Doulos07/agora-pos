@@ -47,11 +47,11 @@ public class Venta {
 
     @Builder.Default
     @Column(name = "descuento_total", nullable = false, precision = 14, scale = 2)
-    private BigDecimal subtotalDescuento = BigDecimal.valueOf(0.00);
+    private BigDecimal subtotalDescuento = BigDecimal.ZERO;
 
     @Builder.Default
     @Column(name = "recargo_total", nullable = false, precision = 14, scale = 2)
-    private BigDecimal recargoTotal = BigDecimal.valueOf(0.00);
+    private BigDecimal recargoTotal = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal total;

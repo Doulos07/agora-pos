@@ -2,8 +2,11 @@ package com.doulos.agora_pos.stock.entity;
 
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.catalogo.entity.Producto;
+import com.doulos.agora_pos.compras.entity.Compra;
 import com.doulos.agora_pos.stock.entity.enums.DireccionMovimientoStock;
 import com.doulos.agora_pos.stock.entity.enums.TipoMovimientoStock;
+import com.doulos.agora_pos.ventas.entity.Devolucion;
+import com.doulos.agora_pos.ventas.entity.Venta;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;

@@ -23,7 +23,7 @@ public class PromocionProducto {
     private Long productoId;
 
     @Column(name = "cantidad_requerida", precision = 14, scale = 3)
-    private BigDecimal cantidadRequerida =  BigDecimal.valueOf(1.000);
+    private BigDecimal cantidadRequerida =  BigDecimal.ONE;
 
 
 }

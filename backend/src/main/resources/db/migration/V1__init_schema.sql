@@ -593,7 +593,7 @@ CREATE TABLE public.compra_items (
     id bigserial NOT NULL,
     compra_id bigint NOT NULL,
     producto_id bigint NOT NULL,
-    cantidad_bultos numeric(14, 3) NOT NULL,
+    cantidad_bultos numeric(14, 3) NOT NULL DEFAULT 1,
     unidades_por_bulto int NOT NULL,
     cantidad_unidades numeric(14, 3) NOT NULL,
     costo_unitario numeric(14, 4) NOT NULL,
