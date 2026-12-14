@@ -21,6 +21,10 @@ public class CuentaFondo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "cuenta_contable_id", nullable = false)
+    private CuentaContable cuentaContable;
+
     @Column(nullable = false, unique = true)
     private String nombre;
 
@@ -36,10 +40,4 @@ public class CuentaFondo {
     @Builder.Default
     @Column(nullable = false)
     private boolean activo = true;
-
-    // Relacion
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cuenta_contable_id", nullable = false)
-    private CuentaContable cuentaContable;
 }

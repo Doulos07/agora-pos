@@ -2,7 +2,6 @@ package com.doulos.agora_pos.contabilidad.controller;
 
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableDTO;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableResponse;
-import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.service.CuentaContableService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/contabilidad/cuenta-contable")
 @RequiredArgsConstructor
-public class CuentaController {
+public class CuentaContableController {
 
     private final CuentaContableService cuentaContableService;
 

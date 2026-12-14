@@ -18,6 +18,7 @@ public class CuentaContableService {
 
     private final CuentaContableRepository cuentaContableRepository;
 
+
     @Transactional(readOnly = true)
     public List<CuentaContableResponse> obtenerCuentas(){
         return cuentaContableRepository.findAll().stream()
@@ -107,6 +108,21 @@ public class CuentaContableService {
         return CuentaContableResponse.fromEntity(cuenta);
     }
 
+    // Metodo de dominio interno (sin @Transactional propio o propagando el existente)
+    public CuentaContable obtenerEntidadActivaEImputable(Long cuentaContableId) {
+        CuentaContable cuenta = obtenerCuentaActiva(
+                cuentaContableId,
+                "No existe la cuenta contable activa con ID: " + cuentaContableId
+        );
+
+        if (!cuenta.isImputable()) {
+            throw new IllegalStateException(
+                    "La cuenta contable '" + cuenta.getNombre() + "' no es imputable y no puede asociarse a una cuenta de fondo"
+            );
+        }
+
+        return cuenta;
+    }
     // --- Helpers privados ---
 
     private CuentaContable obtenerCuentaActiva(Long id, String mensaje) {
