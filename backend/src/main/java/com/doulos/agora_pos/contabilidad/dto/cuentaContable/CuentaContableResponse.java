@@ -10,7 +10,7 @@ public record CuentaContableResponse(
         String codigo,
         String nombre,
         TipoCuentaContable tipo,
-        boolean inputabilidad,
+        boolean imputable,
         boolean activo
 ) {
 

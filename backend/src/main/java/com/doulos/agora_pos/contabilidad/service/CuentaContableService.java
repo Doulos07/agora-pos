@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class CuentaContableService {
@@ -17,11 +19,16 @@ public class CuentaContableService {
     private final CuentaContableRepository cuentaContableRepository;
 
     @Transactional(readOnly = true)
+    public List<CuentaContableResponse> obtenerCuentas(){
+        return cuentaContableRepository.findAll().stream()
+                .map(CuentaContableResponse::fromEntity).toList();
+    }
+
+    @Transactional(readOnly = true)
     public CuentaContableResponse obtenerCuenta (Long cuentaId){
         CuentaContable cuenta = cuentaContableRepository.findById(cuentaId)
-                .orElseThrow()
+                .orElseThrow(() -> new EntityNotFoundException("La cuenta con ID " + cuentaId + " no existe"));
         return CuentaContableResponse.fromEntity(cuenta);
-
     }
 
     @Transactional
@@ -47,7 +54,7 @@ public class CuentaContableService {
     public CuentaContableResponse editarCuenta(Long cuentaId, CrearCuentaContableDTO dto) {
         CuentaContable cuenta = obtenerCuentaActiva(cuentaId, "No existe la cuenta contable con ID: " + cuentaId);
 
-        // Si el código enviado es distinto al que ya tiene esta cuenta, recién ahí verificás si otro lo usa
+        // Si el código enviado es distinto al que ya tiene esta cuenta, recién ahí verificas si otro lo usa
         if (!cuenta.getCodigo().equals(dto.codigo()) && cuentaContableRepository.existsByCodigo(dto.codigo())) {
             throw new IllegalArgumentException(
                     "El código '" + dto.codigo() + "' ya pertenece a otra cuenta contable (actual: '" + cuenta.getCodigo() + "')"
@@ -56,6 +63,7 @@ public class CuentaContableService {
 
         CuentaContable nuevoPadre = resolverYValidarPadre(cuentaId, dto.padreId(), dto.tipo());
         validarImpactoEnSubcuentas(cuenta, dto);
+        validarImpactoEnMovimientos(cuenta, dto);
 
         cuenta.setPadre(nuevoPadre);
         cuenta.setCodigo(dto.codigo());
@@ -63,6 +71,39 @@ public class CuentaContableService {
         cuenta.setTipo(dto.tipo());
         cuenta.setImputable(dto.imputable());
 
+        return CuentaContableResponse.fromEntity(cuenta);
+    }
+
+    @Transactional
+    public void desactivarCuenta(Long cuentaId) {
+        CuentaContable cuenta = obtenerCuentaActiva(cuentaId, "No existe la cuenta contable activa con ID: " + cuentaId);
+
+        if (cuentaContableRepository.existsByPadreIdAndActivoTrue(cuentaId)) {
+            throw new IllegalStateException("No se puede desactivar una cuenta contable que tiene subcuentas activas");
+        }
+
+        // Si tiene movimientos históricos, se permite desactivar (activo = false):
+        // deja de usarse en nuevos asientos, pero conserva su historial para balances.
+        cuenta.setActivo(false);
+    }
+
+    @Transactional
+    public CuentaContableResponse activarCuenta(Long cuentaId) {
+        CuentaContable cuenta = cuentaContableRepository.findById(cuentaId)
+                .orElseThrow(() -> new EntityNotFoundException("No existe la cuenta contable con ID: " + cuentaId));
+
+        if (cuenta.isActivo()) {
+            return CuentaContableResponse.fromEntity(cuenta); // Idempotente: si ya está activa, devuelve la cuenta
+        }
+
+        // Si tiene padre, debe estar activo para no dejar ramas huérfanas
+        if (cuenta.getPadre() != null && !cuenta.getPadre().isActivo()) {
+            throw new IllegalStateException(
+                    "No se puede activar la cuenta porque su cuenta padre ('" + cuenta.getPadre().getNombre() + "') está inactiva"
+            );
+        }
+
+        cuenta.setActivo(true);
         return CuentaContableResponse.fromEntity(cuenta);
     }
 
@@ -87,6 +128,9 @@ public class CuentaContableService {
                     "El tipo de la cuenta (" + tipoHijo + ") debe coincidir con el de la cuenta padre (" + padre.getTipo() + ")"
             );
         }
+
+        if (padre.isImputable()) padre.setImputable(false);
+
         return padre;
     }
 
@@ -109,5 +153,27 @@ public class CuentaContableService {
         if (marcaImputable) {
             throw new IllegalStateException("Una cuenta con subcuentas no puede ser imputable");
         }
+    }
+
+    private void validarImpactoEnMovimientos(CuentaContable cuenta, CrearCuentaContableDTO dto) {
+        boolean cambiaTipo = cuenta.getTipo() != dto.tipo();
+        boolean desmarcaImputable = cuenta.isImputable() && !dto.imputable();
+
+        if (!cambiaTipo && !desmarcaImputable) {
+            return;
+        }
+
+        // TODO: descomentar cuando exista el repositorio de ítems de asiento
+        // boolean tieneMovimientos = asientoItemRepository.existsByCuentaContableId(cuenta.getId());
+        // if (!tieneMovimientos) {
+        //     return;
+        // }
+        //
+        // if (cambiaTipo) {
+        //     throw new IllegalStateException("No se puede cambiar el tipo de una cuenta que ya tiene movimientos contables");
+        // }
+        // if (desmarcaImputable) {
+        //     throw new IllegalStateException("No se puede marcar como no imputable una cuenta que ya tiene movimientos contables");
+        // }
     }
 }
