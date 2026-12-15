@@ -35,7 +35,7 @@ public class CuentaFondo {
 
     @Builder.Default
     @Column(name = "saldo_actual", nullable = false, precision = 14, scale = 2)
-    private BigDecimal saldoActual =  BigDecimal.ZERO.setScale(2);
+    private BigDecimal saldoActual =  BigDecimal.ZERO;
 
     @Builder.Default
     @Column(nullable = false)

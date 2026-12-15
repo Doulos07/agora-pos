@@ -5,6 +5,7 @@ import com.doulos.agora_pos.caja.entity.MedioPago;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.ValueGenerationType;
 
 import java.math.BigDecimal;
@@ -48,8 +49,8 @@ public class Devolucion {
     @Column(nullable = false)
     private String motivo;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private OffsetDateTime fecha = OffsetDateTime.now(ZoneOffset.UTC);
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime fecha;
 
 }

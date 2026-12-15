@@ -3,6 +3,7 @@ package com.doulos.agora_pos.catalogo.entity;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -38,8 +39,8 @@ public class HistorialPrecio {
     @Column(name = "precio_venta_nuevo", nullable = false, precision = 14, scale = 2)
     private BigDecimal  precioVentaNuevo;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private OffsetDateTime fecha = OffsetDateTime.now(ZoneOffset.UTC);
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime fecha;
 
 }

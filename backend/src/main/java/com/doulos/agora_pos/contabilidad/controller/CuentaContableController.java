@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.contabilidad.controller;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableRequest;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableResponse;
 import com.doulos.agora_pos.contabilidad.service.CuentaContableService;
 import jakarta.validation.Valid;
@@ -13,7 +13,7 @@ import java.util.List;
 
 
 @RestController
-@RequestMapping("/api/contabilidad/cuenta-contable")
+@RequestMapping("/api/contabilidad/cuentas-contable")
 @RequiredArgsConstructor
 public class CuentaContableController {
 
@@ -30,7 +30,7 @@ public class CuentaContableController {
     }
 
     @PutMapping()
-    public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CrearCuentaContableDTO dto){
+    public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CrearCuentaContableRequest dto){
         CuentaContableResponse cuenta = cuentaContableService.crearCuentaContable(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(cuenta);
     }
@@ -38,7 +38,7 @@ public class CuentaContableController {
     @PutMapping("{cuentaId}")
     public ResponseEntity<CuentaContableResponse> editar (
             @PathVariable Long cuentaId,
-            @Valid @RequestBody CrearCuentaContableDTO dto
+            @Valid @RequestBody CrearCuentaContableRequest dto
     ){
         return ResponseEntity.ok(cuentaContableService.editarCuenta(cuentaId, dto));
     }

@@ -4,18 +4,17 @@ import com.doulos.agora_pos.caja.dto.caja.CajaDetailResponse;
 import com.doulos.agora_pos.caja.dto.caja.CajaListResponse;
 import com.doulos.agora_pos.caja.dto.caja.CrearCajaRequest;
 import com.doulos.agora_pos.caja.entity.Caja;
+import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import com.doulos.agora_pos.caja.repository.CajaRepository;
+import com.doulos.agora_pos.caja.repository.SesionCajaRepository;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,30 +22,118 @@ public class CajaService {
 
     private final CajaRepository cajaRepository;
     private final CuentaFondoService cuentaFondoService;
+    private final SesionCajaRepository sesionCajaRepository;
+
 
     @Transactional(readOnly = true)
-    public List<CajaListResponse> listarCajas () {
-        List<Caja> cajas = cajaRepository.findAll();
-        return cajas.stream().map(CajaListResponse::from).toList();
+    public List<CajaListResponse> listarCajas() {
+        return cajaRepository.findAll().stream()
+                .map(CajaListResponse::fromEntity)
+                .toList();
     }
+
+
+    @Transactional(readOnly = true)
+    public CajaDetailResponse buscarCaja(Long id) {
+        return CajaDetailResponse.fromEntity(obtenerPorId(id));
+    }
+
 
     @Transactional
     public CajaDetailResponse crearCaja(CrearCajaRequest dto) {
-        String nombreNormalizado = dto.nombre().trim();
-
-        if (cajaRepository.existsByNombreIgnoreCase(nombreNormalizado)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una caja con ese nombre");
-        }
-
-        if (cajaRepository.existsByCuentaFondoId(dto.cuentaFondoId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cuenta de fondo ya está asignada a otra caja");
-        }
+        validarUnicidad(dto, null);
 
         CuentaFondo cuentaFondo = cuentaFondoService.obtenerFondoEfectivoActivo(dto.cuentaFondoId());
+        Caja guardada = cajaRepository.save(dto.toEntity(cuentaFondo));
 
-        Caja caja = dto.toEntity(cuentaFondo);
-        Caja guardada = cajaRepository.save(caja);
+        return CajaDetailResponse.fromEntity(guardada);
+    }
 
-        return CajaDetailResponse.from(guardada);
+
+    @Transactional
+    public CajaDetailResponse editarCaja(Long id, CrearCajaRequest dto) {
+        Caja caja = obtenerPorId(id);
+        validarUnicidad(dto, id);
+
+        // Bloquea cambio de fondo si la caja ya tuvo sesiones registradas
+        if (dto.cuentaFondoId() != null && !dto.cuentaFondoId().equals(caja.getCuentaFondo().getId())) {
+            if (sesionCajaRepository.existsByCajaId(id)) {
+                throw new IllegalStateException("No se puede cambiar la cuenta de fondo de una caja que ya tuvo sesiones");
+            }
+            CuentaFondo cuentaFondo = cuentaFondoService.obtenerFondoEfectivoActivo(dto.cuentaFondoId());
+            caja.setCuentaFondo(cuentaFondo);
+        }
+
+        caja.setNombre(dto.nombre());
+        caja.setUbicacion(dto.ubicacion());
+
+        return CajaDetailResponse.fromEntity(cajaRepository.saveAndFlush(caja));
+    }
+
+
+    @Transactional
+    public void desactivarCaja(Long id) {
+        Caja caja = obtenerPorId(id);
+
+        if (sesionCajaRepository.existsByCajaIdAndEstado(id, EstadoCaja.ABIERTA)) {
+            throw new IllegalStateException("No se puede desactivar una caja con una sesión abierta");
+        }
+
+        caja.setActivo(false);
+    }
+
+
+    @Transactional
+    public void activarCaja(Long id) {
+        Caja caja = obtenerPorId(id);
+
+        if (!caja.getCuentaFondo().isActivo()) {
+            throw new IllegalStateException("No se puede activar la caja porque su cuenta de fondo está inactiva");
+        }
+
+        caja.setActivo(true);
+    }
+
+
+    @Transactional(readOnly = true)
+    public Caja obtenerCajaActiva(Long id) {
+        Caja caja = obtenerPorId(id);
+
+        if (!caja.isActivo()) {
+            throw new IllegalStateException("La caja '" + caja.getNombre() + "' está inactiva");
+        }
+
+        if (!caja.getCuentaFondo().isActivo()) {
+            throw new IllegalStateException("La cuenta de fondo asociada a la caja está inactiva");
+        }
+
+        return caja;
+    }
+
+
+    private Caja obtenerPorId(Long id) {
+        // Centraliza la búsqueda y el error 404 para todo el servicio
+        return cajaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Caja no encontrada con id: " + id));
+    }
+
+    private void validarUnicidad(CrearCajaRequest dto, Long idExcluir) {
+        boolean nombreDuplicado = (idExcluir == null)
+                ? cajaRepository.existsByNombreIgnoreCase(dto.nombre())
+                : cajaRepository.existsByNombreIgnoreCaseAndIdNot(dto.nombre(), idExcluir);
+
+        if (nombreDuplicado) {
+            throw new IllegalStateException("Ya existe una caja con ese nombre");
+        }
+
+        if (dto.cuentaFondoId() != null) {
+            boolean fondoAsignado = (idExcluir == null)
+                    ? cajaRepository.existsByCuentaFondoId(dto.cuentaFondoId())
+                    : cajaRepository.existsByCuentaFondoIdAndIdNot(dto.cuentaFondoId(), idExcluir);
+
+            if (fondoAsignado) {
+                throw new IllegalStateException("La cuenta de fondo ya está asignada a otra caja");
+            }
+        }
     }
 }

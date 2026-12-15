@@ -1,7 +1,7 @@
 - **Proyecto:** Supermarket
 - **Versión del documento:** v1.0
 - **Estado:** Borrador
-- **Última actualización:** 2026-12-14
+- **Última actualización:** 2026-12-15
 - **Documentos base:** `01 - Contexto y Alcance.md` (v1.1) · `02 - Reglas de Negocio.md` (v1.2)
 
 ---
@@ -24,7 +24,7 @@
 | Archivo                                 | Módulo                    | Contenido principal                                                             | Estado      |
 | --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------- | ----------- |
 | `01 - CAJ - Cajas y Tesoreria.md`       | Cajas y Tesorería (`CAJ`) | Apertura, cierre con arqueo, movimientos de fondo, ABM cajas y cuentas de fondo | `Borrador`  |
-| `02 - VEN - Ventas y Devoluciones.md`   | Ventas (`VEN`)            | Confirmar venta, anular venta, devoluciones                                     | `Pendiente` |
+| `02 - VEN - Ventas y Devoluciones.md`   | Ventas (`VEN`)            | Confirmar venta, anular venta, devoluciones                                     | `Borrador`  |
 | `03 - FIA - Clientes y Fiados.md`       | Clientes y Fiados (`FIA`) | Cobros de cuenta corriente, ABM clientes y límites                              | `Pendiente` |
 | `04 - COM - Proveedores y Compras.md`   | Compras (`COM`)           | Confirmar compra, pagos a proveedor, anular compra, ABM proveedores             | `Pendiente` |
 | `05 - STK - Stock y Precios.md`         | Stock y Catálogo (`STK`)  | Mermas, ajustes, actualización de precios, ABM catálogo                         | `Pendiente` |
@@ -80,15 +80,15 @@
 | `CRUD-PRO-02` | ABM de medios de pago | `CRUD` | `SUPERADMIN` | `06 - PRO` | `Pendiente` |
 
 ### Contabilidad y Reportes (`CON`)
-| ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-CON-01` | Registrar asiento contable manual | `CU` | `SUPERADMIN` | `07 - CON` | `Pendiente` |
-| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas | `CRUD` | `SUPERADMIN` | `07 - CON` | `Pendiente` |
-| `CRUD-CON-02` | Configurar parámetros del local | `CRUD` | `SUPERADMIN` | `07 - CON` | `Pendiente` |
-| `REP-CON-01` | Reporte de ventas por rubro (liquidación terceros) | `REP` | `SUPERADMIN` | `07 - CON` | `Pendiente` |
-| `REP-CON-02` | Reporte de reposición (stock bajo mínimo) | `REP` | `SUPERVISOR` | `07 - CON` | `Pendiente` |
-| `REP-CON-03` | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP` | `SUPERADMIN` | `07 - CON` | `Pendiente` |
-| `JOB-CON-01` | Reconciliación diaria de cachés | `JOB` | Sistema (scheduler) | `07 - CON` | `Pendiente` |
+| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado      |
+| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | ----------- |
+| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
+| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
+| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
+| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
+| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente` |
+| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
+| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente` |
 
 ### Seguridad y Sesiones (`SEG`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |

@@ -40,11 +40,11 @@ public class MedioPago {
 
     @Builder.Default
     @Column(name = "recargo_porcentaje", nullable = false, precision = 5, scale = 2)
-    private BigDecimal recargoPorcentaje = BigDecimal.ZERO.setScale(2);
+    private BigDecimal recargoPorcentaje = BigDecimal.ZERO;
 
     @Builder.Default
     @Column(name = "descuento_porcentaje", nullable = false, precision = 5, scale = 2)
-    private BigDecimal descuentoPorcentaje = BigDecimal.ZERO.setScale(2);
+    private BigDecimal descuentoPorcentaje = BigDecimal.ZERO;
 
     @Builder.Default
     @Column(nullable = false)

@@ -3,6 +3,7 @@ package com.doulos.agora_pos.catalogo.entity;
 import com.doulos.agora_pos.catalogo.entity.enums.TipoPromocion;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -48,9 +49,9 @@ public class Promocion {
     @JoinColumn(name = "rubro_id")
     private Rubro rubro;
 
-    @Builder.Default
-    @Column(name = "fecha_inicio", nullable = false)
-    private OffsetDateTime fechaInicio = OffsetDateTime.now(ZoneOffset.UTC);
+    @CreationTimestamp
+    @Column(name = "fecha_inicio", nullable = false, updatable = false)
+    private OffsetDateTime fechaInicio;
 
     @Column(name = "fecha_fin")
     private OffsetDateTime fechaFin;

@@ -55,10 +55,10 @@ public class Producto {
 
     @Builder.Default
     @Column(name = "stock_actual", nullable = false, precision = 14, scale = 3)
-    private BigDecimal stockActual =  BigDecimal.ZERO.setScale(3);
+    private BigDecimal stockActual =  BigDecimal.ZERO;
 
     @Column(name = "stock_minimo", nullable = false, precision = 14, scale = 3)
-    private BigDecimal stockMinimo = BigDecimal.ZERO.setScale(3);
+    private BigDecimal stockMinimo = BigDecimal.ZERO;
 
     @Builder.Default
     @Column(nullable = false)

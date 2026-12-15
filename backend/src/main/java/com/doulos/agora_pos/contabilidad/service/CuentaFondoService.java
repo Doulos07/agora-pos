@@ -55,20 +55,14 @@ public class CuentaFondoService {
     @Transactional(readOnly = true)
     public CuentaFondo obtenerFondoEfectivoActivo(Long id) {
         CuentaFondo fondo = cuentaFondoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Cuenta de fondo no encontrada con id: " + id
-                ));
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada con id: " + id));
 
         if (!fondo.isActivo()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "La cuenta de fondo seleccionada está inactiva"
-            );
+            throw new IllegalStateException("La cuenta de fondo seleccionada está inactiva");
         }
 
         if (fondo.getTipo() != TipoCuentaFondo.EFECTIVO) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Una caja física solo puede vincularse a una cuenta de fondo de tipo EFECTIVO"
-            );
+            throw new IllegalStateException("Una caja física solo puede vincularse a una cuenta de fondo de tipo EFECTIVO");
         }
 
         return fondo;

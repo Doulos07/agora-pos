@@ -4,6 +4,7 @@ import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -24,6 +25,18 @@ public class SesionCaja {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "caja_id",  nullable = false)
+    private Caja caja;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_apertura_id", nullable = false)
+    private Usuario usuarioApertura;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_cierre_id")
+    private Usuario usuarioCierre;
+
     @Column(name = "monto_inicial", nullable = false, precision = 14, scale = 2)
     private BigDecimal montoInicial;
 
@@ -38,27 +51,11 @@ public class SesionCaja {
     @Column(nullable = false)
     private EstadoCaja estado;
 
-    @Column(name = "fecha_apertura", nullable = false)
-    private OffsetDateTime fechaApertura =  OffsetDateTime.now(ZoneOffset.UTC);
+    @CreationTimestamp
+    @Column(name = "fecha_apertura", nullable = false, updatable = false)
+    private OffsetDateTime fechaApertura;
 
 
     @Column(name = "fecha_cierre")
     private OffsetDateTime fechaCierre;
-
-    // Relaciones
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "caja_id",  nullable = false)
-    private Caja caja;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "usuario_apertura_id", nullable = false)
-    private Usuario usuarioApertura;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "usuario_cierre_id")
-    private Usuario usuarioCierre;
-
-    // Métodos de Clase
-
 }

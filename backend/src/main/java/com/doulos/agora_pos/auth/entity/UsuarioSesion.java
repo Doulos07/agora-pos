@@ -2,6 +2,7 @@ package com.doulos.agora_pos.auth.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -39,7 +40,7 @@ public class UsuarioSesion {
     @Column(name = "revocado_en")
     private OffsetDateTime revocadoEn;
 
-    @Builder.Default
+    @CreationTimestamp
     @Column(name = "creado_en", nullable = false)
     private OffsetDateTime creadoEn = OffsetDateTime.now(ZoneOffset.UTC);
 }

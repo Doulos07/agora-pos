@@ -3,9 +3,9 @@ package com.doulos.agora_pos.caja.entity;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
@@ -31,13 +31,13 @@ public class Caja {
     @Column(nullable = false)
     private boolean activo = true;
 
-    @Builder.Default
-    @Column(name = "creado_en", nullable = false)
-    private OffsetDateTime creadoEn =  OffsetDateTime.now(ZoneOffset.UTC);
+    @CreationTimestamp
+    @Column(name = "creado_en", nullable = false, updatable = false)
+    private OffsetDateTime creadoEn;
 
-    @Builder.Default
+    @UpdateTimestamp
     @Column(name = "actualizado_en", nullable = false)
-    private OffsetDateTime actualizadoEn = OffsetDateTime.now(ZoneOffset.UTC);
+    private OffsetDateTime actualizadoEn;
 
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

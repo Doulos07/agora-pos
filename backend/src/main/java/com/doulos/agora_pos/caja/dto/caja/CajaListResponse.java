@@ -9,7 +9,7 @@ public record CajaListResponse(
         boolean activo
 ) {
 
-    public static CajaListResponse from (Caja caja) {
+    public static CajaListResponse fromEntity (Caja caja) {
         return new CajaListResponse(
                 caja.getId(),
                 caja.getNombre(),

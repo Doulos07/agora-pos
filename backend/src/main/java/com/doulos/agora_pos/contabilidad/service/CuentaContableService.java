@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.contabilidad.service;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableRequest;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -33,7 +33,7 @@ public class CuentaContableService {
     }
 
     @Transactional
-    public CuentaContableResponse crearCuentaContable(CrearCuentaContableDTO dto) {
+    public CuentaContableResponse crearCuentaContable(CrearCuentaContableRequest dto) {
         if (cuentaContableRepository.existsByCodigo(dto.codigo())) {
             throw new IllegalArgumentException("Ya existe una cuenta contable con el código: " + dto.codigo());
         }
@@ -52,7 +52,7 @@ public class CuentaContableService {
     }
 
     @Transactional
-    public CuentaContableResponse editarCuenta(Long cuentaId, CrearCuentaContableDTO dto) {
+    public CuentaContableResponse editarCuenta(Long cuentaId, CrearCuentaContableRequest dto) {
         CuentaContable cuenta = obtenerCuentaActiva(cuentaId, "No existe la cuenta contable con ID: " + cuentaId);
 
         // Si el código enviado es distinto al que ya tiene esta cuenta, recién ahí verificas si otro lo usa
@@ -150,7 +150,7 @@ public class CuentaContableService {
         return padre;
     }
 
-    private void validarImpactoEnSubcuentas(CuentaContable cuenta, CrearCuentaContableDTO dto) {
+    private void validarImpactoEnSubcuentas(CuentaContable cuenta, CrearCuentaContableRequest dto) {
         boolean cambiaTipo = cuenta.getTipo() != dto.tipo();
         boolean marcaImputable = dto.imputable();
 
@@ -171,7 +171,7 @@ public class CuentaContableService {
         }
     }
 
-    private void validarImpactoEnMovimientos(CuentaContable cuenta, CrearCuentaContableDTO dto) {
+    private void validarImpactoEnMovimientos(CuentaContable cuenta, CrearCuentaContableRequest dto) {
         boolean cambiaTipo = cuenta.getTipo() != dto.tipo();
         boolean desmarcaImputable = cuenta.isImputable() && !dto.imputable();
 

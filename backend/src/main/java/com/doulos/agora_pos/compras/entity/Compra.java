@@ -6,6 +6,7 @@ import com.doulos.agora_pos.proveedores.entity.Proveedor;
 import com.doulos.agora_pos.ventas.entity.enums.EstadoOperacion;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -53,9 +54,9 @@ public class Compra {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal total;
 
-    @Builder.Default
+    @CreationTimestamp
     @Column(nullable = false, updatable = false)
-    private OffsetDateTime fecha = OffsetDateTime.now(ZoneOffset.UTC);
+    private OffsetDateTime fecha;
 
     @Column(name = "anulada_en", nullable = false, updatable = false)
     private OffsetDateTime anuladaEn;

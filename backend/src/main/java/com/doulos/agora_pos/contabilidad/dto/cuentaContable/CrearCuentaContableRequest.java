@@ -6,7 +6,7 @@ import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-public record CrearCuentaContableDTO(
+public record CrearCuentaContableRequest(
 
         Long padreId,
 

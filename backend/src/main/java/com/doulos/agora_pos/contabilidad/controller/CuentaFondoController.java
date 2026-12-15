@@ -14,7 +14,7 @@ import java.util.List;
 
 
 @RestController
-@RequestMapping("/api/contabilidad/cuenta-fondo")
+@RequestMapping("/api/contabilidad/cuentas-fondo")
 @RequiredArgsConstructor
 public class CuentaFondoController {
 

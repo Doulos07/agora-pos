@@ -6,6 +6,7 @@ import com.doulos.agora_pos.clientes.entity.Cliente;
 import com.doulos.agora_pos.ventas.entity.enums.EstadoOperacion;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -62,9 +63,9 @@ public class Venta {
     @Column(nullable = false)
     private EstadoOperacion estado = EstadoOperacion.CONFIRMADA;
 
-    @Builder.Default
+    @CreationTimestamp
     @Column(nullable = false)
-    private OffsetDateTime fecha = OffsetDateTime.now(ZoneOffset.UTC);
+    private OffsetDateTime fecha;
 
     @Column(name = "anulada_en")
     private OffsetDateTime anuladaEn;

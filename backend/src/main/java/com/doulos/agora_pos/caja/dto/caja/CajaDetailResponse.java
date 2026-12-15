@@ -13,7 +13,7 @@ public record CajaDetailResponse(
     OffsetDateTime actualizadoEn
 ) {
 
-    public static CajaDetailResponse from (Caja c) {
+    public static CajaDetailResponse fromEntity (Caja c) {
         return new CajaDetailResponse(
                 c.getId(),
                 c.getNombre(),

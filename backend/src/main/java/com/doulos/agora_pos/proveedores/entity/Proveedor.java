@@ -35,7 +35,7 @@ public class Proveedor {
 
     @Builder.Default
     @Column(nullable = false, precision = 14, scale = 2)
-    private BigDecimal saldo =  BigDecimal.ZERO.setScale(2);
+    private BigDecimal saldo =  BigDecimal.ZERO;
 
     @Builder.Default
     @Column(nullable = false)
