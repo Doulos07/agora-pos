@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -31,9 +32,7 @@ public class CuentaFondoService {
 
     @Transactional(readOnly = true)
     public CuentaFondoResponseDTO obtenerCuentaId (Long id){
-        CuentaFondo cuenta = cuentaFondoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Cuenta Fondo no encontrado"));
-        return CuentaFondoResponseDTO.fromEntity(cuenta);
+        return CuentaFondoResponseDTO.fromEntity(obtenerCuenta(id));
     }
 
     @Transactional
@@ -68,4 +67,26 @@ public class CuentaFondoService {
         return fondo;
     }
 
+    public CuentaFondo obtenerCuenta(Long id) {
+        return  cuentaFondoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta Fondo no encontrado"));
+    }
+
+    @Transactional
+    public void impactarSiEsFondo(Long cuentaContableId, BigDecimal debe, BigDecimal haber) {
+        // Solo impacta si la cuenta contable está vinculada a un fondo
+        cuentaFondoRepository.findByCuentaContableId(cuentaContableId).ifPresent(fondo -> {
+            if (!fondo.isActivo()) {
+                throw new IllegalStateException("La cuenta de fondo '" + fondo.getNombre() + "' está inactiva");
+            }
+
+            BigDecimal nuevoSaldo = fondo.getSaldoActual().add(debe).subtract(haber);
+
+            if (fondo.getTipo() == TipoCuentaFondo.EFECTIVO && nuevoSaldo.compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalStateException("Saldo insuficiente en efectivo en '" + fondo.getNombre() + "'");
+            }
+
+            fondo.setSaldoActual(nuevoSaldo);
+        });
+    }
 }
