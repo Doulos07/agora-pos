@@ -80,15 +80,15 @@
 | `CRUD-PRO-02` | ABM de medios de pago | `CRUD` | `SUPERADMIN` | `06 - PRO` | `Pendiente` |
 
 ### Contabilidad y Reportes (`CON`)
-| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado      |
-| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | ----------- |
-| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
-| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
-| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
-| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
-| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente` |
-| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente` |
-| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente` |
+| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado         |
+| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | -------------- |
+| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `implementado` |
+| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `borrador`     |
+| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
+| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
+| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente`    |
+| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
+| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente`    |
 
 ### Seguridad y Sesiones (`SEG`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |

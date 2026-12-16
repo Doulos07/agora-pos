@@ -16,6 +16,8 @@ public interface CuentaFondoRepository extends JpaRepository<CuentaFondo, Long> 
     // Verifica que la cuenta contable no esté asignada a otro fondo (RN-CON-08)
     boolean existsByCuentaContableId(Long cuentaContableId);
 
+    boolean existsByCuentaContableIdAndActivoTrue(Long cuentaContableId);
+
     List<CuentaFondo> findByActivoTrue();
 
 }

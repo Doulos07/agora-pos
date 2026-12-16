@@ -6,7 +6,7 @@ import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-public record CrearCuentaContableRequest(
+public record CuentaContableRequest(
 
         Long padreId,
 
@@ -19,8 +19,7 @@ public record CrearCuentaContableRequest(
         @NotNull(message = "El tipo de Cuenta contable es obligatorio")
         TipoCuentaContable tipo,
 
-        @NotNull(message = "La inputabilidad es requerida")
-        boolean imputable
-
+        @NotNull(message = "Debe indicar si la cuenta es imputable")
+        Boolean imputable
 ) {
 }

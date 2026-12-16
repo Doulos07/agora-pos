@@ -1,7 +1,8 @@
 package com.doulos.agora_pos.contabilidad.controller;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CrearCuentaContableRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableRequest;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableResponse;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.service.CuentaContableService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +21,12 @@ public class CuentaContableController {
     private final CuentaContableService cuentaContableService;
 
     @GetMapping
-    public ResponseEntity<List<CuentaContableResponse>> getCuentasContable() {
-        return ResponseEntity.ok(cuentaContableService.obtenerCuentas());
+    public ResponseEntity<List<CuentaContableResponse>> getCuentasContable(
+            @RequestParam(required = false) TipoCuentaContable tipo,
+            @RequestParam(required = false) Boolean imputable,
+            @RequestParam(required = false) Boolean activo
+    ) {
+        return ResponseEntity.ok(cuentaContableService.obtenerCuentas(tipo, imputable, activo));
     }
 
     @GetMapping("{cuentaId}")
@@ -30,7 +35,7 @@ public class CuentaContableController {
     }
 
     @PutMapping()
-    public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CrearCuentaContableRequest dto){
+    public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CuentaContableRequest dto){
         CuentaContableResponse cuenta = cuentaContableService.crearCuentaContable(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(cuenta);
     }
@@ -38,7 +43,7 @@ public class CuentaContableController {
     @PutMapping("{cuentaId}")
     public ResponseEntity<CuentaContableResponse> editar (
             @PathVariable Long cuentaId,
-            @Valid @RequestBody CrearCuentaContableRequest dto
+            @Valid @RequestBody CuentaContableRequest dto
     ){
         return ResponseEntity.ok(cuentaContableService.editarCuenta(cuentaId, dto));
     }
