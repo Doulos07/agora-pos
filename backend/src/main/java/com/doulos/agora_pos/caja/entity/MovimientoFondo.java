@@ -1,12 +1,12 @@
 package com.doulos.agora_pos.caja.entity;
 
 import com.doulos.agora_pos.auth.entity.Usuario;
-import com.doulos.agora_pos.caja.entity.enums.TipoMovimintoFondo;
+import com.doulos.agora_pos.caja.entity.enums.TipoMovimientoFondo;
+import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -33,7 +33,7 @@ public class MovimientoFondo {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false)
-    private TipoMovimintoFondo tipo;
+    private TipoMovimientoFondo tipo;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cuenta_origen_id")
@@ -45,7 +45,7 @@ public class MovimientoFondo {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cuenta_contable_contrapartida_id")
-    private CuentaFondo cuentaContableContrapartida;
+    private CuentaContable cuentaContableContrapartida;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sesion_caja_id")
@@ -63,4 +63,6 @@ public class MovimientoFondo {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime fecha;
+
+
 }

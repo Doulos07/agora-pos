@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -108,6 +109,11 @@ public class CajaService {
         }
 
         return caja;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Caja> buscarPorCuentaFondoId(Long cuentaFondoId) {
+        return cajaRepository.findByCuentaFondoId(cuentaFondoId);
     }
 
 

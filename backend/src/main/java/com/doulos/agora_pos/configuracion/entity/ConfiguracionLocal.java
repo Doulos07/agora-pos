@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "configuracion_local")
@@ -33,6 +34,10 @@ public class ConfiguracionLocal {
     @Column(length = 50)
     private String telefono;
 
+    @Builder.Default
+    @Column(name = "zona_horaria", nullable = false, length = 50)
+    private ZoneId zonaHoraria = ZoneId.of("America/Argentina/Buenos_Aires");
+
     @Column(name = "limite_credito_default", nullable = false, precision = 14, scale = 2)
     private BigDecimal limiteCreditoDefault;
 
@@ -46,6 +51,7 @@ public class ConfiguracionLocal {
         this.cuit = dto.cuit();
         this.direccion = dto.direccion();
         this.telefono = dto.telefono();
+        this.zonaHoraria = ZoneId.of(dto.zonaHoraria());
         this.limiteCreditoDefault = dto.limiteCreditoDefault().setScale(2, RoundingMode.HALF_UP);
         this.permiteStockNegativo = dto.permiteStockNegativo();
     }

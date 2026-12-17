@@ -37,12 +37,12 @@
 ## 3. Catálogo maestro de operaciones
 
 ### Cajas y Tesorería (`CAJ`)
-| ID            | Operación                               | Tipo   | Actor / Permiso clave     | Archivo    | Estado      |
-| ------------- | --------------------------------------- | ------ | ------------------------- | ---------- | ----------- |
-| `CU-CAJ-01`   | Abrir sesión de caja                    | `CU`   | `VENDEDOR`                | `01 - CAJ` | `Borrador`  |
-| `CU-CAJ-02`   | Cerrar sesión de caja (arqueo)          | `CU`   | `VENDEDOR`                | `01 - CAJ` | `Borrador`  |
-| `CU-CAJ-03`   | Registrar movimiento de fondo           | `CU`   | `SUPERADMIN` / según tipo | `01 - CAJ` | `Borrador`  |
-| `CRUD-CAJ-01` | ABM de cajas físicas y cuentas de fondo | `CRUD` | `SUPERADMIN`              | `01 - CAJ` | `Pendiente` |
+| ID            | Operación                               | Tipo   | Actor / Permiso clave     | Archivo    | Estado         |
+| ------------- | --------------------------------------- | ------ | ------------------------- | ---------- | -------------- |
+| `CU-CAJ-01`   | Abrir sesión de caja                    | `CU`   | `VENDEDOR`                | `01 - CAJ` | `implementado` |
+| `CU-CAJ-02`   | Cerrar sesión de caja (arqueo)          | `CU`   | `VENDEDOR`                | `01 - CAJ` | `implementado` |
+| `CU-CAJ-03`   | Registrar movimiento de fondo           | `CU`   | `SUPERADMIN` / según tipo | `01 - CAJ` | `implementado` |
+| `CRUD-CAJ-01` | ABM de cajas físicas y cuentas de fondo | `CRUD` | `SUPERADMIN`              | `01 - CAJ` | `Pendiente`    |
 
 ### Ventas y Devoluciones (`VEN`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
@@ -80,15 +80,15 @@
 | `CRUD-PRO-02` | ABM de medios de pago | `CRUD` | `SUPERADMIN` | `06 - PRO` | `Pendiente` |
 
 ### Contabilidad y Reportes (`CON`)
-| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado         |
-| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | -------------- |
-| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `implementado` |
-| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `borrador`     |
-| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
-| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
-| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente`    |
-| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`    |
-| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente`    |
+| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado                    |
+| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | ------------------------- |
+| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `implementado`            |
+| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `implementado`            |
+| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `implementado`<br>sin log |
+| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`               |
+| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente`               |
+| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`               |
+| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente`               |
 
 ### Seguridad y Sesiones (`SEG`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |

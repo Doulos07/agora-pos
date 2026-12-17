@@ -9,6 +9,7 @@ import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -86,5 +87,36 @@ public class CuentaFondoService {
 
             fondo.setSaldoActual(nuevoSaldo);
         });
+    }
+
+    // CuentaFondoService: bloqueo, validación y actualización de saldos
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CuentaFondo obtenerYBloquearActivo(Long id) {
+        CuentaFondo fondo = cuentaFondoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada: " + id));
+        if (!fondo.isActivo()) {
+            throw new IllegalStateException("La cuenta de fondo no está activa: " + fondo.getNombre());
+        }
+        CuentaContable cuentaContable = fondo.getCuentaContable();
+        if (!cuentaContable.isActivo() || !cuentaContable.isImputable()) {
+            throw new IllegalStateException("La cuenta contable del fondo no está activa o no es imputable");
+        }
+        return fondo;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void debitar(CuentaFondo fondo, BigDecimal monto) {
+        if (fondo.getTipo() == TipoCuentaFondo.EFECTIVO
+                && fondo.getSaldoActual().compareTo(monto) < 0) {
+            throw new IllegalStateException(
+                    "Saldo insuficiente en '" + fondo.getNombre() + "'. Disponible: " + fondo.getSaldoActual()
+            );
+        }
+        fondo.setSaldoActual(fondo.getSaldoActual().subtract(monto));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void acreditar(CuentaFondo fondo, BigDecimal monto) {
+        fondo.setSaldoActual(fondo.getSaldoActual().add(monto));
     }
 }

@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
+
 @Service
 @RequiredArgsConstructor
 public class ConfiguracionLocalService {
@@ -28,6 +30,11 @@ public class ConfiguracionLocalService {
     public ConfiguracionLocalResponse actualizarConfiguracion(ConfiguracionLocalActualizar dto) {
         ConfiguracionLocal config = configuracionLocalRepository.findById(CONFIG_ID)
                 .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));
+
+        // Válida que sea un identificador IANA válido antes de convertir
+        if (!ZoneId.getAvailableZoneIds().contains(dto.zonaHoraria())) {
+            throw new IllegalArgumentException("Zona horaria inválida: " + dto.zonaHoraria());
+        }
 
         config.actualizarDatos(dto);
 

@@ -106,6 +106,13 @@ public class SesionCajaService {
     }
 
 
+    @Transactional(readOnly = true)
+    public SesionCaja exigirSesionAbiertaPorCaja(Caja caja) {
+        return sesionCajaRepository.findByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA)
+                .orElseThrow(() -> new IllegalStateException(
+                        "La caja '" + caja.getNombre() + "' debe tener una sesión ABIERTA"));
+    }
+
     // HELPER PRIVADO
 
     private SesionCaja buscarSesionActiva(Long sesionId) {

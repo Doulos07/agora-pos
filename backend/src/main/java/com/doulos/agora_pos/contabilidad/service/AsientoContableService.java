@@ -1,6 +1,7 @@
 package com.doulos.agora_pos.contabilidad.service;
 
 import com.doulos.agora_pos.auth.entity.Usuario;
+import com.doulos.agora_pos.caja.entity.MovimientoFondo;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.contabilidad.dto.asientoContable.AsientoContableDetailResponse;
 import com.doulos.agora_pos.contabilidad.dto.asientoContable.CrearAsientoContableRequest;
@@ -11,6 +12,7 @@ import com.doulos.agora_pos.contabilidad.repository.AsientoContableRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -47,7 +49,7 @@ public class AsientoContableService {
             // Evita desfasar stock o saldos de clientes/proveedores desde un asiento manual
             if (cuentasBloqueadas.contains(cuenta.getId())) {
                 throw new IllegalStateException(
-                        "La cuenta '" + cuenta.getNombre() + "' pertenece a un submayor y no admite asientos manuales"
+                        "La cuenta '" + cuenta.getNombre() + "' pertenece a un sub mayor y no admite asientos manuales"
                 );
             }
 
@@ -95,6 +97,36 @@ public class AsientoContableService {
 
         validarBalance(asiento.getLineas());
         return asientoRepository.save(asiento);
+    }
+
+    // Desde MovimientoFondo
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarAsientoMovimientoFondo(MovimientoFondo movimiento, Usuario usuario) {
+        CuentaFondo origen = movimiento.getCuentaFondoOrigen();
+        CuentaFondo destino = movimiento.getCuentaFondoDestino();
+        CuentaContable contrapartida = movimiento.getCuentaContableContrapartida();
+
+        // Destino al debe, origen al haber y contrapartida en el lado vacío
+        CuentaContable cuentaDebe = (destino != null) ? destino.getCuentaContable() : contrapartida;
+        CuentaContable cuentaHaber = (origen != null) ? origen.getCuentaContable() : contrapartida;
+
+        if (cuentaDebe == null || cuentaHaber == null) {
+            throw new IllegalStateException("El movimiento no tiene definidas ambas cuentas del asiento");
+        }
+
+        BigDecimal monto = normalizarMonto(movimiento.getMonto());
+        AsientoContable asiento = construirAsientoBase(
+                movimiento.getTipo() + ": " + movimiento.getMotivo(),
+                usuario
+        );
+
+        asiento.setMovimientoFondo(movimiento);
+
+        agregarLinea(asiento, cuentaDebe, monto, BigDecimal.ZERO);
+        agregarLinea(asiento, cuentaHaber, BigDecimal.ZERO, monto);
+
+        validarBalance(asiento.getLineas());
+        asientoRepository.save(asiento);
     }
 
     // Helper Private

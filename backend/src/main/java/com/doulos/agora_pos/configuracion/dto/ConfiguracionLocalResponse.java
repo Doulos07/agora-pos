@@ -10,6 +10,7 @@ public record ConfiguracionLocalResponse(
         String razonSocial,
         String cuit,
         String direccion,
+        String zonaHoraria,
         String telefono,
         BigDecimal limiteCreditoDefault,
         boolean permiteStockNegativo
@@ -23,6 +24,7 @@ public record ConfiguracionLocalResponse(
                 c.getCuit(),
                 c.getDireccion(),
                 c.getTelefono(),
+                c.getZonaHoraria().getId(),
                 c.getLimiteCreditoDefault(),
                 c.isPermiteStockNegativo()
         );
