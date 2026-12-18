@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,6 +22,7 @@ public class CuentaContableController {
     private final CuentaContableService cuentaContableService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<List<CuentaContableResponse>> getCuentasContable(
             @RequestParam(required = false) TipoCuentaContable tipo,
             @RequestParam(required = false) Boolean imputable,
@@ -30,17 +32,20 @@ public class CuentaContableController {
     }
 
     @GetMapping("{cuentaId}")
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaContableResponse> obtener (@PathVariable Long cuentaId){
         return ResponseEntity.ok(cuentaContableService.obtenerCuenta(cuentaId));
     }
 
     @PutMapping()
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CuentaContableRequest dto){
         CuentaContableResponse cuenta = cuentaContableService.crearCuentaContable(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(cuenta);
     }
 
     @PutMapping("{cuentaId}")
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaContableResponse> editar (
             @PathVariable Long cuentaId,
             @Valid @RequestBody CuentaContableRequest dto
@@ -49,12 +54,14 @@ public class CuentaContableController {
     }
 
     @DeleteMapping("/{cuentaId}")
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<Void> desactivar(@PathVariable Long cuentaId) {
         cuentaContableService.desactivarCuenta(cuentaId);
         return ResponseEntity.noContent().build(); // Responde 204 No Content
     }
 
     @PatchMapping("/{cuentaId}/activar")
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaContableResponse> activar(@PathVariable Long cuentaId) {
         return ResponseEntity.ok(cuentaContableService.activarCuenta(cuentaId));
     }

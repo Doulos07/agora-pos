@@ -42,4 +42,23 @@ public class CuentaContable {
     @Builder.Default
     @Column(nullable = false)
     private boolean activo = true;
+
+    // ===============
+
+    public void validarOperable() {
+        if (!this.activo) {
+            throw new IllegalStateException("La cuenta contable '" + this.nombre + "' está inactiva");
+        }
+        if (!this.imputable) {
+            throw new IllegalStateException("La cuenta contable '" + this.nombre + "' no es imputable");
+        }
+    }
+
+    public void validarTipo(TipoCuentaContable esperado) {
+        if (this.tipo != esperado) {
+            throw new IllegalArgumentException(
+                    "Se esperaba una cuenta de tipo " + esperado + " y se recibió " + this.tipo
+            );
+        }
+    }
 }

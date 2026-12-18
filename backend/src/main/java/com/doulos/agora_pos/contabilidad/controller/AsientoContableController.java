@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +23,7 @@ public class AsientoContableController {
     private final AsientoContableService asientoContableService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<AsientoContableDetailResponse> crearManual(
             @Valid @RequestBody CrearAsientoContableRequest dto,
             @AuthenticationPrincipal Usuario usuario

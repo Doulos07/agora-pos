@@ -1,0 +1,30 @@
+package com.doulos.agora_pos.ventas.dto.devolucion;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
+import java.util.UUID;
+
+public record CrearDevolucionRequest(
+        @NotNull(message = "La clave de idempotencia es obligatoria")
+        UUID idempotencyKey,
+
+        @NotNull(message = "La venta es obligatoria")
+        Long ventaId,
+
+        @NotNull(message = "La sesión de caja es obligatoria")
+        Long sesionCajaId,
+
+        @NotNull(message = "El medio de pago de reintegro es obligatorio")
+        Long medioPagoId,
+
+        @NotBlank(message = "El motivo de la devolución es obligatorio")
+        String motivo,
+
+        @NotEmpty(message = "La devolución debe tener al menos un ítem")
+        @Valid
+        List<CrearDevolucionItemRequest> items
+) {}

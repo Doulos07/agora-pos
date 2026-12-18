@@ -47,4 +47,21 @@ public class Caja {
     )
     private CuentaFondo cuentaFondo;
 
+    public void validarOperable() {
+        if (!this.activo) {
+            throw new IllegalStateException("La caja '" + this.nombre + "' está inactiva");
+        }
+        this.cuentaFondo.validarOperable();
+    }
+
+    public void activar() {
+        if (!this.cuentaFondo.isActivo()) {
+            throw new IllegalStateException("No se puede activar la caja porque su cuenta de fondo está inactiva");
+        }
+        this.activo = true;
+    }
+
+    public void desactivar() {
+        this.activo = false;
+    }
 }

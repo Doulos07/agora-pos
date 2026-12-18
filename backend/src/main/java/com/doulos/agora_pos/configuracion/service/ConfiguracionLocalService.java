@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.ZoneId;
 
 @Service
@@ -39,5 +40,20 @@ public class ConfiguracionLocalService {
         config.actualizarDatos(dto);
 
         return ConfiguracionLocalResponse.from(config);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean permiteStockNegativo() {
+        return obtenerEntidad().isPermiteStockNegativo();
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal obtenerLimiteCreditoDefault() {
+        return obtenerEntidad().getLimiteCreditoDefault();
+    }
+
+    private ConfiguracionLocal obtenerEntidad() {
+        return configuracionLocalRepository.findById(CONFIG_ID)
+                .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));
     }
 }

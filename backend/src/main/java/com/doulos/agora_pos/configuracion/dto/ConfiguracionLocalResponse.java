@@ -10,8 +10,8 @@ public record ConfiguracionLocalResponse(
         String razonSocial,
         String cuit,
         String direccion,
-        String zonaHoraria,
         String telefono,
+        String zonaHoraria,
         BigDecimal limiteCreditoDefault,
         boolean permiteStockNegativo
 ) {

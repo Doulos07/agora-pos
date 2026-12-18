@@ -1,0 +1,26 @@
+package com.doulos.agora_pos.ventas.dto.venta;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
+import java.util.UUID;
+
+public record CrearVentaRequest(
+        @NotNull(message = "La clave de idempotencia es obligatoria")
+        UUID idempotencyKey,
+
+        @NotNull(message = "La sesión de caja es obligatoria")
+        Long sesionCajaId,
+
+        Long clienteId,
+
+        @NotEmpty(message = "La venta debe tener al menos un ítem")
+        @Valid
+        List<CrearVentaItemRequest> items,
+
+        @NotEmpty(message = "La venta debe tener al menos un medio de pago")
+        @Valid
+        List<CrearVentaPagoRequest> pagos
+) {}

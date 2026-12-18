@@ -43,4 +43,16 @@ public class UsuarioSesion {
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false)
     private OffsetDateTime creadoEn = OffsetDateTime.now(ZoneOffset.UTC);
+
+    public boolean estaExpirada(OffsetDateTime ahora) {
+        return this.expiraEn.isBefore(ahora);
+    }
+
+    public boolean estaRevocada() {
+        return this.revocadoEn != null;
+    }
+
+    public void revocar(OffsetDateTime ahora) {
+        this.revocadoEn = ahora;
+    }
 }

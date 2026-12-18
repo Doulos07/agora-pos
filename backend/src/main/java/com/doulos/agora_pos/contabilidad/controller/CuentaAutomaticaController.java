@@ -7,6 +7,7 @@ import com.doulos.agora_pos.contabilidad.service.CuentaAutomaticaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,11 +20,13 @@ public class CuentaAutomaticaController {
     private final CuentaAutomaticaService cuentaAutomaticaService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<List<CuentaAutomaticaResponse>> listar() {
         return ResponseEntity.ok(cuentaAutomaticaService.listarTodas());
     }
 
     @PutMapping("/{concepto}")
+    @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaAutomaticaResponse> asignar(
             @PathVariable ConceptoContable concepto,
             @Valid @RequestBody AsignarCuentaAutomaticaRequest dto

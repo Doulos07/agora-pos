@@ -12,18 +12,14 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
+import com.doulos.agora_pos.shared.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -38,29 +34,24 @@ public class MovimientoFondoService {
 
     @Transactional
     public MovimientoFondoResponse registrarMovimiento(MovimientoFondoRequest dto, Usuario usuario) {
-        // Paso 4: devuelve el registro original si la clave ya se procesó
+        // Devuelve el movimiento original si la clave ya se procesó
         Optional<MovimientoFondo> existente = movimientoFondoRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             return MovimientoFondoResponse.fromEntity(existente.get());
         }
 
-        // Variables Locales:
         TipoMovimientoFondo tipo = dto.tipo();
         Long origenId = dto.cuentaFondoOrigenId();
         Long destinoId = dto.cuentaFondoDestinoId();
-        CuentaFondo origen;
-        CuentaFondo destino;
 
-        // Paso 5: válida combinación de extremos según el tipo
-        tipo.validarExtremos(
-                dto.cuentaFondoOrigenId(),
-                dto.cuentaFondoDestinoId(),
-                dto.cuentaContableContrapartidaId()
-        );
+        // Valida extremos requeridos según el tipo antes de tocar la BD
+        tipo.validarExtremos(origenId, destinoId, dto.cuentaContableContrapartidaId());
 
         BigDecimal monto = dto.monto().setScale(2, RoundingMode.HALF_UP);
 
-        // Si hay ambos extremos, bloquea primero el ID menor para evitar deadlocks
+        // Bloquea los fondos en orden ascendente de ID para evitar deadlocks
+        CuentaFondo origen;
+        CuentaFondo destino;
         if (origenId != null && destinoId != null && origenId > destinoId) {
             destino = cuentaFondoService.obtenerYBloquearActivo(destinoId);
             origen = cuentaFondoService.obtenerYBloquearActivo(origenId);
@@ -69,44 +60,29 @@ public class MovimientoFondoService {
             destino = (destinoId != null) ? cuentaFondoService.obtenerYBloquearActivo(destinoId) : null;
         }
 
-        // Reúsa validación de cuenta activa e imputable y controla tipo
-        CuentaContable contrapartida = null;
-        if (tipo.requiereContrapartida()) {
-            contrapartida = cuentaContableService.obtenerEntidadActivaEImputable(dto.cuentaContableContrapartidaId());
-            tipo.validarTipoContrapartida(contrapartida.getTipo());
-        }
+        // Busca la contrapartida solo si el tipo de movimiento la requiere
+        CuentaContable contrapartida = tipo.requiereContrapartida()
+                ? cuentaContableService.obtenerEntidadActivaEImputable(dto.cuentaContableContrapartidaId())
+                : null;
 
-        // Paso 5b: exige sesión abierta si algún extremo es caja física
+        // Exige sesión de caja abierta si algún extremo pertenece a una caja física
         SesionCaja sesionCaja = resolverSesionCajaSiAplica(origen, destino);
 
-        // Pasos 6 y 7: válida efectivo disponible y actualiza saldos vía servicio
-        if (origen != null) {
-            cuentaFondoService.debitar(origen, monto);
-        }
-        if (destino != null) {
-            cuentaFondoService.acreditar(destino, monto);
-        }
+        // Instancia la subclase concreta y valida reglas propias del dominio
+        MovimientoFondo movimiento = tipo.crear(
+                dto.idempotencyKey(), origen, destino, contrapartida, sesionCaja, usuario, monto, dto.motivo()
+        );
 
-        MovimientoFondo movimiento = MovimientoFondo.builder()
-                .idempotencyKey(dto.idempotencyKey())
-                .tipo(tipo)
-                .cuentaFondoOrigen(origen)
-                .cuentaFondoDestino(destino)
-                .cuentaContableContrapartida(contrapartida)
-                .sesionCaja(sesionCaja)
-                .usuario(usuario)
-                .monto(monto)
-                .motivo(dto.motivo())
-                .build();
+        // Impacta los saldos de los fondos administrados por Hibernate
+        movimiento.aplicarSaldos();
 
         movimiento = movimientoFondoRepository.save(movimiento);
 
-        // Registra el asiento contable desde el servicio dueño
-        asientoContableService.registrarAsientoMovimientoFondo(movimiento, usuario);
+        // Genera el asiento contable de forma polimórfica
+        asientoContableService.registrarDesdeOrigen(movimiento, usuario);
 
         return MovimientoFondoResponse.fromEntity(movimiento);
     }
-
 
     private SesionCaja resolverSesionCajaSiAplica(CuentaFondo origen, CuentaFondo destino) {
         SesionCaja sesionOrigen = obtenerSesionAbiertaSiEsCaja(origen);
@@ -114,7 +90,7 @@ public class MovimientoFondoService {
 
         // La tabla tiene una sola columna sesion_caja_id
         if (sesionOrigen != null && sesionDestino != null) {
-            throw new IllegalStateException(
+            throw BusinessException.conflict(
                     "No se permite transferir directo entre dos cajas físicas; pase el efectivo por Caja Fuerte"
             );
         }

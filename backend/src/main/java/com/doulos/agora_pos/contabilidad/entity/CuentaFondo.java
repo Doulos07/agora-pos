@@ -34,10 +34,52 @@ public class CuentaFondo {
     private TipoCuentaFondo tipo;
 
     @Builder.Default
+    @Setter(AccessLevel.NONE)
     @Column(name = "saldo_actual", nullable = false, precision = 14, scale = 2)
-    private BigDecimal saldoActual =  BigDecimal.ZERO;
+    private BigDecimal saldoActual = BigDecimal.ZERO;
 
     @Builder.Default
     @Column(nullable = false)
     private boolean activo = true;
+
+    // =====================
+
+    public void validarOperable() {
+        if (!this.activo) {
+            throw new IllegalStateException("La cuenta de fondo '" + this.nombre + "' está inactiva");
+        }
+        this.cuentaContable.validarOperable();
+    }
+
+    public void debitar(BigDecimal monto) {
+        validarOperable();
+        validarMontoPositivo(monto);
+        if (this.tipo == TipoCuentaFondo.EFECTIVO && this.saldoActual.compareTo(monto) < 0) {
+            throw new IllegalStateException(
+                    "Saldo insuficiente en '" + this.nombre + "'. Disponible: " + this.saldoActual
+            );
+        }
+        this.saldoActual = this.saldoActual.subtract(monto);
+    }
+
+    public void acreditar(BigDecimal monto) {
+        validarOperable();
+        validarMontoPositivo(monto);
+        this.saldoActual = this.saldoActual.add(monto);
+    }
+
+    public void impactar(BigDecimal debe, BigDecimal haber) {
+        validarOperable();
+        BigDecimal nuevoSaldo = this.saldoActual.add(debe).subtract(haber);
+        if (this.tipo == TipoCuentaFondo.EFECTIVO && nuevoSaldo.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalStateException("Saldo insuficiente en efectivo en '" + this.nombre + "'");
+        }
+        this.saldoActual = nuevoSaldo;
+    }
+
+    private void validarMontoPositivo(BigDecimal monto) {
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El monto debe ser mayor a cero");
+        }
+    }
 }

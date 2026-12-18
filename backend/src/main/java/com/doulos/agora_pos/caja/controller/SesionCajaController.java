@@ -15,7 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/sesiones-caja")
@@ -26,6 +25,7 @@ public class SesionCajaController {
 
     // Endpoints operativos (Cajero): devuelven vista sin efectivoEsperado
     @PostMapping("/abrir")
+    @PreAuthorize("hasAuthority('cajas:operar')")
     public ResponseEntity<SesionCajaOperativaResponse> abrir(
             @Valid @RequestBody CrearSesionCajaRequest dto,
             @AuthenticationPrincipal Usuario usuario
@@ -35,6 +35,7 @@ public class SesionCajaController {
     }
 
     @PostMapping("/{sesionId}/cerrar")
+    @PreAuthorize("hasAuthority('cajas:operar')")
     public ResponseEntity<SesionCajaOperativaResponse> cerrar(
             @PathVariable Long sesionId,
             @Valid @RequestBody CerrarSesionCajaRequest dto,
@@ -45,6 +46,7 @@ public class SesionCajaController {
 
 
     @GetMapping("/activa")
+    @PreAuthorize("hasAuthority('cajas:operar')")
     public ResponseEntity<SesionCajaOperativaResponse> obtenerMiSesionActiva(
             @AuthenticationPrincipal Usuario usuario
     ) {
@@ -61,7 +63,7 @@ public class SesionCajaController {
     */
 
     @GetMapping("/{sesionId}")
-    //@PreAuthorize("hasAuthority('cajas:auditar')")
+    @PreAuthorize("hasAuthority('cajas:auditar')")
     public ResponseEntity<SesionCajaAdminResponse> buscarDetalle(@PathVariable Long sesionId) {
         return ResponseEntity.ok(sesionCajaService.buscarDetalleAdmin(sesionId));
     }

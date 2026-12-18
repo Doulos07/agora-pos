@@ -8,12 +8,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface CuentaAutomaticaRepository extends JpaRepository<CuentaAutomatica, Long> {
-
+public interface CuentaAutomaticaRepository extends JpaRepository<CuentaAutomatica, ConceptoContable> {
     Optional<CuentaAutomatica> findByConcepto(ConceptoContable concepto);
-
     List<CuentaAutomatica> findByConceptoIn(Collection<ConceptoContable> conceptos);
-
     boolean existsByCuentaContableId(Long cuentaContableId);
-
 }

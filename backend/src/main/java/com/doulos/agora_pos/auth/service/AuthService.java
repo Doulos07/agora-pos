@@ -49,7 +49,7 @@ public class AuthService {
     private long refreshExpirationDays;
 
     /**
-     * Autentica a un usuario mediante email y contraseña e inicia una nueva sesión persistente.
+     * Auténtica a un usuario mediante email y contraseña e inicia una nueva sesión persistente.
      *
      * @param request   credenciales de acceso enviadas por el cliente
      * @param userAgent cabecera HTTP User-Agent del navegador o terminal POS
@@ -58,7 +58,7 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse authenticate(LoginRequest request, String userAgent, String ip) {
-        // Valida credenciales contra UsuarioDetailsService y BCryptPasswordEncoder
+        // Válida credencial contra UsuarioDetailsService y BCryptPasswordEncoder
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
@@ -83,16 +83,21 @@ public class AuthService {
      * @return nuevo par de tokens y datos actualizados del usuario
      * @throws ResponseStatusException con estado {@code 401 UNAUTHORIZED} si el token es inválido, revocado, expirado o el usuario está inactivo
      */
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse refresh(RefreshTokenRequest request, String userAgent, String ip) {
         String tokenHash = hashToken(request.refreshToken());
-
-        // Busca únicamente entre sesiones que aún no fueron revocadas
-        UsuarioSesion sesionActual = usuarioSesionRepository.findByTokenHashAndRevocadoEnIsNull(tokenHash)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token inválido o revocado"));
-
         OffsetDateTime ahora = OffsetDateTime.now(ZoneOffset.UTC);
-        if (sesionActual.getExpiraEn().isBefore(ahora)) {
+
+        UsuarioSesion sesionActual = usuarioSesionRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token inválido"));
+
+        // RN-SEG-06: reutilizar un token revocado compromete la cuenta y cierra todas las sesiones
+        if (sesionActual.estaRevocada()) {
+            usuarioSesionRepository.revocarTodasActivasPorUsuario(sesionActual.getUsuario().getId(), ahora);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token reutilizado; se cerraron todas las sesiones");
+        }
+
+        if (sesionActual.estaExpirada(ahora)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión expiró");
         }
 
@@ -101,11 +106,9 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario inactivo");
         }
 
-        // Invalida la sesión anterior para impedir reutilizar este Refresh Token
-        sesionActual.setRevocadoEn(ahora);
+        sesionActual.revocar(ahora);
         usuarioSesionRepository.save(sesionActual);
 
-        // Conserva la fecha de expiración absoluta de la sesión inicial
         return emitirTokensYGuardarSesion(usuario, userAgent, ip, sesionActual.getExpiraEn());
     }
 

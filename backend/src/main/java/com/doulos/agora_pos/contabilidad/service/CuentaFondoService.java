@@ -4,8 +4,10 @@ import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
 import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponseDTO;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
+import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,27 +24,33 @@ public class CuentaFondoService {
     private final CuentaFondoRepository cuentaFondoRepository;
     private final CuentaContableService cuentaContableService;
 
-
     @Transactional(readOnly = true)
     public List<CuentaFondoResponseDTO> obtenerListaCuentaFondo() {
-        return cuentaFondoRepository.findAll()
-                .stream().map(CuentaFondoResponseDTO::fromEntity).toList();
+        return cuentaFondoRepository.findAll().stream()
+                .map(CuentaFondoResponseDTO::fromEntity)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public CuentaFondoResponseDTO obtenerCuentaId (Long id){
+    public CuentaFondoResponseDTO obtenerCuentaId(Long id) {
         return CuentaFondoResponseDTO.fromEntity(obtenerCuenta(id));
     }
 
     @Transactional
-    public CuentaFondoResponseDTO crearCuenta (CuentaFondoCrearDTO dto){
-        if (cuentaFondoRepository.existsByNombre(dto.nombre())) throw new IllegalArgumentException("Ya existe una cuenta de fondo con nombre '" + dto.nombre() + "'");
+    public CuentaFondoResponseDTO crearCuenta(CuentaFondoCrearDTO dto) {
+        if (cuentaFondoRepository.existsByNombre(dto.nombre())) {
+            throw BusinessException.conflict("Ya existe una cuenta de fondo con nombre '" + dto.nombre() + "'");
+        }
+        // RN-CON-08: relación 1 a 1 con cuenta contable de ACTIVO
+        if (cuentaFondoRepository.existsByCuentaContableId(dto.cuentaContableId())) {
+            throw BusinessException.conflict("La cuenta contable ya está vinculada a otra cuenta de fondo");
+        }
 
         CuentaContable cuentaContable = cuentaContableService.obtenerEntidadActivaEImputable(dto.cuentaContableId());
-        if (cuentaContable == null) throw new EntityNotFoundException("Cuenta contable no encontrada");
+        cuentaContable.validarTipo(TipoCuentaContable.ACTIVO);
 
         CuentaFondo cuentaFondo = CuentaFondo.builder()
-                .nombre(dto.nombre())
+                .nombre(dto.nombre().trim())
                 .cuentaContable(cuentaContable)
                 .tipo(dto.tipo())
                 .build();
@@ -52,71 +60,41 @@ public class CuentaFondoService {
 
     @Transactional(readOnly = true)
     public CuentaFondo obtenerFondoEfectivoActivo(Long id) {
-        CuentaFondo fondo = cuentaFondoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada con id: " + id));
-
-        if (!fondo.isActivo()) {
-            throw new IllegalStateException("La cuenta de fondo seleccionada está inactiva");
-        }
+        CuentaFondo fondo = obtenerCuenta(id);
+        fondo.validarOperable();
 
         if (fondo.getTipo() != TipoCuentaFondo.EFECTIVO) {
-            throw new IllegalStateException("Una caja física solo puede vincularse a una cuenta de fondo de tipo EFECTIVO");
+            throw BusinessException.unprocessable("Una caja física solo puede vincularse a una cuenta de fondo de tipo EFECTIVO");
         }
-
         return fondo;
     }
 
     public CuentaFondo obtenerCuenta(Long id) {
-        return  cuentaFondoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Cuenta Fondo no encontrado"));
+        return cuentaFondoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada con id: " + id));
     }
 
     @Transactional
     public void impactarSiEsFondo(Long cuentaContableId, BigDecimal debe, BigDecimal haber) {
-        // Solo impacta si la cuenta contable está vinculada a un fondo
-        cuentaFondoRepository.findByCuentaContableId(cuentaContableId).ifPresent(fondo -> {
-            if (!fondo.isActivo()) {
-                throw new IllegalStateException("La cuenta de fondo '" + fondo.getNombre() + "' está inactiva");
-            }
-
-            BigDecimal nuevoSaldo = fondo.getSaldoActual().add(debe).subtract(haber);
-
-            if (fondo.getTipo() == TipoCuentaFondo.EFECTIVO && nuevoSaldo.compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalStateException("Saldo insuficiente en efectivo en '" + fondo.getNombre() + "'");
-            }
-
-            fondo.setSaldoActual(nuevoSaldo);
-        });
+        cuentaFondoRepository.findByCuentaContableId(cuentaContableId)
+                .ifPresent(fondo -> fondo.impactar(debe, haber));
     }
 
-    // CuentaFondoService: bloqueo, validación y actualización de saldos
     @Transactional(propagation = Propagation.MANDATORY)
     public CuentaFondo obtenerYBloquearActivo(Long id) {
         CuentaFondo fondo = cuentaFondoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada: " + id));
-        if (!fondo.isActivo()) {
-            throw new IllegalStateException("La cuenta de fondo no está activa: " + fondo.getNombre());
-        }
-        CuentaContable cuentaContable = fondo.getCuentaContable();
-        if (!cuentaContable.isActivo() || !cuentaContable.isImputable()) {
-            throw new IllegalStateException("La cuenta contable del fondo no está activa o no es imputable");
-        }
+        fondo.validarOperable();
         return fondo;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void debitar(CuentaFondo fondo, BigDecimal monto) {
-        if (fondo.getTipo() == TipoCuentaFondo.EFECTIVO
-                && fondo.getSaldoActual().compareTo(monto) < 0) {
-            throw new IllegalStateException(
-                    "Saldo insuficiente en '" + fondo.getNombre() + "'. Disponible: " + fondo.getSaldoActual()
-            );
-        }
-        fondo.setSaldoActual(fondo.getSaldoActual().subtract(monto));
+        fondo.debitar(monto);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void acreditar(CuentaFondo fondo, BigDecimal monto) {
-        fondo.setSaldoActual(fondo.getSaldoActual().add(monto));
+        fondo.acreditar(monto);
     }
 }
