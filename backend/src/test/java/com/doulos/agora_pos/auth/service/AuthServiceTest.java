@@ -31,16 +31,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Pruebas unitarias de lógica de negocio para {@link AuthService}.
- * <p>
- * Valida emisión de tokens, persistencia del hash SHA-256, rotación de un solo uso
- * con expiración absoluta, revocación en logout y armado del perfil {@code /me}.
- * </p>
- */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
@@ -82,10 +74,7 @@ class AuthServiceTest {
         usuarioAdmin.setRoles(Set.of(rolAdmin));
     }
 
-    /**
-     * Comprueba que un login exitoso devuelva ambos tokens y persista únicamente
-     * el hash SHA-256 de 64 caracteres en {@code sesiones_usuario}.
-     */
+    // Login válido emite ambos tokens y guarda solo el hash SHA-256
     @Test
     @DisplayName("authenticate: credenciales válidas emiten tokens y guardan hash SHA-256")
     void authenticate_credencialesValidas_devuelveTokensYGuardaHash() {
@@ -110,10 +99,7 @@ class AuthServiceTest {
         assertNull(sesionGuardada.getRevocadoEn());
     }
 
-    /**
-     * Comprueba que ante credenciales inválidas se propague {@link BadCredentialsException}
-     * sin crear ninguna sesión en base de datos.
-     */
+    // Credenciales incorrectas propagan BadCredentialsException sin crear sesión
     @Test
     @DisplayName("authenticate: credenciales incorrectas lanzan BadCredentialsException")
     void authenticate_credencialesIncorrectas_lanzaBadCredentials() {
@@ -127,10 +113,7 @@ class AuthServiceTest {
         verify(usuarioSesionRepository, never()).save(any());
     }
 
-    /**
-     * Comprueba la rotación de Refresh Token: revoca el actual y emite uno nuevo
-     * conservando la fecha de expiración absoluta original.
-     */
+    // Rotación de refresh token revoca el actual y conserva expiraEn original
     @Test
     @DisplayName("refresh: token activo se revoca y genera nueva sesión conservando expiraEn")
     void refresh_tokenValido_rotaTokenYConservaExpiracionAbsoluta() {
@@ -142,9 +125,9 @@ class AuthServiceTest {
         sesionActual.setTokenHash("hashAnterior");
         sesionActual.setExpiraEn(expiracionOriginal);
 
-        when(usuarioSesionRepository.findByTokenHashAndRevocadoEnIsNull(anyString()))
+        when(usuarioSesionRepository.findByTokenHash(anyString()))
                 .thenReturn(Optional.of(sesionActual));
-            when(jwtService.generateAccessToken(usuarioAdmin)).thenReturn("nuevo.jwt.token");
+        when(jwtService.generateAccessToken(usuarioAdmin)).thenReturn("nuevo.jwt.token");
 
         AuthResponse response = authService.refresh(
                 new RefreshTokenRequest("550e8400-e29b-41d4-a716-446655440000"),
@@ -163,26 +146,41 @@ class AuthServiceTest {
         assertNull(nuevaSesion.getRevocadoEn());
     }
 
-    /**
-     * Comprueba que intentar reutilizar un Refresh Token ya revocado (o inexistente)
-     * lance {@link ResponseStatusException} con estado {@code 401 Unauthorized}.
-     */
+    // Token inexistente responde 401 sin disparar revocación masiva
     @Test
-    @DisplayName("refresh: token revocado o inexistente responde 401 Unauthorized")
-    void refresh_tokenRevocadoOInexistente_lanzaUnauthorized() {
-        when(usuarioSesionRepository.findByTokenHashAndRevocadoEnIsNull(anyString()))
+    @DisplayName("refresh: token inexistente responde 401 Unauthorized")
+    void refresh_tokenInexistente_lanzaUnauthorized() {
+        when(usuarioSesionRepository.findByTokenHash(anyString()))
                 .thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> authService.refresh(new RefreshTokenRequest("token-inexistente"), null, null));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
+        verify(usuarioSesionRepository, never()).revocarTodasActivasPorUsuario(any(), any());
+    }
+
+    // RN-SEG-06: reutilizar un refresh token revocado cierra todas las sesiones activas
+    @Test
+    @DisplayName("refresh: token revocado reutilizado revoca todas las sesiones y responde 401")
+    void refresh_tokenRevocadoReutilizado_revocaTodasLasSesionesYLanzaUnauthorized() {
+        UsuarioSesion sesionRevocada = new UsuarioSesion();
+        sesionRevocada.setUsuario(usuarioAdmin);
+        sesionRevocada.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).plusDays(5));
+        sesionRevocada.revocar(OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10));
+
+        when(usuarioSesionRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.of(sesionRevocada));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> authService.refresh(new RefreshTokenRequest("token-reutilizado"), null, null));
 
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
+        verify(usuarioSesionRepository).revocarTodasActivasPorUsuario(eq(usuarioAdmin.getId()), any());
+        verify(usuarioSesionRepository, never()).save(any());
     }
 
-    /**
-     * Comprueba que un Refresh Token activo pero vencido en {@code expiraEn}
-     * sea rechazado con {@code 401 Unauthorized}.
-     */
+    // Token vencido en expiraEn responde 401
     @Test
     @DisplayName("refresh: token expirado responde 401 Unauthorized")
     void refresh_tokenExpirado_lanzaUnauthorized() {
@@ -190,18 +188,36 @@ class AuthServiceTest {
         sesionExpirada.setUsuario(usuarioAdmin);
         sesionExpirada.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(10));
 
-        when(usuarioSesionRepository.findByTokenHashAndRevocadoEnIsNull(anyString()))
+        when(usuarioSesionRepository.findByTokenHash(anyString()))
                 .thenReturn(Optional.of(sesionExpirada));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> authService.refresh(new RefreshTokenRequest("token-expirado"), null, null));
 
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
+        verify(usuarioSesionRepository, never()).revocarTodasActivasPorUsuario(any(), any());
     }
 
-    /**
-     * Comprueba que {@code logout} registre la marca temporal {@code revocadoEn} en una sesión abierta.
-     */
+    // Usuario inactivo no puede renovar su sesión
+    @Test
+    @DisplayName("refresh: usuario inactivo responde 401 Unauthorized")
+    void refresh_usuarioInactivo_lanzaUnauthorized() {
+        usuarioAdmin.setActivo(false);
+        UsuarioSesion sesionActiva = new UsuarioSesion();
+        sesionActiva.setUsuario(usuarioAdmin);
+        sesionActiva.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).plusDays(5));
+
+        when(usuarioSesionRepository.findByTokenHash(anyString()))
+                .thenReturn(Optional.of(sesionActiva));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> authService.refresh(new RefreshTokenRequest("token-valido"), null, null));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
+        verify(usuarioSesionRepository, never()).save(any());
+    }
+
+    // Logout registra revocadoEn sobre una sesión activa
     @Test
     @DisplayName("logout: revoca una sesión activa")
     void logout_sesionActiva_marcaRevocadoEn() {
@@ -218,9 +234,7 @@ class AuthServiceTest {
         verify(usuarioSesionRepository).save(sesionActiva);
     }
 
-    /**
-     * Comprueba que {@code logout} sea idempotente si el token ya estaba revocado o no existe.
-     */
+    // Logout es idempotente si el token no existe o ya fue revocado
     @Test
     @DisplayName("logout: token ya revocado o inexistente finaliza sin error")
     void logout_tokenInexistenteORevocado_noLanzaExcepcion() {
@@ -231,9 +245,7 @@ class AuthServiceTest {
         verify(usuarioSesionRepository, never()).save(any());
     }
 
-    /**
-     * Comprueba que {@code obtenerPerfilActual} extraiga roles y permisos para {@code GET /api/auth/me}.
-     */
+    // Mapea roles y permisos del usuario autenticado para GET /api/auth/me
     @Test
     @DisplayName("obtenerPerfilActual: devuelve datos, roles y permisos del usuario")
     void obtenerPerfilActual_usuarioConPermisos_mapeaDtoCorrectamente() {

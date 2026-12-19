@@ -15,7 +15,13 @@ public interface UsuarioSesionRepository extends JpaRepository<UsuarioSesion, Lo
 
     Optional<UsuarioSesion> findByTokenHashAndRevocadoEnIsNull(String tokenHash);
 
-    @Modifying
-    @Query("UPDATE UsuarioSesion s SET s.revocadoEn = :ahora WHERE s.usuario.id = :usuarioId AND s.revocadoEn IS NULL")
-    void revocarTodasActivasPorUsuario(@Param("usuarioId") Long usuarioId, @Param("ahora") OffsetDateTime ahora);
+    // Flush previo para no perder cambios pendientes y clear posterior para evitar entidades obsoletas en L1
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+        UPDATE UsuarioSesion s
+        SET s.revocadoEn = :ahora
+        WHERE s.usuario.id = :usuarioId
+          AND s.revocadoEn IS NULL
+    """)
+    int revocarTodasActivasPorUsuario(@Param("usuarioId") Long usuarioId, @Param("ahora") OffsetDateTime ahora);
 }
