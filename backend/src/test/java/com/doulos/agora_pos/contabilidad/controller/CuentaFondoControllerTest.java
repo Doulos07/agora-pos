@@ -1,0 +1,114 @@
+package com.doulos.agora_pos.contabilidad.controller;
+
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponseDTO;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
+import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
+import com.doulos.agora_pos.shared.exception.BusinessException;
+import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class CuentaFondoControllerTest {
+
+    @Mock
+    private CuentaFondoService service;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new CuentaFondoController(service))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
+    @Test
+    @DisplayName("GET /api/contabilidad/cuentas-fondo y /{id}: responde 200 y 404")
+    void listarYObtener_codigosHttp() throws Exception {
+        CuentaFondoResponseDTO dto = new CuentaFondoResponseDTO(1L, 10L, "Caja 1", TipoCuentaFondo.EFECTIVO, BigDecimal.ZERO, true);
+        when(service.obtenerListaCuentaFondo()).thenReturn(List.of(dto));
+        when(service.obtenerCuentaId(1L)).thenReturn(dto);
+        when(service.obtenerCuentaId(99L)).thenThrow(new EntityNotFoundException("No encontrada"));
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-fondo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Caja 1"));
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-fondo/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipo").value("EFECTIVO"));
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-fondo/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/contabilidad/cuentas-fondo: valores en borde válido (id=1, nombre=255) devuelven 201")
+    void crear_bordeValido_devuelve201() throws Exception {
+        String nombre255 = "F".repeat(255);
+        when(service.crearCuenta(any(CuentaFondoCrearDTO.class)))
+                .thenReturn(new CuentaFondoResponseDTO(1L, 1L, nombre255, TipoCuentaFondo.BANCO, BigDecimal.ZERO, true));
+
+        mockMvc.perform(post("/api/contabilidad/cuentas-fondo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cuentaContableId": 1,
+                                  "nombre": "%s",
+                                  "tipo": "BANCO"
+                                }
+                                """.formatted(nombre255)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @DisplayName("POST /api/contabilidad/cuentas-fondo: rechaza id<=0, nombre>255 y tipo nulo con 400")
+    void crear_valoresLimiteInvalidos_devuelve400() throws Exception {
+        mockMvc.perform(post("/api/contabilidad/cuentas-fondo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cuentaContableId": 0,
+                                  "nombre": "%s",
+                                  "tipo": null
+                                }
+                                """.formatted("F".repeat(256))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.cuentaContableId").exists())
+                .andExpect(jsonPath("$.fieldErrors.nombre").exists())
+                .andExpect(jsonPath("$.fieldErrors.tipo").exists());
+    }
+
+    @Test
+    @DisplayName("POST /api/contabilidad/cuentas-fondo: mapea conflicto 409 por RN-CON-08")
+    void crear_cuentaDuplicada_devuelve409() throws Exception {
+        when(service.crearCuenta(any())).thenThrow(BusinessException.conflict("Cuenta contable ya vinculada"));
+
+        mockMvc.perform(post("/api/contabilidad/cuentas-fondo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cuentaContableId\": 10, \"nombre\": \"Caja 2\", \"tipo\": \"EFECTIVO\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+    }
+}
