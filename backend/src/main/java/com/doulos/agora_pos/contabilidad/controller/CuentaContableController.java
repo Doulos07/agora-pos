@@ -37,7 +37,7 @@ public class CuentaContableController {
         return ResponseEntity.ok(cuentaContableService.obtenerCuenta(cuentaId));
     }
 
-    @PutMapping()
+    @PostMapping()
     @PreAuthorize("hasAuthority('contabilidad:gestionar')")
     public ResponseEntity<CuentaContableResponse> crear (@Valid @RequestBody CuentaContableRequest dto){
         CuentaContableResponse cuenta = cuentaContableService.crearCuentaContable(dto);

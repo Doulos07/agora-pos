@@ -134,7 +134,7 @@ class SesionCajaServiceTest {
                 sesionCajaService.abrirSesion(new CrearSesionCajaRequest(5L, new BigDecimal("850.00")), cajero)
         );
 
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ex.getStatus());
         verify(sesionCajaRepository, never()).save(any());
     }
 
