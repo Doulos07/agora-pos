@@ -16,6 +16,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -146,10 +150,31 @@ public class GlobalExceptionHandler {
     }
 
     // Responde 409 si falla una restricción UNIQUE o FK en PostgreSQL
+// Responde 409 si falla una restricción UNIQUE, FK o CHECK en PostgreSQL
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Violación de integridad en {} {}: {}",
+                request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "Conflicto de integridad: el registro ya existe o está referenciado", request);
     }
+
+    // Responde 400 si falta un @RequestParam o no coincide su tipo (Long, UUID, fecha)
+    @ExceptionHandler({
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleInvalidParams(Exception ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "Parámetros de solicitud faltantes o con formato inválido", request);
+    }
+
+    // Responde 405 cuando el verbo HTTP no coincide con el endpoint
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request
+    ) {
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "Método HTTP no permitido para este endpoint", request);
+    }
+
 
     /**
      * Captura cualquier excepción no controlada y responde con {@code 500 Internal Server Error}
