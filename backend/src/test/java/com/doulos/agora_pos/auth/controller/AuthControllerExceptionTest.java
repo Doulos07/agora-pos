@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.auth.controller;
 
-import com.doulos.agora_pos.auth.dto.UsuarioActualResponse;
+import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;

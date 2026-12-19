@@ -10,10 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Entity
 @Table(name = "usuarios")
@@ -60,6 +57,33 @@ public class Usuario implements UserDetails {
     private Set<Rol> roles = new HashSet<>();
 
 
+
+
+    public void actualizarDatos(String nombreCompleto, String email, Set<Rol> nuevosRoles) {
+        this.nombreCompleto = nombreCompleto;
+        this.email = email;
+        this.roles.clear();
+        this.roles.addAll(nuevosRoles);
+    }
+
+    public void cambiarPassword(String nuevoPasswordHash) {
+        this.passwordHash = nuevoPasswordHash;
+    }
+
+    public void activar() {
+        this.activo = true;
+    }
+
+    public void desactivar() {
+        this.activo = false;
+    }
+
+    public boolean tieneRol(String nombreRol) {
+        return this.roles.stream().anyMatch(r -> r.getNombre().equalsIgnoreCase(nombreRol));
+    }
+
+
+    // ==== UserDetail ====
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         Set<GrantedAuthority> authorities = new HashSet<>();

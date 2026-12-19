@@ -1,4 +1,4 @@
-package com.doulos.agora_pos.auth.dto;
+package com.doulos.agora_pos.auth.dto.auth;
 
 import java.util.Set;
 

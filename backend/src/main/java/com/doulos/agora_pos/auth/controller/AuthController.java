@@ -1,11 +1,9 @@
 package com.doulos.agora_pos.auth.controller;
 
-import com.doulos.agora_pos.auth.dto.AuthResponse;
-import com.doulos.agora_pos.auth.dto.LoginRequest;
-import com.doulos.agora_pos.auth.dto.RefreshTokenRequest;
-import com.doulos.agora_pos.auth.dto.UsuarioActualResponse;
-import com.doulos.agora_pos.auth.entity.Permiso;
-import com.doulos.agora_pos.auth.entity.Rol;
+import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
+import com.doulos.agora_pos.auth.dto.auth.LoginRequest;
+import com.doulos.agora_pos.auth.dto.auth.RefreshTokenRequest;
+import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +16,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Controlador REST encargado de los endpoints públicos de autenticación y

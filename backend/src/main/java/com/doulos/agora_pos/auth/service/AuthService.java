@@ -1,9 +1,9 @@
 package com.doulos.agora_pos.auth.service;
 
-import com.doulos.agora_pos.auth.dto.AuthResponse;
-import com.doulos.agora_pos.auth.dto.LoginRequest;
-import com.doulos.agora_pos.auth.dto.RefreshTokenRequest;
-import com.doulos.agora_pos.auth.dto.UsuarioActualResponse;
+import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
+import com.doulos.agora_pos.auth.dto.auth.LoginRequest;
+import com.doulos.agora_pos.auth.dto.auth.RefreshTokenRequest;
+import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.entity.Permiso;
 import com.doulos.agora_pos.auth.entity.Rol;
 import com.doulos.agora_pos.auth.entity.Usuario;
