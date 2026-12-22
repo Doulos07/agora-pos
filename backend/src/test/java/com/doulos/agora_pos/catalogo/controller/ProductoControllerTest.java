@@ -3,6 +3,7 @@ package com.doulos.agora_pos.catalogo.controller;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.catalogo.dto.producto.*;
 import com.doulos.agora_pos.catalogo.entity.enums.UnidadMedida;
+import com.doulos.agora_pos.catalogo.service.ProductoExcelService;
 import com.doulos.agora_pos.catalogo.service.ProductoService;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.AfterEach;
@@ -12,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
@@ -27,13 +30,13 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class ProductoControllerTest {
 
     @Mock private ProductoService service;
+    @Mock private ProductoExcelService excelService;
     private MockMvc mockMvc;
     private Usuario usuario;
 
@@ -44,7 +47,7 @@ class ProductoControllerTest {
                 new UsernamePasswordAuthenticationToken(usuario, null, List.of())
         );
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new ProductoController(service))
+        mockMvc = MockMvcBuilders.standaloneSetup(new ProductoController(service, excelService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -218,6 +221,53 @@ class ProductoControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(service).eliminarCodigo(1L, 5L);
+    }
+
+    @Test
+    @DisplayName("GET /api/productos/excel: devuelve archivo .xlsx con cabecera de descarga")
+    void exportarExcel_devuelve200ConXlsx() throws Exception {
+        byte[] fakeXlsx = new byte[]{80, 75, 3, 4};
+        when(excelService.exportarExcel(1L, 2L, true)).thenReturn(fakeXlsx);
+
+        mockMvc.perform(get("/api/productos/excel")
+                        .param("categoriaId", "1")
+                        .param("rubroId", "2")
+                        .param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=productos.xlsx"))
+                .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andExpect(content().bytes(fakeXlsx));
+    }
+
+    @Test
+    @DisplayName("POST /api/productos/excel/importar: responde 200 si es válido y 422 si hay errores")
+    void importarExcel_validoEInvalido_devuelve200Y422() throws Exception {
+        MockMultipartFile file = new MockMultipartFile(
+                "archivo", "productos.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                new byte[]{80, 75, 3, 4}
+        );
+
+        when(excelService.importarExcel(any(), eq(true), eq(usuario)))
+                .thenReturn(new ImportacionExcelResponse(true, true, 1, 2, 1, 1, List.of()));
+        mockMvc.perform(multipart("/api/productos/excel/importar")
+                        .file(file)
+                        .param("soloValidar", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valido").value(true))
+                .andExpect(jsonPath("$.productosACrear").value(1));
+
+        when(excelService.importarExcel(any(), eq(false), eq(usuario)))
+                .thenReturn(new ImportacionExcelResponse(
+                        false, false, 0, 0, 0, 0,
+                        List.of(new ErrorFilaExcel(2, "sku", "SKU duplicado"))
+                ));
+        mockMvc.perform(multipart("/api/productos/excel/importar")
+                        .file(file)
+                        .param("soloValidar", "false"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.valido").value(false))
+                .andExpect(jsonPath("$.errores[0].columna").value("sku"));
     }
 
     private ProductoResponse crearRespuestaProducto(BigDecimal precioCompra, BigDecimal precioVenta) {

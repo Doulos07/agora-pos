@@ -9,17 +9,25 @@ import com.doulos.agora_pos.caja.entity.Caja;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import com.doulos.agora_pos.caja.repository.SesionCajaRepository;
+import com.doulos.agora_pos.caja.specification.SesionCajaSpecs;
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,6 +38,7 @@ public class SesionCajaService {
     private final CajaService cajaService;
     private final CuentaFondoService cuentaFondoService;
     private final AsientoContableService asientoContableService;
+    private final ConfiguracionLocalService  configuracionLocalService;
 
     @Transactional
     public SesionCajaOperativaResponse abrirSesion(CrearSesionCajaRequest dto, Usuario usuarioApertura) {
@@ -88,6 +97,33 @@ public class SesionCajaService {
         SesionCaja sesionCaja = sesionCajaRepository.findSesionAbiertaPorUsuario(usuarioApertura.getId())
                 .orElseThrow(() -> new EntityNotFoundException("El usuario no cuenta con sesión de caja abierta"));
         return SesionCajaOperativaResponse.fromEntity(sesionCaja);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SesionCajaAdminResponse> listarHistorialAdmin(
+            Long cajaId, EstadoCaja estado, LocalDate desde, LocalDate hasta
+    ) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
+
+        OffsetDateTime inicio = null;
+        OffsetDateTime finExclusivo = null;
+        if (desde != null || hasta != null) {
+            ZoneId zona = configuracionLocalService.obtenerZonaHoraria();
+            if (desde != null) inicio = desde.atStartOfDay(zona).toOffsetDateTime();
+            if (hasta != null) finExclusivo = hasta.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
+        }
+
+        Specification<SesionCaja> spec = SesionCajaSpecs.porCaja(cajaId)
+                .and(SesionCajaSpecs.porEstado(estado))
+                .and(SesionCajaSpecs.abiertaDesde(inicio))
+                .and(SesionCajaSpecs.abiertaAntesDe(finExclusivo));
+
+        Sort orden = Sort.by(Sort.Order.desc("fechaApertura"), Sort.Order.desc("id"));
+        return sesionCajaRepository.findAll(spec, orden).stream()
+                .map(SesionCajaAdminResponse::fromEntity)
+                .toList();
     }
 
     @Transactional(readOnly = true)

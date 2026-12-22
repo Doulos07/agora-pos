@@ -9,6 +9,7 @@ import com.doulos.agora_pos.caja.entity.Caja;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import com.doulos.agora_pos.caja.repository.SesionCajaRepository;
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -24,9 +25,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,6 +47,9 @@ class SesionCajaServiceTest {
 
     @Mock
     private CajaService cajaService;
+
+    @Mock
+    private ConfiguracionLocalService configuracionLocalService;
 
     @Mock
     private CuentaFondoService cuentaFondoService;
@@ -240,6 +249,23 @@ class SesionCajaServiceTest {
         );
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+    }
+
+    @Test
+    @DisplayName("listarHistorialAdmin: filtra con zona horaria del local y rechaza rango invertido")
+    void listarHistorialAdmin_filtrosYRangoInvalido() {
+        LocalDate d1 = LocalDate.of(2026, 12, 1);
+        LocalDate d2 = LocalDate.of(2026, 12, 22);
+        assertThrows(IllegalArgumentException.class, () -> sesionCajaService.listarHistorialAdmin(null, null, d2, d1));
+
+        SesionCaja cerrada = crearSesionAbierta(30L);
+        cerrada.cerrar(cajero, new BigDecimal("1000.00"), new BigDecimal("980.00"));
+        when(configuracionLocalService.obtenerZonaHoraria()).thenReturn(ZoneId.of("America/Argentina/Buenos_Aires"));
+        when(sesionCajaRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of(cerrada));
+
+        List<SesionCajaAdminResponse> lista = sesionCajaService.listarHistorialAdmin(5L, EstadoCaja.CERRADA, d1, d2);
+        assertEquals(1, lista.size());
+        assertEquals(0, new BigDecimal("-20.00").compareTo(lista.getFirst().diferencia()));
     }
 
     private SesionCaja crearSesionAbierta(Long id) {

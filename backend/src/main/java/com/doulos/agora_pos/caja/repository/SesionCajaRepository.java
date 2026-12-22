@@ -3,15 +3,19 @@ package com.doulos.agora_pos.caja.repository;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
-public interface SesionCajaRepository extends JpaRepository<SesionCaja, Long> {
+public interface SesionCajaRepository extends JpaRepository<SesionCaja, Long>, JpaSpecificationExecutor<SesionCaja> {
+
+    @Override
+    @EntityGraph(attributePaths = {"caja", "usuarioApertura", "usuarioCierre"})
+    List<SesionCaja> findAll(Specification<SesionCaja> spec, Sort sort);
 
     boolean existsByCajaId(Long cajaId);
 

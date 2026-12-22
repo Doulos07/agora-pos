@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -190,5 +191,27 @@ class SesionCajaControllerTest {
                 .andExpect(jsonPath("$.efectivoEsperado").value(1000.00))
                 .andExpect(jsonPath("$.efectivoDeclarado").value(950.00))
                 .andExpect(jsonPath("$.diferencia").value(-50.00));
+    }
+
+    @Test
+    @DisplayName("GET /api/sesiones-caja: pasa filtros de auditoría y responde 200")
+    void listarHistorial_conFiltros_devuelve200() throws Exception {
+        SesionCajaAdminResponse item = new SesionCajaAdminResponse(
+                15L, 1L, "Caja 1", "Cajero Test", "Cajero Test",
+                new BigDecimal("500.00"), new BigDecimal("1000.00"),
+                new BigDecimal("950.00"), new BigDecimal("-50.00"),
+                EstadoCaja.CERRADA, OffsetDateTime.now(ZoneOffset.UTC).minusHours(4), OffsetDateTime.now(ZoneOffset.UTC)
+        );
+        when(sesionCajaService.listarHistorialAdmin(1L, EstadoCaja.CERRADA, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 22)))
+                .thenReturn(List.of(item));
+
+        mockMvc.perform(get("/api/sesiones-caja")
+                        .param("cajaId", "1")
+                        .param("estado", "CERRADA")
+                        .param("desde", "2026-12-01")
+                        .param("hasta", "2026-12-22"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(15))
+                .andExpect(jsonPath("$[0].diferencia").value(-50.00));
     }
 }

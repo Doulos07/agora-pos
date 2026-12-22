@@ -189,6 +189,13 @@ class CajaIntegrationTest {
         assertJsonDecimal(adminBody, "$.efectivoDeclarado", "950.00");
         assertJsonDecimal(adminBody, "$.diferencia", "-50.00");
 
+        mockMvc.perform(get("/api/sesiones-caja")
+                        .header("Authorization", "Bearer " + token)
+                        .param("cajaId", cajaId.toString())
+                        .param("estado", "CERRADA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + sesionId + ")]").exists());
+
         // 9. El saldo cacheado del fondo coincide con el libro diario (RN-CON-10 = 0 discrepancias)
         CuentaFondo fondoActualizado = cuentaFondoRepository.findById(fondoId).orElseThrow();
         assertEquals(0, new BigDecimal("950.00").compareTo(fondoActualizado.getSaldoActual()));

@@ -6,14 +6,19 @@ import com.doulos.agora_pos.caja.dto.sesionCaja.CerrarSesionCajaRequest;
 import com.doulos.agora_pos.caja.dto.sesionCaja.CrearSesionCajaRequest;
 import com.doulos.agora_pos.caja.dto.sesionCaja.SesionCajaAdminResponse;
 import com.doulos.agora_pos.caja.dto.sesionCaja.SesionCajaOperativaResponse;
+import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import com.doulos.agora_pos.caja.service.SesionCajaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
 
 
 @RestController
@@ -53,19 +58,22 @@ public class SesionCajaController {
         return ResponseEntity.ok(sesionCajaService.buscarSesionActivaPorUsuario(usuario));
     }
 
-    /*
-    // Endpoints de auditoría (Admin / Supervisor): devuelven arqueo completo
     @GetMapping
-    //@PreAuthorize("hasAuthority('cajas:auditar')")
-    public ResponseEntity<List<SesionCajaAdminResponse>> listarHistorial() {
-        return ResponseEntity.ok(sesionCajaService.listarHistorialAdmin());
+    @PreAuthorize("hasAuthority('cajas:auditar')")
+    public ResponseEntity<List<SesionCajaAdminResponse>> listarHistorial(
+            @RequestParam(required = false) Long cajaId,
+            @RequestParam(required = false) EstadoCaja estado,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta
+    ) {
+        return ResponseEntity.ok(sesionCajaService.listarHistorialAdmin(cajaId, estado, desde, hasta));
     }
-    */
 
     @GetMapping("/{sesionId}")
     @PreAuthorize("hasAuthority('cajas:auditar')")
     public ResponseEntity<SesionCajaAdminResponse> buscarDetalle(@PathVariable Long sesionId) {
         return ResponseEntity.ok(sesionCajaService.buscarDetalleAdmin(sesionId));
     }
+
 
 }

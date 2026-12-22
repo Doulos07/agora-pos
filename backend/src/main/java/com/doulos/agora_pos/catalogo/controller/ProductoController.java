@@ -2,14 +2,18 @@ package com.doulos.agora_pos.catalogo.controller;
 
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.catalogo.dto.producto.*;
+import com.doulos.agora_pos.catalogo.service.ProductoExcelService;
 import com.doulos.agora_pos.catalogo.service.ProductoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -19,6 +23,7 @@ import java.util.List;
 public class ProductoController {
 
     private final ProductoService productoService;
+    private final ProductoExcelService productoExcelService;
 
     @GetMapping
     @PreAuthorize("hasAuthority('productos:ver')")
@@ -120,5 +125,31 @@ public class ProductoController {
     public ResponseEntity<Void> eliminarCodigo(@PathVariable Long id, @PathVariable Long codigoId) {
         productoService.eliminarCodigo(id, codigoId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/excel")
+    @PreAuthorize("hasAuthority('productos:gestionar')")
+    public ResponseEntity<byte[]> exportarExcel(
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Long rubroId,
+            @RequestParam(defaultValue = "false") boolean soloActivos
+    ) {
+        byte[] archivo = productoExcelService.exportarExcel(categoriaId, rubroId, soloActivos);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=productos.xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(archivo);
+    }
+
+    @PostMapping(value = "/excel/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('productos:gestionar')")
+    public ResponseEntity<ImportacionExcelResponse> importarExcel(
+            @RequestPart("archivo") MultipartFile archivo,
+            @RequestParam(defaultValue = "false") boolean soloValidar,
+            @AuthenticationPrincipal Usuario usuario
+    ) {
+        ImportacionExcelResponse res = productoExcelService.importarExcel(archivo, soloValidar, usuario);
+        HttpStatus status = res.valido() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT;
+        return ResponseEntity.status(status).body(res);
     }
 }
