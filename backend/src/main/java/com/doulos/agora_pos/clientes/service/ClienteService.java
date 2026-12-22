@@ -1,5 +1,8 @@
 package com.doulos.agora_pos.clientes.service;
 
+import com.doulos.agora_pos.auditoria.entity.enums.AccionAuditoria;
+import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.clientes.dto.cliente.ActualizarClienteRequest;
 import com.doulos.agora_pos.clientes.dto.cliente.ClienteResponse;
 import com.doulos.agora_pos.clientes.dto.cliente.CrearClienteRequest;
@@ -15,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +26,7 @@ public class ClienteService {
 
     private final ClienteRepository clienteRepository;
     private final ConfiguracionLocalService configuracionLocalService;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<ClienteResponse> buscar(String texto, boolean soloActivos, boolean soloConDeuda) {
@@ -56,16 +61,29 @@ public class ClienteService {
                 limite
         );
 
-        return ClienteResponse.fromEntity(clienteRepository.save(cliente));
+        cliente = clienteRepository.save(cliente);
+
+        auditoriaService.registrar(
+                EntidadAuditada.CLIENTE,
+                cliente.getId(),
+                AccionAuditoria.CREAR,
+                null,
+                snapshot(cliente)
+        );
+
+        return ClienteResponse.fromEntity(cliente);
     }
 
     @Transactional
     public ClienteResponse editar(Long id, ActualizarClienteRequest dto) {
         Cliente cliente = obtenerPorId(id);
+
         String dni = dto.dni().trim();
         if (clienteRepository.existsByDniAndIdNot(dni, id)) {
             throw BusinessException.conflict("Ya existe otro cliente con DNI: " + dni);
         }
+
+        Map<String, Object> datosViejos = snapshot(cliente);
 
         cliente.setDni(dni);
         cliente.setNombreCompleto(dto.nombreCompleto().trim());
@@ -73,17 +91,59 @@ public class ClienteService {
         cliente.setTelefonoOpcional(normalizar(dto.telefonoOpcional()));
         cliente.actualizarLimiteCredito(dto.limiteCredito());
 
+
+        auditoriaService.registrar(
+                EntidadAuditada.CLIENTE,
+                cliente.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                datosViejos,
+                snapshot(cliente)
+        );
+
         return ClienteResponse.fromEntity(cliente);
+    }
+
+
+    @Transactional
+    public void desactivar(Long id) {
+        // Bloquea la fila para evitar deuda concurrente al validar RN-FIA-06
+        Cliente cliente = obtenerYBloquear(id);
+        if (!cliente.isActivo()) {
+            return;
+        }
+        if (cliente.getSaldo().compareTo(BigDecimal.ZERO) != 0) {
+            throw BusinessException.conflict("No se puede desactivar un cliente con saldo pendiente");
+        }
+
+        Map<String, Object> antes = snapshot(cliente);
+        cliente.desactivar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.CLIENTE,
+                cliente.getId(),
+                AccionAuditoria.DESACTIVAR,
+                antes,
+                snapshot(cliente)
+        );
     }
 
     @Transactional
     public void activar(Long id) {
-        obtenerPorId(id).activar();
-    }
+        Cliente cliente = obtenerPorId(id);
+        if (cliente.isActivo()) {
+            return;
+        }
 
-    @Transactional
-    public void desactivar(Long id) {
-        obtenerPorId(id).desactivar();
+        Map<String, Object> antes = snapshot(cliente);
+        cliente.activar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.CLIENTE,
+                cliente.getId(),
+                AccionAuditoria.ACTIVAR,
+                antes,
+                snapshot(cliente)
+        );
     }
 
     // Uso interno de ventas, devoluciones y cobros
@@ -114,5 +174,16 @@ public class ClienteService {
 
     private String normalizar(String valor) {
         return (valor == null || valor.isBlank()) ? null : valor.trim();
+    }
+
+    private Map<String, Object> snapshot(Cliente c) {
+        return AuditoriaService.snapshot(
+                "dni", c.getDni(),
+                "nombreCompleto", c.getNombreCompleto(),
+                "telefono", c.getTelefono(),
+                "telefonoOpcional", c.getTelefonoOpcional(),
+                "limiteCredito", c.getLimiteCredito(),
+                "activo", c.isActivo()
+        );
     }
 }

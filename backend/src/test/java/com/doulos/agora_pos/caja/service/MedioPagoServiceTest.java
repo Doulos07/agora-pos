@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.caja.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.caja.dto.medioPago.ActualizarMedioPagoRequest;
 import com.doulos.agora_pos.caja.dto.medioPago.CrearMedioPagoRequest;
 import com.doulos.agora_pos.caja.dto.medioPago.MedioPagoResponse;
@@ -39,6 +40,7 @@ class MedioPagoServiceTest {
     @Mock private MedioPagoRepository medioPagoRepository;
     @Mock private CuentaFondoService cuentaFondoService;
     @Mock private CajaService cajaService;
+    @Mock private AuditoriaService auditoriaService;
 
     @InjectMocks
     private MedioPagoService service;

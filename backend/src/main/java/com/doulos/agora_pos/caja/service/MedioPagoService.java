@@ -1,5 +1,8 @@
 package com.doulos.agora_pos.caja.service;
 
+import com.doulos.agora_pos.auditoria.entity.enums.AccionAuditoria;
+import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.caja.dto.medioPago.ActualizarMedioPagoRequest;
 import com.doulos.agora_pos.caja.dto.medioPago.CrearMedioPagoRequest;
 import com.doulos.agora_pos.caja.dto.medioPago.MedioPagoResponse;
@@ -15,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +27,7 @@ public class MedioPagoService {
     private final MedioPagoRepository medioPagoRepository;
     private final CuentaFondoService cuentaFondoService;
     private final CajaService cajaService;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<MedioPagoResponse> listar(boolean soloActivos) {
@@ -47,7 +52,17 @@ public class MedioPagoService {
         }
 
         MedioPago medioPago = construirSegunModalidad(dto);
-        return MedioPagoResponse.fromEntity(medioPagoRepository.save(medioPago));
+        medioPago = medioPagoRepository.save(medioPago);
+
+        auditoriaService.registrar(
+                EntidadAuditada.MEDIO_PAGO,
+                medioPago.getId(),
+                AccionAuditoria.CREAR,
+                null,
+                snapshot(medioPago)
+        );
+
+        return MedioPagoResponse.fromEntity(medioPago);
     }
 
     @Transactional
@@ -56,18 +71,56 @@ public class MedioPagoService {
         if (medioPagoRepository.existsByNombreIgnoreCaseAndIdNot(dto.nombre().trim(), id)) {
             throw BusinessException.conflict("Ya existe otro medio de pago con ese nombre");
         }
+        Map<String, Object> datosViejos = snapshot(medioPago);
         medioPago.actualizarDatos(dto.nombre(), dto.recargoPorcentaje(), dto.descuentoPorcentaje());
+
+        auditoriaService.registrar(
+                EntidadAuditada.MEDIO_PAGO,
+                medioPago.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                datosViejos,
+                snapshot(medioPago)
+        );
+
         return MedioPagoResponse.fromEntity(medioPago);
     }
 
     @Transactional
     public void activar(Long id) {
-        obtenerPorId(id).activar();
+        MedioPago medioPago = obtenerPorId(id);
+        if (medioPago.isActivo()) {
+            return;
+        }
+
+        Map<String, Object> antes = snapshot(medioPago);
+        medioPago.activar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.MEDIO_PAGO,
+                medioPago.getId(),
+                AccionAuditoria.ACTIVAR,
+                antes,
+                snapshot(medioPago)
+        );
     }
 
     @Transactional
     public void desactivar(Long id) {
-        obtenerPorId(id).desactivar();
+        MedioPago medioPago = obtenerPorId(id);
+        if (!medioPago.isActivo()) {
+            return;
+        }
+
+        Map<String, Object> antes = snapshot(medioPago);
+        medioPago.desactivar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.MEDIO_PAGO,
+                medioPago.getId(),
+                AccionAuditoria.DESACTIVAR,
+                antes,
+                snapshot(medioPago)
+        );
     }
 
     // Uso interno de ventas y devoluciones (el fondo se valida al bloquearlo con FOR UPDATE)
@@ -114,5 +167,17 @@ public class MedioPagoService {
     private MedioPago obtenerPorId(Long id) {
         return medioPagoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Medio de pago no encontrado con id: " + id));
+    }
+
+    private Map<String, Object> snapshot(MedioPago mp) {
+        return AuditoriaService.snapshot(
+                "nombre", mp.getNombre(),
+                "cuentaFondoId", mp.getCuentaFondo() != null ? mp.getCuentaFondo().getId() : null,
+                "esCuentaCorriente", mp.isEsCuentaCorriente(),
+                "usaFondoCaja", mp.isUsaFondoCaja(),
+                "recargoPorcentaje", mp.getRecargoPorcentaje(),
+                "descuentoPorcentaje", mp.getDescuentoPorcentaje(),
+                "activo", mp.isActivo()
+        );
     }
 }

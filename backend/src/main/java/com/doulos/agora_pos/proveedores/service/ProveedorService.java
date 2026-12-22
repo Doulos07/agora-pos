@@ -1,5 +1,8 @@
 package com.doulos.agora_pos.proveedores.service;
 
+import com.doulos.agora_pos.auditoria.entity.enums.AccionAuditoria;
+import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.proveedores.dto.ProveedorRequest;
 import com.doulos.agora_pos.proveedores.dto.ProveedorResponse;
 import com.doulos.agora_pos.proveedores.entity.Proveedor;
@@ -12,12 +15,14 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class ProveedorService {
 
     private final ProveedorRepository proveedorRepository;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<ProveedorResponse> buscar(String texto, boolean soloActivos, boolean soloConDeuda) {
@@ -47,7 +52,17 @@ public class ProveedorService {
                 .telefonoOpcional(normalizar(dto.telefonoOpcional()))
                 .build();
 
-        return ProveedorResponse.fromEntity(proveedorRepository.save(proveedor));
+        proveedor = proveedorRepository.save(proveedor);
+
+        auditoriaService.registrar(
+                EntidadAuditada.PROVEEDOR,
+                proveedor.getId(),
+                AccionAuditoria.CREAR,
+                null,
+                snapshot(proveedor)
+        );
+
+        return ProveedorResponse.fromEntity(proveedor);
     }
 
     @Transactional
@@ -58,23 +73,62 @@ public class ProveedorService {
             throw BusinessException.conflict("Ya existe otro proveedor con CUIT: " + cuit);
         }
 
+        Map<String, Object> datosViejos = snapshot(proveedor);
+
         proveedor.setRazonSocial(dto.razonSocial().trim());
         proveedor.setNombreFantasia(normalizar(dto.nombreFantasia()));
         proveedor.setCuit(cuit);
         proveedor.setTelefono(dto.telefono().trim());
         proveedor.setTelefonoOpcional(normalizar(dto.telefonoOpcional()));
 
+        auditoriaService.registrar(
+                EntidadAuditada.PROVEEDOR,
+                proveedor.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                datosViejos,
+                snapshot(proveedor)
+        );
+
         return ProveedorResponse.fromEntity(proveedor);
     }
 
     @Transactional
     public void activar(Long id) {
-        obtenerPorId(id).activar();
+        Proveedor proveedor = obtenerPorId(id);
+        if (proveedor.isActivo()) {
+            return;
+        }
+
+        Map<String, Object> antes = snapshot(proveedor);
+        proveedor.activar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.PROVEEDOR,
+                proveedor.getId(),
+                AccionAuditoria.ACTIVAR,
+                antes,
+                snapshot(proveedor)
+        );
     }
 
     @Transactional
     public void desactivar(Long id) {
-        obtenerPorId(id).desactivar();
+        // Bloquea la fila para evitar compras o pagos concurrentes al validar RN-COM-07
+        Proveedor proveedor = obtenerYBloquear(id);
+        if (!proveedor.isActivo()) {
+            return;
+        }
+
+        Map<String, Object> antes = snapshot(proveedor);
+        proveedor.desactivar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.PROVEEDOR,
+                proveedor.getId(),
+                AccionAuditoria.DESACTIVAR,
+                antes,
+                snapshot(proveedor)
+        );
     }
 
     // Uso interno del módulo compras (Nivel 3)
@@ -91,5 +145,16 @@ public class ProveedorService {
 
     private String normalizar(String valor) {
         return (valor == null || valor.isBlank()) ? null : valor.trim();
+    }
+
+    private Map<String, Object> snapshot(Proveedor p) {
+        return AuditoriaService.snapshot(
+                "razonSocial", p.getRazonSocial(),
+                "nombreFantasia", p.getNombreFantasia(),
+                "cuit", p.getCuit(),
+                "telefono", p.getTelefono(),
+                "telefonoOpcional", p.getTelefonoOpcional(),
+                "activo", p.isActivo()
+        );
     }
 }

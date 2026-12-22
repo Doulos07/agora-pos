@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.proveedores.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.proveedores.dto.ProveedorRequest;
 import com.doulos.agora_pos.proveedores.dto.ProveedorResponse;
 import com.doulos.agora_pos.proveedores.entity.Proveedor;
@@ -29,6 +30,7 @@ class ProveedorServiceTest {
 
     @Mock
     private ProveedorRepository proveedorRepository;
+    @Mock private AuditoriaService auditoriaService;
 
     @InjectMocks
     private ProveedorService service;
@@ -98,8 +100,9 @@ class ProveedorServiceTest {
         Proveedor aFavor = crearProveedor(2L, null, "-0.01", true);
         Proveedor enCero = crearProveedor(3L, null, "0.00", true);
 
-        when(proveedorRepository.findById(1L)).thenReturn(Optional.of(conDeuda));
-        when(proveedorRepository.findById(2L)).thenReturn(Optional.of(aFavor));
+        when(proveedorRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(conDeuda));
+        when(proveedorRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(aFavor));
+        when(proveedorRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(enCero));
         when(proveedorRepository.findById(3L)).thenReturn(Optional.of(enCero));
 
         assertEquals(HttpStatus.CONFLICT, assertThrows(BusinessException.class, () -> service.desactivar(1L)).getStatus());

@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.configuracion.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizarRequest;
 import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalResponse;
 import com.doulos.agora_pos.configuracion.entity.ConfiguracionLocal;
@@ -25,6 +26,7 @@ class ConfiguracionLocalServiceTest {
 
     @Mock
     private ConfiguracionLocalRepository repository;
+    @Mock private AuditoriaService auditoriaService;
 
     @InjectMocks
     private ConfiguracionLocalService service;

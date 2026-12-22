@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.auth.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.auth.dto.usuario.ActualizarUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CambiarPasswordRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CrearUsuarioRequest;
@@ -36,6 +37,7 @@ class UsuarioServiceTest {
     @Mock private UsuarioSesionRepository usuarioSesionRepository;
     @Mock private RolService rolService;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private AuditoriaService auditoriaService;
 
     @InjectMocks private UsuarioService service;
 

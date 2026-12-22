@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.clientes.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.clientes.dto.cliente.ActualizarClienteRequest;
 import com.doulos.agora_pos.clientes.dto.cliente.ClienteResponse;
 import com.doulos.agora_pos.clientes.dto.cliente.CrearClienteRequest;
@@ -31,6 +32,7 @@ class ClienteServiceTest {
 
     @Mock private ClienteRepository clienteRepository;
     @Mock private ConfiguracionLocalService configuracionLocalService;
+    @Mock private AuditoriaService auditoriaService;
 
     @InjectMocks
     private ClienteService service;
@@ -177,8 +179,9 @@ class ClienteServiceTest {
         Cliente aFavor = crearCliente(2L, "222", "1000.00", "-0.01", true);
         Cliente enCero = crearCliente(3L, "333", "1000.00", "0.00", true);
 
-        when(clienteRepository.findById(1L)).thenReturn(Optional.of(conDeuda));
-        when(clienteRepository.findById(2L)).thenReturn(Optional.of(aFavor));
+        when(clienteRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(conDeuda));
+        when(clienteRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(aFavor));
+        when(clienteRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(enCero));
         when(clienteRepository.findById(3L)).thenReturn(Optional.of(enCero));
 
         assertEquals(HttpStatus.CONFLICT, assertThrows(BusinessException.class, () -> service.desactivar(1L)).getStatus());

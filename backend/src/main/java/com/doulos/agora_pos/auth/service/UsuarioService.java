@@ -1,5 +1,8 @@
 package com.doulos.agora_pos.auth.service;
 
+import com.doulos.agora_pos.auditoria.entity.enums.AccionAuditoria;
+import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.auth.dto.usuario.ActualizarUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CambiarPasswordRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CrearUsuarioRequest;
@@ -19,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -31,6 +35,7 @@ public class UsuarioService {
     private final UsuarioSesionRepository usuarioSesionRepository;
     private final RolService rolService;
     private final PasswordEncoder passwordEncoder;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listar(boolean soloActivos) {
@@ -60,7 +65,17 @@ public class UsuarioService {
                 .roles(roles)
                 .build();
 
-        return UsuarioResponse.fromEntity(usuarioRepository.save(usuario));
+        usuario = usuarioRepository.save(usuario);
+
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.CREAR,
+                null,
+                snapshot(usuario)
+        );
+
+        return UsuarioResponse.fromEntity(usuario);
     }
 
     @Transactional
@@ -80,7 +95,16 @@ public class UsuarioService {
             throw BusinessException.conflict("No se puede quitar el rol SUPERADMIN al último administrador activo");
         }
 
+        Map<String, Object> datosViejos = snapshot(usuario);
         usuario.actualizarDatos(dto.nombreCompleto().trim(), dto.email(), nuevosRoles);
+
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                datosViejos,
+                snapshot(usuario)
+        );
         return UsuarioResponse.fromEntity(usuario);
     }
 
@@ -94,7 +118,21 @@ public class UsuarioService {
 
     @Transactional
     public void activar(Long id) {
-        obtenerConRoles(id).activar();
+        Usuario usuario = obtenerConRoles(id);
+        if (usuario.isActivo()) {
+            return;
+        }
+
+        Map<String, Object> antes = snapshot(usuario);
+        usuario.activar();
+
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.ACTIVAR,
+                antes,
+                snapshot(usuario)
+        );
     }
 
     @Transactional
@@ -104,19 +142,40 @@ public class UsuarioService {
         }
 
         Usuario usuario = obtenerConRoles(id);
-        if (usuario.isActivo()
-                && usuario.tieneRol(ROL_SUPERADMIN)
+        if (!usuario.isActivo()) {
+            return;
+        }
+        if (usuario.tieneRol(ROL_SUPERADMIN)
                 && usuarioRepository.countByActivoTrueAndRolesNombre(ROL_SUPERADMIN) <= 1) {
             throw BusinessException.conflict("No se puede desactivar al último SUPERADMIN activo");
         }
 
+        Map<String, Object> antes = snapshot(usuario);
         usuario.desactivar();
         // RN-SEG-03: revoca todas las sesiones activas al dar de baja al usuario
         usuarioSesionRepository.revocarTodasActivasPorUsuario(id, OffsetDateTime.now(ZoneOffset.UTC));
+
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.DESACTIVAR,
+                antes,
+                snapshot(usuario)
+        );
     }
 
     private Usuario obtenerConRoles(Long id) {
         return usuarioRepository.findWithRolesAndPermisosById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con id: " + id));
+    }
+
+    private Map<String, Object> snapshot(Usuario u) {
+        List<String> roles = u.getRoles().stream().map(Rol::getNombre).sorted().toList();
+        return AuditoriaService.snapshot(
+                "nombreCompleto", u.getNombreCompleto(),
+                "email", u.getEmail(),
+                "activo", u.isActivo(),
+                "roles", roles
+        );
     }
 }
