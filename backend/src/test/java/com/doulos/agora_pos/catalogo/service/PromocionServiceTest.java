@@ -110,14 +110,7 @@ class PromocionServiceTest {
                 List.of(new PromocionProductoItemRequest(10L, BigDecimal.ONE))
         )));
 
-        // Producto duplicado dentro de la lista
-        when(promocionRepository.saveAndFlush(any(Promocion.class))).thenAnswer(inv -> {
-            Promocion p = inv.getArgument(0);
-            ReflectionTestUtils.setField(p, "id", 101L);
-            return p;
-        });
         when(productoService.obtenerActivo(10L)).thenReturn(prod1);
-
         assertUnprocessable(() -> service.crear(new CrearPromocionRequest(
                 "Combo dup", TipoPromocion.COMBO, null, null, null, BigDecimal.TEN, null, null, inicio, fin,
                 List.of(new PromocionProductoItemRequest(10L, BigDecimal.ONE), new PromocionProductoItemRequest(10L, BigDecimal.ONE))
@@ -148,6 +141,22 @@ class PromocionServiceTest {
     void buscar_inexistente_lanza404() {
         when(promocionRepository.findWithDetalleById(99L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> service.buscar(99L));
+    }
+
+    @Test
+    @DisplayName("crear: rechaza cantidad fraccionaria en producto UNIDAD antes de guardar cabecera")
+    void crear_cantidadFraccionariaEnUnidad_lanzaIllegalArgument() {
+        when(productoService.obtenerActivo(10L)).thenReturn(prod1);
+
+        assertThrows(IllegalArgumentException.class, () -> service.crear(new CrearPromocionRequest(
+                "Combo inválido", TipoPromocion.COMBO, null, null, null, new BigDecimal("5000.00"),
+                null, null, inicio, fin,
+                List.of(
+                        new PromocionProductoItemRequest(10L, new BigDecimal("1.5")),
+                        new PromocionProductoItemRequest(20L, BigDecimal.ONE)
+                )
+        )));
+        verify(promocionRepository, never()).saveAndFlush(any());
     }
 
     private void assertUnprocessable(Runnable accion) {

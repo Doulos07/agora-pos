@@ -115,6 +115,11 @@ class CajaControllerTest {
         mockMvc.perform(patch("/api/cajas/1/activar")).andExpect(status().isNoContent());
         verify(service).activarCaja(1L);
 
+        // Camino feliz de desactivación
+        mockMvc.perform(patch("/api/cajas/1/desactivar")).andExpect(status().isNoContent());
+        verify(service).desactivarCaja(1L);
+
+        // Conflicto al desactivar con sesión abierta
         doThrow(new IllegalStateException("Tiene sesión abierta")).when(service).desactivarCaja(1L);
         mockMvc.perform(patch("/api/cajas/1/desactivar"))
                 .andExpect(status().isConflict())

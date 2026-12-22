@@ -78,7 +78,7 @@ public class DevolucionService {
         SesionCaja sesionCaja = sesionCajaService.exigirSesionAbierta(dto.sesionCajaId());
         MedioPago medioPago = medioPagoService.obtenerOperable(dto.medioPagoId());
 
-        Devolucion devolucion = Devolucion.iniciar(
+        Devolucion devolucion = new Devolucion(
                 dto.idempotencyKey(), venta, sesionCaja, usuario, medioPago, dto.motivo()
         );
 
@@ -108,15 +108,20 @@ public class DevolucionService {
         if (medioPago.isEsCuentaCorriente()) {
             clienteReintegro = clienteService.obtenerYBloquear(venta.getCliente().getId());
         } else {
-            CuentaFondo destino = medioPago.resolverCuentaFondo(sesionCaja).orElseThrow();
-            fondoReintegro = cuentaFondoService.obtenerYBloquearActivo(destino.getId());
+            Long destinoId = medioPago.resolverCuentaFondoId(sesionCaja).orElseThrow();
+            fondoReintegro = cuentaFondoService.obtenerYBloquearActivo(destinoId);
         }
 
         for (CrearDevolucionItemRequest itemDto : dto.items()) {
             VentaItem ventaItem = itemsVentaPorId.get(itemDto.ventaItemId());
             BigDecimal yaDevuelto = devolucionRepository.sumarCantidadDevueltaPorVentaItem(ventaItem.getId());
-            devolucion.agregarItem(ventaItem, itemDto.cantidad(), yaDevuelto, itemDto.reingresaStock());
+            BigDecimal disponible = ventaItem.getCantidad().subtract(yaDevuelto);
+            BigDecimal montoYaDevuelto = (itemDto.cantidad().compareTo(disponible) == 0)
+                    ? devolucionRepository.sumarMontoDevueltoPorVentaItem(ventaItem.getId())
+                    : null;
+            devolucion.agregarItem(ventaItem, itemDto.cantidad(), yaDevuelto, montoYaDevuelto, itemDto.reingresaStock());
         }
+
         devolucion.calcularYValidarTotal();
 
         // Persiste y hace flush para obtener los IDs de DevolucionItem antes del kardex

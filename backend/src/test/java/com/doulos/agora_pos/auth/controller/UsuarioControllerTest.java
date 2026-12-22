@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.auth.controller;
 
+import com.doulos.agora_pos.auth.dto.usuario.ActualizarUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CambiarPasswordRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CrearUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.UsuarioResponse;
@@ -59,14 +60,32 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/usuarios: valida borde password (7 vs 8 vs 101), email y rolIds no vacío")
-    void crear_bordesDeValidacion() throws Exception {
-        UsuarioResponse resp = new UsuarioResponse(
-                2L, "Juan", "juan@agora.local", true, OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC), Set.of("CAJERO")
-        );
-        when(service.crear(any(CrearUsuarioRequest.class))).thenReturn(resp);
+    @DisplayName("GET /api/usuarios: devuelve el listado filtrado por soloActivos")
+    void listar_devuelve200() throws Exception {
+        UsuarioResponse resp = crearRespuestaUsuario();
+        when(service.listar(true)).thenReturn(List.of(resp));
 
-        // Borde válido: password de 8 caracteres
+        mockMvc.perform(get("/api/usuarios").param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(2));
+    }
+
+    @Test
+    @DisplayName("GET /api/usuarios/{id}: devuelve el detalle del usuario")
+    void obtener_existente_devuelve200() throws Exception {
+        UsuarioResponse resp = crearRespuestaUsuario();
+        when(service.obtener(2L)).thenReturn(resp);
+
+        mockMvc.perform(get("/api/usuarios/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("juan@agora.local"));
+    }
+
+    @Test
+    @DisplayName("POST /api/usuarios: acepta password en límite de 8 caracteres y responde 201")
+    void crear_bordeValido_devuelve201() throws Exception {
+        when(service.crear(any(CrearUsuarioRequest.class))).thenReturn(crearRespuestaUsuario());
+
         mockMvc.perform(post("/api/usuarios")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -79,8 +98,11 @@ class UsuarioControllerTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(2));
+    }
 
-        // Borde inválido: password de 7 caracteres, email inválido y rolIds vacío
+    @Test
+    @DisplayName("POST /api/usuarios: rechaza password de 7 caracteres, email inválido y rolIds vacío con 400")
+    void crear_bordeInvalido_devuelve400() throws Exception {
         mockMvc.perform(post("/api/usuarios")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -99,24 +121,66 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH /password, /activar y /desactivar: inyecta @AuthenticationPrincipal y valida longitud")
-    void patchOperaciones_codigosHttp() throws Exception {
+    @DisplayName("PUT /api/usuarios/{id}: actualiza datos válidos y responde 200")
+    void editar_valido_devuelve200() throws Exception {
+        when(service.editar(eq(2L), any(ActualizarUsuarioRequest.class))).thenReturn(crearRespuestaUsuario());
+
+        mockMvc.perform(put("/api/usuarios/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nombreCompleto": "Juan",
+                                  "email": "juan@agora.local",
+                                  "rolIds": [2]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(2));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/usuarios/{id}/password: rechaza nuevaPassword de 101 caracteres con 400")
+    void cambiarPassword_bordeInvalido_devuelve400() throws Exception {
         mockMvc.perform(patch("/api/usuarios/2/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nuevaPassword\":\"" + "a".repeat(101) + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.nuevaPassword").exists());
+    }
 
+    @Test
+    @DisplayName("PATCH /api/usuarios/{id}/password: cambia la contraseña y responde 204")
+    void cambiarPassword_valido_devuelve204() throws Exception {
         mockMvc.perform(patch("/api/usuarios/2/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nuevaPassword\":\"Nueva1234\"}"))
                 .andExpect(status().isNoContent());
+
         verify(service).cambiarPassword(eq(2L), eq(new CambiarPasswordRequest("Nueva1234")));
+    }
 
-        mockMvc.perform(patch("/api/usuarios/2/activar")).andExpect(status().isNoContent());
+    @Test
+    @DisplayName("PATCH /api/usuarios/{id}/activar: reactiva el usuario y responde 204")
+    void activar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/usuarios/2/activar"))
+                .andExpect(status().isNoContent());
+
         verify(service).activar(2L);
+    }
 
-        mockMvc.perform(patch("/api/usuarios/2/desactivar")).andExpect(status().isNoContent());
+    @Test
+    @DisplayName("PATCH /api/usuarios/{id}/desactivar: inyecta @AuthenticationPrincipal y responde 204")
+    void desactivar_inyectaUsuarioYDevuelve204() throws Exception {
+        mockMvc.perform(patch("/api/usuarios/2/desactivar"))
+                .andExpect(status().isNoContent());
+
         verify(service).desactivar(2L, admin);
+    }
+
+    private UsuarioResponse crearRespuestaUsuario() {
+        return new UsuarioResponse(
+                2L, "Juan", "juan@agora.local", true,
+                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC), Set.of("CAJERO")
+        );
     }
 }

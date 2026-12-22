@@ -218,6 +218,101 @@ class VentasIntegrationTest {
         assertEquals(0, reporte.totalDiscrepancias());
     }
 
+    @Test
+    @DisplayName("Integración promos + bultos: normaliza pack estándar a 3x2, excluye precioEspecial, suma ítem libre y recargo")
+    void ventaConPromosBultosYItemLibre_contraPostgresTest_mantieneConsistencia() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+        Usuario admin = usuarioRepository.findByEmailWithRolesAndPermisos("admin@agora.local").orElseThrow();
+
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.VENTAS, crearCuenta("4.1.45.01", "Ventas Promo Test", TipoCuentaContable.INGRESO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.MERCADERIAS, crearCuenta("1.1.45.01", "Mercaderías Promo Test", TipoCuentaContable.ACTIVO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.CMV, crearCuenta("5.1.45.01", "CMV Promo Test", TipoCuentaContable.EGRESO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.AJUSTES_STOCK, crearCuenta("5.1.45.02", "Ajustes Promo Test", TipoCuentaContable.EGRESO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.RECARGOS_FINANCIEROS, crearCuenta("4.2.45.01", "Recargos Promo Test", TipoCuentaContable.INGRESO));
+
+        Long ccCaja = crearCuenta("1.1.45.02", "Caja Promo Test", TipoCuentaContable.ACTIVO);
+        Long ccBanco = crearCuenta("1.1.45.03", "Banco Promo Test", TipoCuentaContable.ACTIVO);
+        Long fondoCajaId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(ccCaja, "Fondo Caja Promo", TipoCuentaFondo.EFECTIVO)).id();
+        Long fondoBancoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(ccBanco, "Fondo Banco Promo", TipoCuentaFondo.BANCO)).id();
+        Long cajaId = cajaService.crearCaja(new CrearCajaRequest("Caja Promo Test", "Salón", fondoCajaId)).id();
+        Long sesionId = sesionCajaService.abrirSesion(new CrearSesionCajaRequest(cajaId, BigDecimal.ZERO), admin).id();
+
+        Long medioCreditoId = medioPagoService.crear(new CrearMedioPagoRequest(
+                "Crédito 10% Promo", com.doulos.agora_pos.caja.entity.enums.FormaPago.CREDITO, fondoBancoId,
+                false, false, new BigDecimal("10.00"), BigDecimal.ZERO
+        )).id();
+
+        Long catId = categoriaService.crear(new CategoriaRequest("Cat Promo Test")).id();
+        Long rubId = rubroService.crear(new RubroRequest("Rubro Promo Test")).id();
+        Long prodId = productoService.crear(new CrearProductoRequest(
+                "SKU-PRM-01", "Gaseosa Promo", catId, rubId, null, UnidadMedida.UNIDAD,
+                new BigDecimal("500.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE
+        )).id();
+        movimientoStockService.registrarAjuste(
+                new RegistrarAjusteStockRequest(prodId, DireccionMovimientoStock.ENTRADA, new BigDecimal("20"), "Stock inicial"), admin
+        );
+
+        // Pack estándar x6 sin precioEspecial (participa en 3x2) y pack oferta x6 con precioEspecial (excluido)
+        MvcResult codListaRes = mockMvc.perform(post("/api/productos/{id}/codigos", prodId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"7794500001\",\"unidadesPorBulto\":6}"))
+                .andExpect(status().isCreated()).andReturn();
+        Long codListaId = ((Number) JsonPath.read(codListaRes.getResponse().getContentAsString(), "$.id")).longValue();
+
+        MvcResult codOfertaRes = mockMvc.perform(post("/api/productos/{id}/codigos", prodId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"7794500002\",\"unidadesPorBulto\":6,\"precioEspecial\":5000.00}"))
+                .andExpect(status().isCreated()).andReturn();
+        Long codOfertaId = ((Number) JsonPath.read(codOfertaRes.getResponse().getContentAsString(), "$.id")).longValue();
+
+        // Promo 3x2 vigente sobre la categoría
+        mockMvc.perform(post("/api/promociones")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"3x2 Gaseosas","tipo":"LLEVA_PAGA","cantidadRequerida":3,"cantidadPaga":2,"categoriaId":%d}
+                                """.formatted(catId)))
+                .andExpect(status().isCreated());
+
+        // 1 pack lista ($6000 - $2000 3x2 = $4000) + 1 pack oferta ($5000) + 1 libre ($1000) = $10000 (+10% recargo = $11000)
+        mockMvc.perform(post("/api/ventas")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idempotencyKey": "%s",
+                                  "sesionCajaId": %d,
+                                  "items": [
+                                    {"productoId": %d, "productoCodigoId": %d, "cantidad": 1},
+                                    {"productoId": %d, "productoCodigoId": %d, "cantidad": 1},
+                                    {"descripcion": "Bolsa hielo", "rubroId": %d, "cantidad": 1, "precioUnitario": 1000.00}
+                                  ],
+                                  "pagos": [
+                                    {"medioPagoId": %d, "montoBase": 10000.00, "omitirAjuste": false}
+                                  ]
+                                }
+                                """.formatted(UUID.randomUUID(), sesionId, prodId, codListaId, prodId, codOfertaId, rubId, medioCreditoId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subtotal").value(10000.00))
+                .andExpect(jsonPath("$.recargoTotal").value(1000.00))
+                .andExpect(jsonPath("$.total").value(11000.00))
+                .andExpect(jsonPath("$.items[0].descuentoMonto").value(2000.00))
+                .andExpect(jsonPath("$.items[1].descuentoMonto").value(0.00));
+
+        // Stock: 20 - 6 - 6 = 8; Banco: $11000; RN-CON-10 = 0 discrepancias
+        Producto prodFinal = productoRepository.findById(prodId).orElseThrow();
+        assertEquals(0, new BigDecimal("8.000").compareTo(prodFinal.getStockActual()));
+
+        CuentaFondo bancoFinal = cuentaFondoRepository.findById(fondoBancoId).orElseThrow();
+        assertEquals(0, new BigDecimal("11000.00").compareTo(bancoFinal.getSaldoActual()));
+
+        entityManager.flush();
+        ReporteReconciliacionResponse reporte = reconciliacionService.ejecutarAhora();
+        assertTrue(reporte.consistente(), () -> "Discrepancias: " + reporte.discrepancias());
+    }
+
     private Long crearCuenta(String codigo, String nombre, TipoCuentaContable tipo) {
         return cuentaContableService.crearCuentaContable(
                 new CuentaContableRequest(null, codigo, nombre, tipo, true)

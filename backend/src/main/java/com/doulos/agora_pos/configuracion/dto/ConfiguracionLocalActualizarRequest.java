@@ -1,13 +1,10 @@
 package com.doulos.agora_pos.configuracion.dto;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
-public record ConfiguracionLocalActualizar(
+public record ConfiguracionLocalActualizarRequest(
         @NotBlank(message = "El nombre de fantasía es obligatorio")
         String nombreFantasia,
 
@@ -27,6 +24,7 @@ public record ConfiguracionLocalActualizar(
 
         @NotNull(message = "El límite de crédito por defecto es obligatorio")
         @DecimalMin(value = "0.00", message = "El límite de crédito no puede ser negativo")
+        @Digits(integer = 12, fraction = 2, message = "El límite de crédito debe tener hasta 12 enteros y 2 decimales")
         BigDecimal limiteCreditoDefault,
 
         @NotNull(message = "Debe indicar si permite stock negativo")

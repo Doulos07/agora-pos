@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.configuracion.service;
 
-import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizar;
+import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizarRequest;
 import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalResponse;
 import com.doulos.agora_pos.configuracion.entity.ConfiguracionLocal;
 import com.doulos.agora_pos.configuracion.repository.ConfiguracionLocalRepository;
@@ -68,7 +68,7 @@ class ConfiguracionLocalServiceTest {
     void actualizar_datosValidos_actualizaEntidad() {
         when(repository.findById((short) 1)).thenReturn(Optional.of(config));
 
-        ConfiguracionLocalActualizar dto = new ConfiguracionLocalActualizar(
+        ConfiguracionLocalActualizarRequest dto = new ConfiguracionLocalActualizarRequest(
                 "Super Nuevo", "Razón SA", "30719999998", "Av. 13 500", "2215551234",
                 "UTC", new BigDecimal("0.00"), false
         );
@@ -86,7 +86,7 @@ class ConfiguracionLocalServiceTest {
     void actualizar_zonaInvalida_lanzaIllegalArgument() {
         when(repository.findById((short) 1)).thenReturn(Optional.of(config));
 
-        ConfiguracionLocalActualizar dto = new ConfiguracionLocalActualizar(
+        ConfiguracionLocalActualizarRequest dto = new ConfiguracionLocalActualizarRequest(
                 "Super", null, null, null, null,
                 "Argentina/La_Plata_Inventada", new BigDecimal("5000.00"), true
         );

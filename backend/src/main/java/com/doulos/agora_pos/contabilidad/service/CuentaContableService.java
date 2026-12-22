@@ -51,20 +51,23 @@ public class CuentaContableService {
 
     @Transactional
     public CuentaContableResponse crearCuentaContable(CuentaContableRequest dto) {
-        if (cuentaContableRepository.existsByCodigo(dto.codigo())) {
-            throw new IllegalArgumentException("Ya existe una cuenta contable con el código: " + dto.codigo());
+        String codigo = dto.codigo();
+        String nombre = dto.nombre();
+
+        if (cuentaContableRepository.existsByCodigo(codigo)) {
+            throw new IllegalArgumentException("Ya existe una cuenta contable con el código: " + codigo);
         }
 
-        if (cuentaContableRepository.existsByNombre(dto.nombre())) {
-            throw new IllegalArgumentException("Ya existe una cuenta contable con el nombre: " + dto.nombre());
+        if (cuentaContableRepository.existsByNombre(nombre)) {
+            throw new IllegalArgumentException("Ya existe una cuenta contable con el nombre: " + nombre);
         }
 
         CuentaContable padreContable = resolverYValidarPadre(null, dto.padreId(), dto.tipo());
 
         CuentaContable cuentaContable = CuentaContable.builder()
                 .padre(padreContable)
-                .codigo(dto.codigo())
-                .nombre(dto.nombre())
+                .codigo(codigo)
+                .nombre(nombre)
                 .tipo(dto.tipo())
                 .imputable(dto.imputable())
                 .build();
@@ -75,13 +78,15 @@ public class CuentaContableService {
     @Transactional
     public CuentaContableResponse editarCuenta(Long cuentaId, CuentaContableRequest dto) {
         CuentaContable cuenta = obtenerCuentaActiva(cuentaId, "No existe la cuenta contable con ID: " + cuentaId);
+        String codigo = dto.codigo();
+        String nombre = dto.nombre();
 
-        if (!cuenta.getCodigo().equals(dto.codigo()) && cuentaContableRepository.existsByCodigo(dto.codigo())) {
-            throw new IllegalArgumentException("El código '" + dto.codigo() + "' ya pertenece a otra cuenta contable");
+        if (cuentaContableRepository.existsByCodigoAndIdNot(codigo, cuentaId)) {
+            throw new IllegalArgumentException("El código '" + codigo + "' ya pertenece a otra cuenta contable");
         }
 
-        if (!cuenta.getNombre().equals(dto.nombre()) && cuentaContableRepository.existsByNombre(dto.nombre())) {
-            throw new IllegalArgumentException("El nombre '" + dto.nombre() + "' ya pertenece a otra cuenta contable");
+        if (cuentaContableRepository.existsByNombreAndIdNot(nombre, cuentaId)) {
+            throw new IllegalArgumentException("El nombre '" + nombre + "' ya pertenece a otra cuenta contable");
         }
 
         CuentaContable nuevoPadre = resolverYValidarPadre(cuentaId, dto.padreId(), dto.tipo());
@@ -90,8 +95,8 @@ public class CuentaContableService {
         validarImpactoEnReferencias(cuenta, dto);
 
         cuenta.setPadre(nuevoPadre);
-        cuenta.setCodigo(dto.codigo());
-        cuenta.setNombre(dto.nombre());
+        cuenta.setCodigo(codigo);
+        cuenta.setNombre(nombre);
         cuenta.setTipo(dto.tipo());
         cuenta.setImputable(dto.imputable());
 
@@ -139,15 +144,9 @@ public class CuentaContableService {
 
     // Uso interno de otros services del dominio
     public CuentaContable obtenerEntidadActivaEImputable(Long cuentaContableId) {
-        CuentaContable cuenta = obtenerCuentaActiva(
-                cuentaContableId,
-                "No existe la cuenta contable activa con ID: " + cuentaContableId
-        );
-
-        if (!cuenta.isImputable()) {
-            throw new IllegalStateException("La cuenta contable '" + cuenta.getNombre() + "' no es imputable");
-        }
-
+        CuentaContable cuenta = cuentaContableRepository.findById(cuentaContableId)
+                .orElseThrow(() -> new EntityNotFoundException("No existe la cuenta contable con ID: " + cuentaContableId));
+        cuenta.validarOperable();
         return cuenta;
     }
 
@@ -202,15 +201,16 @@ public class CuentaContableService {
             return;
         }
 
-        if (!cuentaContableRepository.existsByPadreIdAndActivoTrue(cuenta.getId())) {
+        // Considera hijas activas e inactivas para no corromper la jerarquía al reactivarlas
+        if (!cuentaContableRepository.existsByPadreId(cuenta.getId())) {
             return;
         }
 
         if (cambiaTipo) {
-            throw new IllegalStateException("No se puede cambiar el tipo de una cuenta que tiene subcuentas activas");
+            throw new IllegalStateException("No se puede cambiar el tipo de una cuenta que tiene subcuentas asociadas");
         }
         if (marcaImputable) {
-            throw new IllegalStateException("Una cuenta con subcuentas activas no puede ser imputable");
+            throw new IllegalStateException("Una cuenta con subcuentas asociadas no puede ser imputable");
         }
     }
 
@@ -235,17 +235,24 @@ public class CuentaContableService {
     }
 
     private void validarImpactoEnReferencias(CuentaContable cuenta, CuentaContableRequest dto) {
+        boolean cambiaTipo = cuenta.getTipo() != dto.tipo();
         boolean desmarcaImputable = cuenta.isImputable() && !dto.imputable();
-        if (!desmarcaImputable) {
+        if (!cambiaTipo && !desmarcaImputable) {
             return;
         }
 
-        if (cuentaAutomaticaRepository.existsByCuentaContableId(cuenta.getId())) {
+        if (desmarcaImputable && cuentaAutomaticaRepository.existsByCuentaContableId(cuenta.getId())) {
             throw new IllegalStateException("No se puede marcar como no imputable una cuenta asignada en cuentas automáticas");
         }
 
-        if (cuentaFondoRepository.existsByCuentaContableIdAndActivoTrue(cuenta.getId())) {
-            throw new IllegalStateException("No se puede marcar como no imputable una cuenta vinculada a una cuenta de fondo activa");
+        // RN-CON-08: una cuenta vinculada a un fondo debe mantenerse ACTIVO e imputable
+        if (cuentaFondoRepository.existsByCuentaContableId(cuenta.getId())) {
+            if (desmarcaImputable) {
+                throw new IllegalStateException("No se puede marcar como no imputable una cuenta vinculada a una cuenta de fondo");
+            }
+            if (cambiaTipo && dto.tipo() != TipoCuentaContable.ACTIVO) {
+                throw new IllegalStateException("No se puede cambiar el tipo de una cuenta vinculada a una cuenta de fondo");
+            }
         }
     }
 }

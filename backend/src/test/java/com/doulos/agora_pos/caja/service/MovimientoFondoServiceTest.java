@@ -136,8 +136,6 @@ class MovimientoFondoServiceTest {
         Caja caja2 = Caja.builder().id(2L).nombre("Caja 2").cuentaFondo(fondoMayor).activo(true).build();
 
         when(movimientoFondoRepository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
-        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoMenor);
-        when(cuentaFondoService.obtenerYBloquearActivo(20L)).thenReturn(fondoMayor);
         when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.of(caja1));
         when(cajaService.buscarPorCuentaFondoId(20L)).thenReturn(Optional.of(caja2));
         when(sesionCajaService.exigirSesionAbiertaPorCaja(caja1))
@@ -217,6 +215,29 @@ class MovimientoFondoServiceTest {
                 new MovimientoFondoRequest(UUID.randomUUID(), TipoMovimientoFondo.GASTO, 10L, 20L, 4L, new BigDecimal("50.00"), "Con destino"),
                 usuario
         ));
+    }
+
+    @Test
+    @DisplayName("RETIRO: debita origen y genera partida Debe PATRIMONIO_NETO / Haber fondo")
+    void registrarMovimiento_retiro_debitaYContabiliza() {
+        UUID key = UUID.randomUUID();
+        when(movimientoFondoRepository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
+        when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.empty());
+        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoMenor);
+        when(cuentaContableService.obtenerEntidadActivaEImputable(3L)).thenReturn(ccPatrimonio);
+        when(movimientoFondoRepository.save(any(MovimientoFondo.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.registrarMovimiento(
+                new MovimientoFondoRequest(key, TipoMovimientoFondo.RETIRO, 10L, null, 3L, new BigDecimal("1000.00"), "Retiro socio"),
+                usuario
+        );
+
+        assertEquals(0, new BigDecimal("4000.00").compareTo(fondoMenor.getSaldoActual()));
+        ArgumentCaptor<MovimientoFondo> captor = ArgumentCaptor.forClass(MovimientoFondo.class);
+        verify(asientoContableService).registrarDesdeOrigen(captor.capture(), eq(usuario));
+        List<PartidaContable> partidas = captor.getValue().generarPartidas(null);
+        assertEquals(ccPatrimonio, partidas.get(0).cuenta());
+        assertEquals(ccOrigen, partidas.get(1).cuenta());
     }
 
     private CuentaContable crearCuenta(Long id, String codigo, String nombre, TipoCuentaContable tipo) {

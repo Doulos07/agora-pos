@@ -31,6 +31,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,15 +64,43 @@ class CompraControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/compras: compra válida responde 201 y valida bordes en items")
-    void crear_validoYCasosLimite() throws Exception {
+    @DisplayName("GET /api/compras: pasa filtro proveedorId y devuelve el listado")
+    void listar_conProveedorId_devuelve200() throws Exception {
+        when(compraService.listar(1L)).thenReturn(List.of(crearRespuestaCompra(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/compras").param("proveedorId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10));
+    }
+
+    @Test
+    @DisplayName("GET /api/compras/{id}: devuelve el detalle de la compra")
+    void obtener_existente_devuelve200() throws Exception {
+        when(compraService.obtenerDetalle(10L)).thenReturn(crearRespuestaCompra(UUID.randomUUID()));
+
+        mockMvc.perform(get("/api/compras/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.nroComprobante").value("FAC-1"));
+    }
+
+    @Test
+    @DisplayName("GET /api/compras/{id}/pagos: devuelve los pagos asociados a la compra")
+    void listarPagos_devuelve200() throws Exception {
+        when(compraPagoService.listarPorCompra(10L)).thenReturn(List.of(crearRespuestaPago(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/compras/10/pagos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(3))
+                .andExpect(jsonPath("$[0].estadoPagoCompra").value("PARCIAL"));
+    }
+
+    @Test
+    @DisplayName("POST /api/compras: compra válida responde 201")
+    void crear_valido_devuelve201() throws Exception {
         UUID key = UUID.randomUUID();
-        CompraResponse resp = new CompraResponse(
-                10L, key, 1L, "Distri SA", 1L, "Comprador", "FAC-1",
-                EstadoOperacion.CONFIRMADA, EstadoPago.PENDIENTE, new BigDecimal("600.00"),
-                OffsetDateTime.now(ZoneOffset.UTC), null, null, null, List.of()
-        );
-        when(compraService.registrarCompra(any(CrearCompraRequest.class), eq(usuario))).thenReturn(resp);
+        when(compraService.registrarCompra(any(CrearCompraRequest.class), eq(usuario)))
+                .thenReturn(crearRespuestaCompra(key));
 
         mockMvc.perform(post("/api/compras")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -87,7 +116,11 @@ class CompraControllerTest {
                                 """.formatted(key)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10));
+    }
 
+    @Test
+    @DisplayName("POST /api/compras: rechaza nulos, comprobante > 100 e items vacíos con 400")
+    void crear_bordeInvalido_devuelve400() throws Exception {
         mockMvc.perform(post("/api/compras")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -106,14 +139,18 @@ class CompraControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/compras/{id}/anular: motivo vacío devuelve 400 y motivo válido 200")
-    void anular_validacionYOk() throws Exception {
+    @DisplayName("POST /api/compras/{id}/anular: motivo vacío devuelve 400")
+    void anular_motivoVacio_devuelve400() throws Exception {
         mockMvc.perform(post("/api/compras/10/anular")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.motivo").exists());
+    }
 
+    @Test
+    @DisplayName("POST /api/compras/{id}/anular: motivo válido responde 200")
+    void anular_valido_devuelve200() throws Exception {
         CompraResponse anulada = new CompraResponse(
                 10L, UUID.randomUUID(), 1L, "Distri SA", 1L, "Comprador", "FAC-1",
                 EstadoOperacion.ANULADA, EstadoPago.PENDIENTE, new BigDecimal("600.00"),
@@ -129,8 +166,8 @@ class CompraControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/compras/{id}/pagos: valida monto > 0, 2 decimales y responde 201")
-    void registrarPago_validacionYOk() throws Exception {
+    @DisplayName("POST /api/compras/{id}/pagos: monto <= 0 devuelve 400")
+    void registrarPago_montoInvalido_devuelve400() throws Exception {
         mockMvc.perform(post("/api/compras/10/pagos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -143,13 +180,14 @@ class CompraControllerTest {
                                 """.formatted(UUID.randomUUID())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.monto").exists());
+    }
 
+    @Test
+    @DisplayName("POST /api/compras/{id}/pagos: pago válido responde 201")
+    void registrarPago_valido_devuelve201() throws Exception {
         UUID key = UUID.randomUUID();
-        CompraPagoResponse pago = new CompraPagoResponse(
-                3L, key, 10L, 1L, "Banco", FormaPago.TRANSFERENCIA, null, 1L, "Comprador",
-                new BigDecimal("300.00"), EstadoPago.PARCIAL, new BigDecimal("300.00"), "TRF-1", OffsetDateTime.now(ZoneOffset.UTC)
-        );
-        when(compraPagoService.registrarPago(eq(10L), any(RegistrarCompraPagoRequest.class), eq(usuario))).thenReturn(pago);
+        when(compraPagoService.registrarPago(eq(10L), any(RegistrarCompraPagoRequest.class), eq(usuario)))
+                .thenReturn(crearRespuestaPago(key));
 
         mockMvc.perform(post("/api/compras/10/pagos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -164,5 +202,21 @@ class CompraControllerTest {
                                 """.formatted(key)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estadoPagoCompra").value("PARCIAL"));
+    }
+
+    private CompraResponse crearRespuestaCompra(UUID key) {
+        return new CompraResponse(
+                10L, key, 1L, "Distri SA", 1L, "Comprador", "FAC-1",
+                EstadoOperacion.CONFIRMADA, EstadoPago.PENDIENTE, new BigDecimal("600.00"),
+                OffsetDateTime.now(ZoneOffset.UTC), null, null, null, List.of()
+        );
+    }
+
+    private CompraPagoResponse crearRespuestaPago(UUID key) {
+        return new CompraPagoResponse(
+                3L, key, 10L, 1L, "Banco", FormaPago.TRANSFERENCIA, null, 1L, "Comprador",
+                new BigDecimal("300.00"), EstadoPago.PARCIAL, new BigDecimal("300.00"), "TRF-1",
+                OffsetDateTime.now(ZoneOffset.UTC)
+        );
     }
 }

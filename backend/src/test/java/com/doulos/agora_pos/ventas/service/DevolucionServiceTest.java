@@ -149,6 +149,7 @@ class DevolucionServiceTest {
         when(medioPagoService.obtenerOperable(1L)).thenReturn(medioEfectivo);
         when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
         when(devolucionRepository.sumarCantidadDevueltaPorVentaItem(100L)).thenReturn(BigDecimal.ONE);
+        when(devolucionRepository.sumarMontoDevueltoPorVentaItem(100L)).thenReturn(new BigDecimal("900.00"));
         when(devolucionRepository.saveAndFlush(any(Devolucion.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.registrarDevolucion(new CrearDevolucionRequest(
@@ -201,5 +202,45 @@ class DevolucionServiceTest {
                 .nombre(concepto.name())
                 .tipo(TipoCuentaContable.INGRESO)
                 .imputable(true).activo(true).build();
+    }
+
+    @Test
+    @DisplayName("RN-SEG-07 y RN-VEN-04: idempotencia y ajuste exacto de centavos en devoluciones parciales (200 / 3)")
+    void registrarDevolucion_idempotenciaYRedondeoResidual() {
+        UUID keyPrevia = UUID.randomUUID();
+        Devolucion previa = new Devolucion(keyPrevia, venta, sesionAbierta, usuario, medioEfectivo, "Previa");
+        ReflectionTestUtils.setField(previa, "id", 77L);
+        when(devolucionRepository.findByIdempotencyKey(keyPrevia)).thenReturn(Optional.of(previa));
+
+        DevolucionResponse idemp = service.registrarDevolucion(new CrearDevolucionRequest(
+                keyPrevia, 50L, 5L, 1L, "Previa", List.of(new CrearDevolucionItemRequest(100L, BigDecimal.ONE, false))
+        ), usuario);
+        assertEquals(77L, idemp.id());
+        verifyNoInteractions(ventaRepository, asientoContableService);
+
+        // Venta de 3u con subtotal neto $200.00 ($66.666... c/u): la última cuota absorbe el centavo ($66.66)
+        Venta ventaTres = Venta.iniciar(UUID.randomUUID(), sesionAbierta, usuario, cliente);
+        ReflectionTestUtils.setField(ventaTres, "id", 60L);
+        VentaItem itemTres = ventaTres.agregarItemProducto(producto, null, producto.getRubro(),
+                new BigDecimal("3"), new BigDecimal("100.00"), null, new BigDecimal("100.00"));
+        ReflectionTestUtils.setField(itemTres, "id", 200L);
+        ventaTres.agregarPago(medioEfectivo, new BigDecimal("200.00"), false);
+        ventaTres.calcularYValidarTotales();
+
+        when(devolucionRepository.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+        when(ventaRepository.findByIdForUpdate(60L)).thenReturn(Optional.of(ventaTres));
+        when(sesionCajaService.exigirSesionAbierta(5L)).thenReturn(sesionAbierta);
+        when(medioPagoService.obtenerOperable(1L)).thenReturn(medioEfectivo);
+        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
+        when(devolucionRepository.sumarCantidadDevueltaPorVentaItem(200L)).thenReturn(new BigDecimal("2"));
+        when(devolucionRepository.sumarMontoDevueltoPorVentaItem(200L)).thenReturn(new BigDecimal("133.34"));
+        when(devolucionRepository.saveAndFlush(any(Devolucion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DevolucionResponse ultimaCuota = service.registrarDevolucion(new CrearDevolucionRequest(
+                UUID.randomUUID(), 60L, 5L, 1L, "Última unidad",
+                List.of(new CrearDevolucionItemRequest(200L, BigDecimal.ONE, false))
+        ), usuario);
+
+        assertEquals(new BigDecimal("66.66"), ultimaCuota.total());
     }
 }

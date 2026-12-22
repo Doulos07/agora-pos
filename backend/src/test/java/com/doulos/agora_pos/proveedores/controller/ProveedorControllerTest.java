@@ -42,24 +42,40 @@ class ProveedorControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/proveedores y /{id}: pasa filtros y mapea 404")
-    void buscarYObtener_codigosHttp() throws Exception {
-        ProveedorResponse dto = new ProveedorResponse(
-                1L, "Distri SA", null, "30712345678", "221400", null, BigDecimal.ZERO, true
-        );
-        when(service.buscar("Distri", true, false)).thenReturn(List.of(dto));
-        when(service.obtener(99L)).thenThrow(new ResourceNotFoundException("No encontrado"));
+    @DisplayName("GET /api/proveedores: pasa filtros de búsqueda y responde 200")
+    void buscar_conFiltros_devuelve200() throws Exception {
+        when(service.buscar("Distri", true, false)).thenReturn(List.of(crearRespuestaProveedor()));
 
-        mockMvc.perform(get("/api/proveedores").param("texto", "Distri").param("soloActivos", "true"))
+        mockMvc.perform(get("/api/proveedores")
+                        .param("texto", "Distri")
+                        .param("soloActivos", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].razonSocial").value("Distri SA"));
-
-        mockMvc.perform(get("/api/proveedores/99")).andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("POST /api/proveedores: valida bordes de longitud (cuit=20, tel=50) y rechaza exceso")
-    void crear_bordesDeLongitud() throws Exception {
+    @DisplayName("GET /api/proveedores/{id}: devuelve el proveedor cuando existe")
+    void obtener_existente_devuelve200() throws Exception {
+        when(service.obtener(1L)).thenReturn(crearRespuestaProveedor());
+
+        mockMvc.perform(get("/api/proveedores/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.razonSocial").value("Distri SA"));
+    }
+
+    @Test
+    @DisplayName("GET /api/proveedores/{id}: responde 404 cuando no existe")
+    void obtener_inexistente_devuelve404() throws Exception {
+        when(service.obtener(99L)).thenThrow(new ResourceNotFoundException("No encontrado"));
+
+        mockMvc.perform(get("/api/proveedores/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/proveedores: acepta bordes válidos (cuit=20, tel=50) y responde 201")
+    void crear_bordesValidos_devuelve201() throws Exception {
         String cuit20 = "3".repeat(20);
         String tel50 = "2".repeat(50);
         when(service.crear(any(ProveedorRequest.class))).thenReturn(new ProveedorResponse(
@@ -78,7 +94,11 @@ class ProveedorControllerTest {
                                 """.formatted(cuit20, tel50, tel50)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
+    }
 
+    @Test
+    @DisplayName("POST /api/proveedores: rechaza razonSocial vacía y longitudes excedidas con 400")
+    void crear_bordesInvalidos_devuelve400() throws Exception {
         mockMvc.perform(post("/api/proveedores")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -97,8 +117,8 @@ class ProveedorControllerTest {
     }
 
     @Test
-    @DisplayName("PUT y PATCH activar/desactivar: devuelven 200, 204 y 409")
-    void editarActivarDesactivar_codigosHttp() throws Exception {
+    @DisplayName("PUT /api/proveedores/{id}: actualiza datos válidos y responde 200")
+    void editar_valido_devuelve200() throws Exception {
         when(service.editar(eq(1L), any(ProveedorRequest.class))).thenReturn(new ProveedorResponse(
                 1L, "Edit SA", null, null, "221500", null, BigDecimal.ZERO, true
         ));
@@ -108,11 +128,38 @@ class ProveedorControllerTest {
                         .content("{\"razonSocial\":\"Edit SA\",\"telefono\":\"221500\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.razonSocial").value("Edit SA"));
+    }
 
-        mockMvc.perform(patch("/api/proveedores/1/activar")).andExpect(status().isNoContent());
+    @Test
+    @DisplayName("PATCH /api/proveedores/{id}/activar: reactiva el proveedor y responde 204")
+    void activar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/proveedores/1/activar"))
+                .andExpect(status().isNoContent());
+
         verify(service).activar(1L);
+    }
 
+    @Test
+    @DisplayName("PATCH /api/proveedores/{id}/desactivar: desactiva el proveedor y responde 204")
+    void desactivar_valido_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/proveedores/1/desactivar"))
+                .andExpect(status().isNoContent());
+
+        verify(service).desactivar(1L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/proveedores/{id}/desactivar: responde 409 si tiene saldo pendiente")
+    void desactivar_conSaldoPendiente_devuelve409() throws Exception {
         doThrow(BusinessException.conflict("Saldo pendiente")).when(service).desactivar(1L);
-        mockMvc.perform(patch("/api/proveedores/1/desactivar")).andExpect(status().isConflict());
+
+        mockMvc.perform(patch("/api/proveedores/1/desactivar"))
+                .andExpect(status().isConflict());
+    }
+
+    private ProveedorResponse crearRespuestaProveedor() {
+        return new ProveedorResponse(
+                1L, "Distri SA", null, "30712345678", "221400", null, BigDecimal.ZERO, true
+        );
     }
 }

@@ -47,11 +47,16 @@ class MedioPagoControllerTest {
     @Test
     @DisplayName("GET /api/medios-pago y /{id}: pasa soloActivos y mapea 404")
     void listarYBuscar_codigosHttp() throws Exception {
+
         MedioPagoResponse efectivo = new MedioPagoResponse(
                 1L, "Efectivo", FormaPago.EFECTIVO, null, null, false, true, BigDecimal.ZERO, BigDecimal.ZERO, true
         );
+
         when(service.listar(true)).thenReturn(List.of(efectivo));
         when(service.buscar(99L)).thenThrow(new ResourceNotFoundException("No encontrado"));
+        when(service.buscar(1L)).thenReturn(efectivo);
+
+        mockMvc.perform(get("/api/medios-pago/1")).andExpect(status().isOk());
 
         mockMvc.perform(get("/api/medios-pago").param("soloActivos", "true"))
                 .andExpect(status().isOk())
@@ -65,7 +70,7 @@ class MedioPagoControllerTest {
     @DisplayName("POST /api/medios-pago: valida bordes de @DecimalMin, @DecimalMax y @Digits")
     void crear_bordesDeValidacion() throws Exception {
         MedioPagoResponse creado = new MedioPagoResponse(
-                2L, "Promo 100%", FormaPago.EFECTIVO, null, null, false, true, BigDecimal.ZERO, new BigDecimal("100.00"), true
+                2L, "Promo 100%", FormaPago.EFECTIVO, null, null, false, true, BigDecimal.ZERO, new BigDecimal("99.99"), true
         );
         when(service.crear(any(CrearMedioPagoRequest.class))).thenReturn(creado);
 
@@ -77,7 +82,7 @@ class MedioPagoControllerTest {
                                   "esCuentaCorriente": false,
                                   "usaFondoCaja": true,
                                   "recargoPorcentaje": 0.00,
-                                  "descuentoPorcentaje": 100.00
+                                  "descuentoPorcentaje": 99.99
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -91,7 +96,7 @@ class MedioPagoControllerTest {
                                   "esCuentaCorriente": false,
                                   "usaFondoCaja": true,
                                   "recargoPorcentaje": -0.01,
-                                  "descuentoPorcentaje": 100.01
+                                  "descuentoPorcentaje": 100.00
                                 }
                                 """))
                 .andExpect(status().isBadRequest())

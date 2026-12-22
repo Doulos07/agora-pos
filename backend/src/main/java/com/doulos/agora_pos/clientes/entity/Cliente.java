@@ -46,6 +46,19 @@ public class Cliente {
     @Column(nullable = false)
     private boolean activo = true;
 
+    public Cliente(
+            String dni, String nombreCompleto, String telefono,
+            String telefonoOpcional, BigDecimal limiteCredito
+    ) {
+        this.dni = dni;
+        this.nombreCompleto = nombreCompleto;
+        this.telefono = telefono;
+        this.telefonoOpcional = telefonoOpcional;
+        this.saldo = BigDecimal.ZERO;
+        this.activo = true;
+        this.actualizarLimiteCredito(limiteCredito);
+    }
+
     public void validarActivo() {
         if (!this.activo) {
             throw BusinessException.unprocessable("El cliente '" + this.nombreCompleto + "' está inactivo");

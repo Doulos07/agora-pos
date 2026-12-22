@@ -7,6 +7,7 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
+import com.doulos.agora_pos.contabilidad.repository.LineaAsientoRepository;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +25,7 @@ public class CuentaFondoService {
 
     private final CuentaFondoRepository cuentaFondoRepository;
     private final CuentaContableService cuentaContableService;
+    private final LineaAsientoRepository lineaAsientoRepository;
 
     @Transactional(readOnly = true)
     public List<CuentaFondoResponseDTO> obtenerListaCuentaFondo() {
@@ -38,19 +41,24 @@ public class CuentaFondoService {
 
     @Transactional
     public CuentaFondoResponseDTO crearCuenta(CuentaFondoCrearDTO dto) {
-        if (cuentaFondoRepository.existsByNombre(dto.nombre())) {
-            throw BusinessException.conflict("Ya existe una cuenta de fondo con nombre '" + dto.nombre() + "'");
+        String nombre = dto.nombre().trim();
+        if (cuentaFondoRepository.existsByNombreIgnoreCase(nombre)) {
+            throw BusinessException.conflict("Ya existe una cuenta de fondo con nombre '" + nombre + "'");
         }
         // RN-CON-08: relación 1 a 1 con cuenta contable de ACTIVO
         if (cuentaFondoRepository.existsByCuentaContableId(dto.cuentaContableId())) {
             throw BusinessException.conflict("La cuenta contable ya está vinculada a otra cuenta de fondo");
+        }
+        // RN-CON-10: una cuenta con asientos previos descalzaría saldo_actual = 0
+        if (lineaAsientoRepository.existsByCuentaContableId(dto.cuentaContableId())) {
+            throw BusinessException.conflict("La cuenta contable ya tiene movimientos registrados y no puede vincularse a un fondo nuevo");
         }
 
         CuentaContable cuentaContable = cuentaContableService.obtenerEntidadActivaEImputable(dto.cuentaContableId());
         cuentaContable.validarTipo(TipoCuentaContable.ACTIVO);
 
         CuentaFondo cuentaFondo = CuentaFondo.builder()
-                .nombre(dto.nombre().trim())
+                .nombre(nombre)
                 .cuentaContable(cuentaContable)
                 .tipo(dto.tipo())
                 .build();
@@ -74,10 +82,22 @@ public class CuentaFondoService {
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada con id: " + id));
     }
 
-    @Transactional
-    public void impactarSiEsFondo(Long cuentaContableId, BigDecimal debe, BigDecimal haber) {
-        cuentaFondoRepository.findByCuentaContableId(cuentaContableId)
-                .ifPresent(fondo -> fondo.impactar(debe, haber));
+    // Bloquea e impacta fondos en orden ascendente de ID para evitar deadlocks
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void impactarSiSonFondos(Map<Long, BigDecimal> netoPorCuentaContable) {
+        if (netoPorCuentaContable == null || netoPorCuentaContable.isEmpty()) {
+            return;
+        }
+        List<CuentaFondoRepository.FondoContableProjection> fondos =
+                cuentaFondoRepository.findIdsPorCuentaContableIdsOrdenados(netoPorCuentaContable.keySet());
+
+        for (CuentaFondoRepository.FondoContableProjection ref : fondos) {
+            CuentaFondo fondo = obtenerYBloquearActivo(ref.getId());
+            BigDecimal neto = netoPorCuentaContable.getOrDefault(ref.getCuentaContableId(), BigDecimal.ZERO);
+            BigDecimal debe = neto.compareTo(BigDecimal.ZERO) > 0 ? neto : BigDecimal.ZERO;
+            BigDecimal haber = neto.compareTo(BigDecimal.ZERO) < 0 ? neto.abs() : BigDecimal.ZERO;
+            fondo.impactar(debe, haber);
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

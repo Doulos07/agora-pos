@@ -2,8 +2,12 @@ package com.doulos.agora_pos.caja.repository;
 
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -13,7 +17,19 @@ public interface SesionCajaRepository extends JpaRepository<SesionCaja, Long> {
 
     boolean existsByCajaIdAndEstado(Long cajaId, EstadoCaja estado);
 
-    Optional<SesionCaja> findByCajaIdAndEstado(Long cajaId, EstadoCaja estado);
+    // Bloqueo compartido (FOR SHARE) para impedir el cierre concurrente durante operaciones
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT s FROM SesionCaja s WHERE s.id = :id")
+    Optional<SesionCaja> findByIdForShare(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT s FROM SesionCaja s WHERE s.caja.id = :cajaId AND s.estado = :estado")
+    Optional<SesionCaja> findByCajaIdAndEstadoForShare(@Param("cajaId") Long cajaId, @Param("estado") EstadoCaja estado);
+
+    // Bloqueo exclusivo (FOR UPDATE) al cerrar sesión para serializar contra operaciones activas
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SesionCaja s WHERE s.id = :id")
+    Optional<SesionCaja> findByIdForUpdate(@Param("id") Long id);
 
     // Trae caja y usuarioApertura en un solo JOIN
     @EntityGraph(attributePaths = {"caja", "usuarioApertura"})

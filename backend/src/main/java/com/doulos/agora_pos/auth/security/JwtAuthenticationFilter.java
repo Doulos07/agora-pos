@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -44,11 +45,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             final String jwt = header.substring(7);
             final String username = jwtService.extractUsername(jwt);
 
-            // Autentica solo si hay usuario en el token y el contexto aún está vacío
+            // Autentica solo si hay usuario activo en el token y el contexto aún está vacío
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = usuarioDetailsService.loadUserByUsername(username);
 
-                if (jwtService.isTokenValid(jwt, userDetails)) {
+                if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
@@ -59,8 +60,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-        } catch (JwtException ignored) {
-            // Token vencido o alterado: continúa sin autenticar para que Spring responda 401/403
+        } catch (JwtException | UsernameNotFoundException ignored) {
+            // Token vencido, alterado o usuario renombrado: continúa sin autenticar
         }
 
         filterChain.doFilter(request, response);

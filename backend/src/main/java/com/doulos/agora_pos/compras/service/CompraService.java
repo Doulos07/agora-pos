@@ -55,6 +55,7 @@ public class CompraService {
         }
 
         Proveedor proveedor = proveedorService.obtenerYBloquear(dto.proveedorId());
+        proveedor.validarActivo();
         String nroComprobante = (dto.nroComprobante() == null || dto.nroComprobante().isBlank())
                 ? null : dto.nroComprobante().trim();
 
@@ -111,6 +112,9 @@ public class CompraService {
         Compra compra = compraRepository.findByIdForUpdate(compraId)
                 .orElseThrow(() -> new ResourceNotFoundException("Compra no encontrada con id: " + compraId));
 
+        // RN-COM-04: válida estado CONFIRMADA y PENDIENTE antes de tomar locks adicionales
+        compra.anular(usuario, dto.motivo());
+
         Proveedor proveedor = proveedorService.obtenerYBloquear(compra.getProveedor().getId());
 
         // Bloquea los productos en orden ascendente antes de revertir stock
@@ -122,9 +126,6 @@ public class CompraService {
         for (Long prodId : productoIdsOrdenados) {
             productoService.obtenerYBloquear(prodId);
         }
-
-        // RN-COM-04: valida estado CONFIRMADA y estadoPago PENDIENTE
-        compra.anular(usuario, dto.motivo());
 
         // Reversa stock respetando permite_stock_negativo (no revierte precio_compra por RN-STK-03)
         for (CompraItem item : compra.getItems()) {

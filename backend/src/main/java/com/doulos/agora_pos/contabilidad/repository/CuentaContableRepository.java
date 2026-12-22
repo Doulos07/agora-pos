@@ -10,28 +10,15 @@ public interface CuentaContableRepository extends JpaRepository<CuentaContable, 
 
     Optional<CuentaContable> findByIdAndActivoTrue(Long id);
 
-    // Para crear
     boolean existsByCodigo(String codigo);
+
     boolean existsByNombre(String nombre);
 
-    // Para editar: busca si existe OTRA cuenta (id != cuentaId) con ese código
     boolean existsByCodigoAndIdNot(String codigo, Long id);
 
+    boolean existsByNombreAndIdNot(String nombre, Long id);
+
+    boolean existsByPadreId(Long padreId);
+
     boolean existsByPadreIdAndActivoTrue(Long padreId);
-
-    /*
-    @Query("""
-    SELECT c FROM CuentaContable c
-    WHERE (:tipo IS NULL OR c.tipo = :tipo)
-        AND (:imputable IS NULL OR c.imputable = :imputable)
-        AND (:activo IS NULL OR c.activo = :activo)
-    ORDER BY c.codigo ASC
-""")
-    List<CuentaContable> buscarConFiltro(
-            @Param("tipo") TipoCuentaContable cuenta,
-            @Param("imputable") Boolean imputable,
-            @Param("activo") Boolean activo
-            );
-
-     */
 }

@@ -22,6 +22,7 @@ public class MedioPagoService {
 
     private final MedioPagoRepository medioPagoRepository;
     private final CuentaFondoService cuentaFondoService;
+    private final CajaService cajaService;
 
     @Transactional(readOnly = true)
     public List<MedioPagoResponse> listar(boolean soloActivos) {
@@ -69,13 +70,15 @@ public class MedioPagoService {
         obtenerPorId(id).desactivar();
     }
 
-    // Uso interno de ventas y devoluciones
+    // Uso interno de ventas y devoluciones (el fondo se valida al bloquearlo con FOR UPDATE)
     @Transactional(readOnly = true)
     public MedioPago obtenerOperable(Long id) {
         MedioPago medioPago = obtenerPorId(id);
-        medioPago.validarOperable();
+        medioPago.validarActivo();
         return medioPago;
     }
+
+
 
     private MedioPago construirSegunModalidad(CrearMedioPagoRequest dto) {
         if (dto.esCuentaCorriente()) {
@@ -97,6 +100,12 @@ public class MedioPagoService {
 
         if (dto.cuentaFondoId() == null || dto.formaPago() == null) {
             throw BusinessException.unprocessable("Los medios de pago directos requieren formaPago y cuentaFondoId");
+        }
+        // RN-CAJ-02: el efectivo de una caja física debe operarse con usaFondoCaja = true
+        if (cajaService.buscarPorCuentaFondoId(dto.cuentaFondoId()).isPresent()) {
+            throw BusinessException.unprocessable(
+                    "No se puede asignar el fondo de una caja física a un medio de pago directo; use usaFondoCaja = true"
+            );
         }
         CuentaFondo fondo = cuentaFondoService.obtenerCuenta(dto.cuentaFondoId());
         return MedioPago.crearFondoDirecto(dto.nombre(), dto.formaPago(), fondo, dto.recargoPorcentaje(), dto.descuentoPorcentaje());

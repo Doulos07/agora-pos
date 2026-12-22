@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.configuracion.controller;
 
-import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizar;
+import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizarRequest;
 import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalResponse;
 import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
@@ -57,7 +57,7 @@ class ConfiguracionLocalControllerTest {
     void editar_bordesValidos_devuelve200() throws Exception {
         String cuit20 = "3".repeat(20);
         String tel50 = "2".repeat(50);
-        when(service.actualizarConfiguracion(any(ConfiguracionLocalActualizar.class)))
+        when(service.actualizarConfiguracion(any(ConfiguracionLocalActualizarRequest.class)))
                 .thenReturn(new ConfiguracionLocalResponse(
                         (short) 1, "Ágora", null, cuit20, null, tel50, "UTC", BigDecimal.ZERO, false
                 ));

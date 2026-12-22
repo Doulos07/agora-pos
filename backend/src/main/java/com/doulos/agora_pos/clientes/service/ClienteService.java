@@ -46,16 +46,16 @@ public class ClienteService {
 
         // RN-FIA-05: usa limite_credito_default si no se informa un valor específico
         BigDecimal limite = (dto.limiteCredito() != null)
-                ? dto.limiteCredito().setScale(2, RoundingMode.HALF_UP)
+                ? dto.limiteCredito()
                 : configuracionLocalService.obtenerLimiteCreditoDefault();
 
-        Cliente cliente = Cliente.builder()
-                .dni(dni)
-                .nombreCompleto(dto.nombreCompleto().trim())
-                .telefono(normalizar(dto.telefono()))
-                .telefonoOpcional(normalizar(dto.telefonoOpcional()))
-                .limiteCredito(limite)
-                .build();
+        Cliente cliente = new Cliente(
+                dni,
+                dto.nombreCompleto().trim(),
+                normalizar(dto.telefono()),
+                normalizar(dto.telefonoOpcional()),
+                limite
+        );
 
         return ClienteResponse.fromEntity(clienteRepository.save(cliente));
     }

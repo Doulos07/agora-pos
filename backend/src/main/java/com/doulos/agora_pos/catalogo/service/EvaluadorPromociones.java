@@ -19,35 +19,49 @@ class EvaluadorPromociones {
             return resultado;
         }
 
+        // Agrupa todas las líneas de un mismo producto para evaluar cantidades sumadas
+        Map<Long, List<ItemEvaluacionPromocion>> lineasPorProducto = new LinkedHashMap<>();
+        for (ItemEvaluacionPromocion item : items) {
+            if (item.producto() != null) {
+                lineasPorProducto.computeIfAbsent(item.producto().getId(), k -> new ArrayList<>()).add(item);
+            }
+        }
+
         List<Promocion> individuales = vigentes.stream()
                 .filter(p -> !(p instanceof PromocionCombo))
                 .toList();
 
-        // 1. Elige la promoción individual de mayor ahorro por cada ítem con producto
-        for (ItemEvaluacionPromocion item : items) {
-            if (item.producto() == null) {
-                continue;
-            }
-            evaluarMejorIndividual(item, individuales).ifPresent(d -> resultado.put(item.indice(), d));
+        // 1. Elige la mejor promo individual por producto y prorratea entre sus líneas
+        for (List<ItemEvaluacionPromocion> lineas : lineasPorProducto.values()) {
+            evaluarMejorIndividual(lineas, individuales)
+                    .ifPresent(d -> prorratearEntreLineas(d.promocion(), lineas, d.descuentoMonto(), resultado));
         }
 
-        // 2. Evalúa combos y reemplaza individuales solo si el combo genera mayor ahorro total
+        // 2. Elige iterativamente el combo con mayor ganancia neta sin solapar productos
         List<PromocionCombo> combos = vigentes.stream()
                 .filter(PromocionCombo.class::isInstance)
                 .map(PromocionCombo.class::cast)
                 .toList();
 
-        aplicarMejoresCombos(items, combos, resultado);
+        aplicarMejoresCombos(lineasPorProducto, combos, resultado);
         return resultado;
     }
 
-    private Optional<DescuentoAplicado> evaluarMejorIndividual(ItemEvaluacionPromocion item, List<Promocion> promos) {
+    private Optional<DescuentoAplicado> evaluarMejorIndividual(
+            List<ItemEvaluacionPromocion> lineas, List<Promocion> promos
+    ) {
+        Producto producto = lineas.getFirst().producto();
+        BigDecimal precioUnitario = lineas.getFirst().precioUnitario();
+        BigDecimal cantidadTotal = lineas.stream()
+                .map(ItemEvaluacionPromocion::cantidad)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         DescuentoAplicado mejor = null;
         for (Promocion promo : promos) {
-            if (!aplicaAProducto(promo, item.producto())) {
+            if (!aplicaAProducto(promo, producto)) {
                 continue;
             }
-            BigDecimal descuento = promo.calcularDescuento(item.precioUnitario(), item.cantidad());
+            BigDecimal descuento = promo.calcularDescuento(precioUnitario, cantidadTotal);
             if (descuento.compareTo(BigDecimal.ZERO) > 0
                     && (mejor == null || descuento.compareTo(mejor.descuentoMonto()) > 0)) {
                 mejor = new DescuentoAplicado(promo, descuento);
@@ -68,98 +82,151 @@ class EvaluadorPromociones {
     }
 
     private void aplicarMejoresCombos(
-            List<ItemEvaluacionPromocion> items,
+            Map<Long, List<ItemEvaluacionPromocion>> lineasPorProducto,
             List<PromocionCombo> combos,
             Map<Integer, DescuentoAplicado> resultado
     ) {
-        // Indexa el primer ítem de cada producto presente en el carrito
-        Map<Long, ItemEvaluacionPromocion> itemPorProducto = new LinkedHashMap<>();
-        for (ItemEvaluacionPromocion item : items) {
-            if (item.producto() != null) {
-                itemPorProducto.putIfAbsent(item.producto().getId(), item);
+        Set<Long> productosEnCombo = new HashSet<>();
+
+        while (true) {
+            ComboCandidato mejor = null;
+            for (PromocionCombo combo : combos) {
+                ComboCandidato candidato = evaluarCombo(combo, lineasPorProducto, productosEnCombo, resultado);
+                if (candidato != null && (mejor == null || candidato.gananciaNeta().compareTo(mejor.gananciaNeta()) > 0)) {
+                    mejor = candidato;
+                }
             }
+            if (mejor == null) {
+                break;
+            }
+            prorratearCombo(mejor, lineasPorProducto, resultado);
+            productosEnCombo.addAll(mejor.importeReqPorProducto().keySet());
+        }
+    }
+
+    private ComboCandidato evaluarCombo(
+            PromocionCombo combo,
+            Map<Long, List<ItemEvaluacionPromocion>> lineasPorProducto,
+            Set<Long> productosEnCombo,
+            Map<Integer, DescuentoAplicado> resultado
+    ) {
+        List<PromocionProducto> requisitos = combo.getProductos();
+        if (requisitos.size() < 2) {
+            return null;
         }
 
-        Set<Integer> indicesEnCombo = new HashSet<>();
+        int cantidadCombos = Integer.MAX_VALUE;
+        BigDecimal sumaNormalPorCombo = BigDecimal.ZERO;
+        BigDecimal ahorroIndividualActual = BigDecimal.ZERO;
+        Map<Long, BigDecimal> importeReqPorProducto = new LinkedHashMap<>();
 
-        for (PromocionCombo combo : combos) {
-            List<PromocionProducto> requisitos = combo.getProductos();
-            if (requisitos.size() < 2) {
-                continue;
+        for (PromocionProducto req : requisitos) {
+            Long prodId = req.getProducto().getId();
+            List<ItemEvaluacionPromocion> lineas = lineasPorProducto.get(prodId);
+            if (lineas == null || productosEnCombo.contains(prodId)) {
+                return null;
             }
 
-            // Verifica que estén todos los productos y sin solaparse con otro combo ya aplicado
-            int cantidadCombos = Integer.MAX_VALUE;
-            BigDecimal sumaNormalPorCombo = BigDecimal.ZERO;
-            BigDecimal ahorroIndividualActual = BigDecimal.ZERO;
-            List<ItemEvaluacionPromocion> participantes = new ArrayList<>();
-            Map<Integer, BigDecimal> brutoPorIndice = new LinkedHashMap<>();
+            BigDecimal cantidadTotal = lineas.stream()
+                    .map(ItemEvaluacionPromocion::cantidad)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            int posibles = cantidadTotal.divideToIntegralValue(req.getCantidadRequerida()).intValue();
+            if (posibles <= 0) {
+                return null;
+            }
 
-            boolean completo = true;
-            for (PromocionProducto req : requisitos) {
-                ItemEvaluacionPromocion item = itemPorProducto.get(req.getProducto().getId());
-                if (item == null || indicesEnCombo.contains(item.indice())) {
-                    completo = false;
-                    break;
-                }
-                int posibles = item.cantidad().divideToIntegralValue(req.getCantidadRequerida()).intValue();
-                if (posibles <= 0) {
-                    completo = false;
-                    break;
-                }
-                cantidadCombos = Math.min(cantidadCombos, posibles);
-                BigDecimal importeReq = item.precioUnitario().multiply(req.getCantidadRequerida());
-                sumaNormalPorCombo = sumaNormalPorCombo.add(importeReq);
-                participantes.add(item);
-                brutoPorIndice.put(item.indice(), importeReq);
+            cantidadCombos = Math.min(cantidadCombos, posibles);
+            BigDecimal importeReq = lineas.get(0).precioUnitario().multiply(req.getCantidadRequerida());
+            sumaNormalPorCombo = sumaNormalPorCombo.add(importeReq);
+            importeReqPorProducto.put(prodId, importeReq);
 
-                DescuentoAplicado previo = resultado.get(item.indice());
+            // Suma el ahorro individual de todas las líneas del producto (RN-PRO-03)
+            for (ItemEvaluacionPromocion linea : lineas) {
+                DescuentoAplicado previo = resultado.get(linea.indice());
                 if (previo != null) {
                     ahorroIndividualActual = ahorroIndividualActual.add(previo.descuentoMonto());
                 }
             }
-
-            if (!completo || cantidadCombos <= 0) {
-                continue;
-            }
-
-            BigDecimal ahorroCombo = combo.calcularDescuentoCombo(
-                    sumaNormalPorCombo.setScale(2, RoundingMode.HALF_UP),
-                    cantidadCombos
-            );
-
-            // Solo aplica el combo si supera a la suma de descuentos individuales (RN-PRO-03)
-            if (ahorroCombo.compareTo(ahorroIndividualActual) <= 0) {
-                continue;
-            }
-
-            prorratearCombo(combo, participantes, brutoPorIndice, sumaNormalPorCombo, ahorroCombo, resultado);
-            participantes.forEach(p -> indicesEnCombo.add(p.indice()));
         }
+
+        BigDecimal ahorroCombo = combo.calcularDescuentoCombo(
+                sumaNormalPorCombo.setScale(2, RoundingMode.HALF_UP),
+                cantidadCombos
+        );
+
+        BigDecimal gananciaNeta = ahorroCombo.subtract(ahorroIndividualActual);
+        if (gananciaNeta.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+
+        return new ComboCandidato(combo, importeReqPorProducto, ahorroCombo, gananciaNeta);
     }
 
     private void prorratearCombo(
-            PromocionCombo combo,
-            List<ItemEvaluacionPromocion> participantes,
-            Map<Integer, BigDecimal> brutoPorIndice,
-            BigDecimal sumaNormalPorCombo,
-            BigDecimal ahorroTotal,
+            ComboCandidato candidato,
+            Map<Long, List<ItemEvaluacionPromocion>> lineasPorProducto,
             Map<Integer, DescuentoAplicado> resultado
     ) {
-        BigDecimal acumulado = BigDecimal.ZERO;
-        for (int i = 0; i < participantes.size(); i++) {
-            ItemEvaluacionPromocion item = participantes.get(i);
-            BigDecimal descuentoLinea;
-            if (i == participantes.size() - 1) {
-                // Absorbe la diferencia de centavos en la última línea del combo
-                descuentoLinea = ahorroTotal.subtract(acumulado);
-            } else {
-                BigDecimal proporcion = brutoPorIndice.get(item.indice())
-                        .divide(sumaNormalPorCombo, 6, RoundingMode.HALF_UP);
-                descuentoLinea = ahorroTotal.multiply(proporcion).setScale(2, RoundingMode.HALF_UP);
-                acumulado = acumulado.add(descuentoLinea);
-            }
-            resultado.put(item.indice(), new DescuentoAplicado(combo, descuentoLinea));
+        List<Peso<Long>> pesosProducto = candidato.importeReqPorProducto().entrySet().stream()
+                .map(e -> new Peso<>(e.getKey(), e.getValue(), null))
+                .toList();
+
+        Map<Long, BigDecimal> descuentoPorProducto = distribuir(candidato.ahorroCombo(), pesosProducto);
+        for (Map.Entry<Long, BigDecimal> entry : descuentoPorProducto.entrySet()) {
+            List<ItemEvaluacionPromocion> lineas = lineasPorProducto.get(entry.getKey());
+            prorratearEntreLineas(candidato.combo(), lineas, entry.getValue(), resultado);
         }
     }
+
+    private void prorratearEntreLineas(
+            Promocion promo,
+            List<ItemEvaluacionPromocion> lineas,
+            BigDecimal montoTotal,
+            Map<Integer, DescuentoAplicado> resultado
+    ) {
+        List<Peso<Integer>> pesos = lineas.stream()
+                .map(l -> {
+                    BigDecimal bruto = l.precioUnitario().multiply(l.cantidad()).setScale(2, RoundingMode.HALF_UP);
+                    return new Peso<>(l.indice(), bruto, bruto);
+                })
+                .toList();
+
+        Map<Integer, BigDecimal> distribucion = distribuir(montoTotal, pesos);
+        for (Map.Entry<Integer, BigDecimal> entry : distribucion.entrySet()) {
+            resultado.put(entry.getKey(), new DescuentoAplicado(promo, entry.getValue()));
+        }
+    }
+
+    private <K> Map<K, BigDecimal> distribuir(BigDecimal total, List<Peso<K>> pesos) {
+        Map<K, BigDecimal> salida = new LinkedHashMap<>();
+        BigDecimal sumaPesos = pesos.stream().map(Peso::peso).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal acumulado = BigDecimal.ZERO;
+
+        for (int i = 0; i < pesos.size(); i++) {
+            Peso<K> actual = pesos.get(i);
+            BigDecimal cuota;
+            if (i == pesos.size() - 1) {
+                cuota = total.subtract(acumulado);
+            } else {
+                BigDecimal proporcion = actual.peso().divide(sumaPesos, 6, RoundingMode.HALF_UP);
+                cuota = total.multiply(proporcion).setScale(2, RoundingMode.HALF_UP);
+            }
+            // Limita la cuota al bruto de la línea para evitar errores por redondeo
+            if (actual.tope() != null && cuota.compareTo(actual.tope()) > 0) {
+                cuota = actual.tope();
+            }
+            acumulado = acumulado.add(cuota);
+            salida.put(actual.clave(), cuota);
+        }
+        return salida;
+    }
+
+    private record Peso<K>(K clave, BigDecimal peso, BigDecimal tope) {}
+
+    private record ComboCandidato(
+            PromocionCombo combo,
+            Map<Long, BigDecimal> importeReqPorProducto,
+            BigDecimal ahorroCombo,
+            BigDecimal gananciaNeta
+    ) {}
 }

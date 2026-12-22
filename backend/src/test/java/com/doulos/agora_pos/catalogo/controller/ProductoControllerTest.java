@@ -56,13 +56,34 @@ class ProductoControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/productos: acepta bordes válidos y rechaza PLU <= 0, precios negativos y SKU > 100")
-    void crear_bordesDeValidacion() throws Exception {
-        ProductoResponse resp = new ProductoResponse(
-                1L, "SKU-1", "Agua", 1L, "Bebidas", 2L, "Almacén", 1,
-                UnidadMedida.UNIDAD, BigDecimal.ZERO, BigDecimal.ZERO, true, BigDecimal.ZERO, BigDecimal.ZERO, true
-        );
-        when(service.crear(any(CrearProductoRequest.class))).thenReturn(resp);
+    @DisplayName("GET /api/productos: pasa filtros de búsqueda y responde 200")
+    void buscar_conFiltros_devuelve200() throws Exception {
+        when(service.buscar("Agua", 1L, 2L, true)).thenReturn(List.of(crearRespuestaProducto(BigDecimal.ZERO, BigDecimal.ZERO)));
+
+        mockMvc.perform(get("/api/productos")
+                        .param("texto", "Agua")
+                        .param("categoriaId", "1")
+                        .param("rubroId", "2")
+                        .param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/productos/{id}: devuelve el detalle del producto")
+    void obtener_existente_devuelve200() throws Exception {
+        when(service.obtenerDetalle(1L)).thenReturn(crearRespuestaProducto(BigDecimal.ZERO, BigDecimal.ZERO));
+
+        mockMvc.perform(get("/api/productos/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sku").value("SKU-1"));
+    }
+
+    @Test
+    @DisplayName("POST /api/productos: acepta bordes válidos y responde 201")
+    void crear_bordeValido_devuelve201() throws Exception {
+        when(service.crear(any(CrearProductoRequest.class)))
+                .thenReturn(crearRespuestaProducto(BigDecimal.ZERO, BigDecimal.ZERO));
 
         mockMvc.perform(post("/api/productos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -82,7 +103,11 @@ class ProductoControllerTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
+    }
 
+    @Test
+    @DisplayName("POST /api/productos: rechaza PLU <= 0, precios negativos y SKU > 100 con 400")
+    void crear_bordeInvalido_devuelve400() throws Exception {
         mockMvc.perform(post("/api/productos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -109,20 +134,74 @@ class ProductoControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH /{id}/precios y POST /{id}/codigos: inyecta @AuthenticationPrincipal y valida bordes")
-    void cambiarPreciosYCodigos() throws Exception {
-        ProductoResponse resp = new ProductoResponse(
-                1L, "SKU-1", "Agua", 1L, "Bebidas", 2L, "Almacén", 1,
-                UnidadMedida.UNIDAD, new BigDecimal("120.00"), new BigDecimal("250.00"), true, BigDecimal.ZERO, BigDecimal.ZERO, true
-        );
-        when(service.cambiarPrecios(eq(1L), any(CambiarPreciosRequest.class), eq(usuario))).thenReturn(resp);
+    @DisplayName("PUT /api/productos/{id}: actualiza datos válidos y responde 200")
+    void editar_valido_devuelve200() throws Exception {
+        when(service.editar(eq(1L), any(ActualizarProductoRequest.class)))
+                .thenReturn(crearRespuestaProducto(BigDecimal.ZERO, BigDecimal.ZERO));
+
+        mockMvc.perform(put("/api/productos/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "sku": "SKU-1",
+                                  "nombre": "Agua",
+                                  "categoriaId": 1,
+                                  "rubroId": 2,
+                                  "plu": 1,
+                                  "unidadMedida": "UNIDAD",
+                                  "controlaStock": true,
+                                  "stockMinimo": 0.000
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/productos/{id}/precios: inyecta @AuthenticationPrincipal y responde 200")
+    void cambiarPrecios_valido_devuelve200() throws Exception {
+        when(service.cambiarPrecios(eq(1L), any(CambiarPreciosRequest.class), eq(usuario)))
+                .thenReturn(crearRespuestaProducto(new BigDecimal("120.00"), new BigDecimal("250.00")));
 
         mockMvc.perform(patch("/api/productos/1/precios")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"precioCompra\":120.00,\"precioVenta\":250.00}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.precioVenta").value(250.00));
+    }
 
+    @Test
+    @DisplayName("PATCH /api/productos/{id}/activar: reactiva el producto y responde 204")
+    void activar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/productos/1/activar"))
+                .andExpect(status().isNoContent());
+
+        verify(service).activar(1L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/productos/{id}/desactivar: desactiva el producto y responde 204")
+    void desactivar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/productos/1/desactivar"))
+                .andExpect(status().isNoContent());
+
+        verify(service).desactivar(1L);
+    }
+
+    @Test
+    @DisplayName("GET /api/productos/{id}/codigos: devuelve los códigos de barras del producto")
+    void listarCodigos_devuelve200() throws Exception {
+        when(service.listarCodigos(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/productos/1/codigos"))
+                .andExpect(status().isOk());
+
+        verify(service).listarCodigos(1L);
+    }
+
+    @Test
+    @DisplayName("POST /api/productos/{id}/codigos: rechaza bordes inválidos con 400")
+    void agregarCodigo_bordeInvalido_devuelve400() throws Exception {
         mockMvc.perform(post("/api/productos/1/codigos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"   \",\"unidadesPorBulto\":0,\"precioEspecial\":0.00}"))
@@ -130,8 +209,21 @@ class ProductoControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.codigo").exists())
                 .andExpect(jsonPath("$.fieldErrors.unidadesPorBulto").exists())
                 .andExpect(jsonPath("$.fieldErrors.precioEspecial").exists());
+    }
 
-        mockMvc.perform(delete("/api/productos/1/codigos/5")).andExpect(status().isNoContent());
+    @Test
+    @DisplayName("DELETE /api/productos/{id}/codigos/{codigoId}: elimina el código y responde 204")
+    void eliminarCodigo_devuelve204() throws Exception {
+        mockMvc.perform(delete("/api/productos/1/codigos/5"))
+                .andExpect(status().isNoContent());
+
         verify(service).eliminarCodigo(1L, 5L);
+    }
+
+    private ProductoResponse crearRespuestaProducto(BigDecimal precioCompra, BigDecimal precioVenta) {
+        return new ProductoResponse(
+                1L, "SKU-1", "Agua", 1L, "Bebidas", 2L, "Almacén", 1,
+                UnidadMedida.UNIDAD, precioCompra, precioVenta, true, BigDecimal.ZERO, BigDecimal.ZERO, true
+        );
     }
 }

@@ -43,13 +43,9 @@ class ClienteControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/clientes y /{id}: pasa filtros de búsqueda y mapea 404")
-    void buscarYObtener_codigosHttp() throws Exception {
-        ClienteResponse dto = new ClienteResponse(
-                1L, "38111222", "Ana", null, null, new BigDecimal("5000.00"), BigDecimal.ZERO, new BigDecimal("5000.00"), true
-        );
-        when(service.buscar("Ana", true, true)).thenReturn(List.of(dto));
-        when(service.obtener(99L)).thenThrow(new ResourceNotFoundException("Cliente no encontrado"));
+    @DisplayName("GET /api/clientes: pasa filtros de búsqueda y responde 200")
+    void buscar_conFiltros_devuelve200() throws Exception {
+        when(service.buscar("Ana", true, true)).thenReturn(List.of(crearRespuestaCliente()));
 
         mockMvc.perform(get("/api/clientes")
                         .param("texto", "Ana")
@@ -57,13 +53,30 @@ class ClienteControllerTest {
                         .param("soloConDeuda", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].dni").value("38111222"));
+    }
+
+    @Test
+    @DisplayName("GET /api/clientes/{id}: devuelve el cliente cuando existe")
+    void obtener_existente_devuelve200() throws Exception {
+        when(service.obtener(1L)).thenReturn(crearRespuestaCliente());
+
+        mockMvc.perform(get("/api/clientes/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.dni").value("38111222"));
+    }
+
+    @Test
+    @DisplayName("GET /api/clientes/{id}: responde 404 cuando el cliente no existe")
+    void obtener_inexistente_devuelve404() throws Exception {
+        when(service.obtener(99L)).thenThrow(new ResourceNotFoundException("Cliente no encontrado"));
 
         mockMvc.perform(get("/api/clientes/99"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("POST /api/clientes: acepta bordes exactos (dni=20, tel=50, limite null/0.00) y responde 201")
+    @DisplayName("POST /api/clientes: acepta bordes exactos (dni=20, tel=50, limite=0.00) y responde 201")
     void crear_bordesValidos_responde201() throws Exception {
         String dni20 = "1".repeat(20);
         String tel50 = "2".repeat(50);
@@ -87,7 +100,7 @@ class ClienteControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/clientes: rechaza dni>20, tel>50, nombre vacío, límite negativo o 3 decimales")
+    @DisplayName("POST /api/clientes: rechaza dni>20, tel>50, nombre vacío y límite negativo con 400")
     void crear_valoresLimiteInvalidos_responde400() throws Exception {
         mockMvc.perform(post("/api/clientes")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -106,7 +119,11 @@ class ClienteControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.telefono").exists())
                 .andExpect(jsonPath("$.fieldErrors.telefonoOpcional").exists())
                 .andExpect(jsonPath("$.fieldErrors.limiteCredito").exists());
+    }
 
+    @Test
+    @DisplayName("POST /api/clientes: rechaza limiteCredito con 3 decimales con 400")
+    void crear_limiteConTresDecimales_responde400() throws Exception {
         mockMvc.perform(post("/api/clientes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dni\":\"38111222\",\"nombreCompleto\":\"Ana\",\"limiteCredito\":100.123}"))
@@ -115,17 +132,22 @@ class ClienteControllerTest {
     }
 
     @Test
-    @DisplayName("PUT /api/clientes/{id}: exige limiteCredito @NotNull y actualiza cuando es válido")
-    void editar_validaLimiteObligatorio() throws Exception {
+    @DisplayName("PUT /api/clientes/{id}: rechaza limiteCredito nulo con 400")
+    void editar_limiteNulo_responde400() throws Exception {
         mockMvc.perform(put("/api/clientes/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dni\":\"38111222\",\"nombreCompleto\":\"Ana\",\"limiteCredito\":null}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.limiteCredito").exists());
+    }
 
+    @Test
+    @DisplayName("PUT /api/clientes/{id}: actualiza datos válidos y responde 200")
+    void editar_valido_responde200() throws Exception {
         when(service.editar(eq(1L), any(ActualizarClienteRequest.class))).thenReturn(new ClienteResponse(
                 1L, "38111222", "Ana Edit", null, null, new BigDecimal("3000.00"), BigDecimal.ZERO, new BigDecimal("3000.00"), true
         ));
+
         mockMvc.perform(put("/api/clientes/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dni\":\"38111222\",\"nombreCompleto\":\"Ana Edit\",\"limiteCredito\":3000.00}"))
@@ -134,14 +156,37 @@ class ClienteControllerTest {
     }
 
     @Test
-    @DisplayName("PATCH activar/desactivar: devuelve 204 y propaga 409 si mantiene saldo pendiente")
-    void activarDesactivar_codigosHttp() throws Exception {
-        mockMvc.perform(patch("/api/clientes/1/activar")).andExpect(status().isNoContent());
-        verify(service).activar(1L);
+    @DisplayName("PATCH /api/clientes/{id}/activar: reactiva el cliente y responde 204")
+    void activar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/clientes/1/activar"))
+                .andExpect(status().isNoContent());
 
+        verify(service).activar(1L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/clientes/{id}/desactivar: desactiva el cliente y responde 204")
+    void desactivar_valido_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/clientes/1/desactivar"))
+                .andExpect(status().isNoContent());
+
+        verify(service).desactivar(1L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/clientes/{id}/desactivar: propaga 409 si mantiene saldo pendiente")
+    void desactivar_conSaldoPendiente_devuelve409() throws Exception {
         doThrow(BusinessException.conflict("Tiene saldo pendiente")).when(service).desactivar(1L);
+
         mockMvc.perform(patch("/api/clientes/1/desactivar"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
+    }
+
+    private ClienteResponse crearRespuestaCliente() {
+        return new ClienteResponse(
+                1L, "38111222", "Ana", null, null,
+                new BigDecimal("5000.00"), BigDecimal.ZERO, new BigDecimal("5000.00"), true
+        );
     }
 }

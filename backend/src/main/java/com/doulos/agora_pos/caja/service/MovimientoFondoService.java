@@ -44,8 +44,11 @@ public class MovimientoFondoService {
         Long origenId = dto.cuentaFondoOrigenId();
         Long destinoId = dto.cuentaFondoDestinoId();
 
-        // Valida extremos requeridos según el tipo antes de tocar la BD
+// Valida extremos requeridos según el tipo antes de tocar la BD
         tipo.validarExtremos(origenId, destinoId, dto.cuentaContableContrapartidaId());
+
+        // Exige y bloquea (FOR SHARE) la sesión de caja antes de bloquear fondos (orden global)
+        SesionCaja sesionCaja = resolverSesionCajaSiAplica(origenId, destinoId);
 
         BigDecimal monto = dto.monto().setScale(2, RoundingMode.HALF_UP);
 
@@ -65,10 +68,7 @@ public class MovimientoFondoService {
                 ? cuentaContableService.obtenerEntidadActivaEImputable(dto.cuentaContableContrapartidaId())
                 : null;
 
-        // Exige sesión de caja abierta si algún extremo pertenece a una caja física
-        SesionCaja sesionCaja = resolverSesionCajaSiAplica(origen, destino);
-
-        // Instancia la subclase concreta y valida reglas propias del dominio
+        // Instancia la subclase concreta y válida reglas propias del dominio
         MovimientoFondo movimiento = tipo.crear(
                 dto.idempotencyKey(), origen, destino, contrapartida, sesionCaja, usuario, monto, dto.motivo()
         );
@@ -84,9 +84,9 @@ public class MovimientoFondoService {
         return MovimientoFondoResponse.fromEntity(movimiento);
     }
 
-    private SesionCaja resolverSesionCajaSiAplica(CuentaFondo origen, CuentaFondo destino) {
-        SesionCaja sesionOrigen = obtenerSesionAbiertaSiEsCaja(origen);
-        SesionCaja sesionDestino = obtenerSesionAbiertaSiEsCaja(destino);
+    private SesionCaja resolverSesionCajaSiAplica(Long origenId, Long destinoId) {
+        SesionCaja sesionOrigen = obtenerSesionAbiertaSiEsCaja(origenId);
+        SesionCaja sesionDestino = obtenerSesionAbiertaSiEsCaja(destinoId);
 
         // La tabla tiene una sola columna sesion_caja_id
         if (sesionOrigen != null && sesionDestino != null) {
@@ -95,6 +95,15 @@ public class MovimientoFondoService {
             );
         }
         return (sesionOrigen != null) ? sesionOrigen : sesionDestino;
+    }
+
+    private SesionCaja obtenerSesionAbiertaSiEsCaja(Long fondoId) {
+        if (fondoId == null) {
+            return null;
+        }
+        return cajaService.buscarPorCuentaFondoId(fondoId)
+                .map(sesionCajaService::exigirSesionAbiertaPorCaja)
+                .orElse(null);
     }
 
     private SesionCaja obtenerSesionAbiertaSiEsCaja(CuentaFondo fondo) {

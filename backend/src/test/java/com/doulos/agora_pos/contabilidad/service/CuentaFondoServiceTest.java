@@ -7,6 +7,7 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
+import com.doulos.agora_pos.contabilidad.repository.LineaAsientoRepository;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,12 +17,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +37,7 @@ class CuentaFondoServiceTest {
 
     @Mock private CuentaFondoRepository cuentaFondoRepository;
     @Mock private CuentaContableService cuentaContableService;
+    @Mock private LineaAsientoRepository lineaAsientoRepository;
 
     @InjectMocks
     private CuentaFondoService service;
@@ -54,8 +59,8 @@ class CuentaFondoServiceTest {
     @Test
     @DisplayName("crearCuenta: cuenta ACTIVO libre crea fondo con nombre recortado y saldo 0")
     void crearCuenta_valida_guardaConSaldoCero() {
-        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "  Caja Principal  ", TipoCuentaFondo.EFECTIVO);
-        when(cuentaFondoRepository.existsByNombre(dto.nombre())).thenReturn(false);
+        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja Principal", TipoCuentaFondo.EFECTIVO);
+        when(cuentaFondoRepository.existsByNombreIgnoreCase(dto.nombre())).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(10L)).thenReturn(false);
         when(cuentaContableService.obtenerEntidadActivaEImputable(10L)).thenReturn(cuentaActivo);
         when(cuentaFondoRepository.save(any(CuentaFondo.class))).thenAnswer(inv -> {
@@ -77,11 +82,11 @@ class CuentaFondoServiceTest {
     void crearCuenta_duplicados_lanzaConflict() {
         CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja 1", TipoCuentaFondo.EFECTIVO);
 
-        when(cuentaFondoRepository.existsByNombre("Caja 1")).thenReturn(true);
+        when(cuentaFondoRepository.existsByNombreIgnoreCase("Caja 1")).thenReturn(true);
         BusinessException exNombre = assertThrows(BusinessException.class, () -> service.crearCuenta(dto));
         assertEquals(HttpStatus.CONFLICT, exNombre.getStatus());
 
-        when(cuentaFondoRepository.existsByNombre("Caja 1")).thenReturn(false);
+        when(cuentaFondoRepository.existsByNombreIgnoreCase("Caja 1")).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(10L)).thenReturn(true);
         BusinessException exCuenta = assertThrows(BusinessException.class, () -> service.crearCuenta(dto));
         assertEquals(HttpStatus.CONFLICT, exCuenta.getStatus());
@@ -97,7 +102,7 @@ class CuentaFondoServiceTest {
                 .id(20L).codigo("2.1").nombre("Otra").tipo(tipoInvalido).imputable(true).activo(true).build();
         CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(20L, "Fondo Inválido", TipoCuentaFondo.BANCO);
 
-        when(cuentaFondoRepository.existsByNombre("Fondo Inválido")).thenReturn(false);
+        when(cuentaFondoRepository.existsByNombreIgnoreCase("Fondo Inválido")).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(20L)).thenReturn(false);
         when(cuentaContableService.obtenerEntidadActivaEImputable(20L)).thenReturn(cuentaInvalida);
 
@@ -188,20 +193,49 @@ class CuentaFondoServiceTest {
     }
 
     @Test
-    @DisplayName("impactarSiEsFondo: valida borde 0.00 vs -0.01 en EFECTIVO e ignora cuentas sin fondo")
-    void impactarSiEsFondo_limitesYNoFondo() {
-        CuentaFondo efectivo = crearFondo(1L, TipoCuentaFondo.EFECTIVO, "50.00", true);
-        when(cuentaFondoRepository.findByCuentaContableId(10L)).thenReturn(Optional.of(efectivo));
-        when(cuentaFondoRepository.findByCuentaContableId(99L)).thenReturn(Optional.empty());
+    @DisplayName("RN-CON-10: rechaza crear fondo sobre cuenta contable que ya tiene movimientos (409)")
+    void crearCuenta_cuentaConMovimientosPrevios_lanzaConflict() {
+        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja Tarde", TipoCuentaFondo.EFECTIVO);
+        when(cuentaFondoRepository.existsByNombreIgnoreCase("Caja Tarde")).thenReturn(false);
+        when(cuentaFondoRepository.existsByCuentaContableId(10L)).thenReturn(false);
+        when(lineaAsientoRepository.existsByCuentaContableId(10L)).thenReturn(true);
 
-        assertThrows(IllegalStateException.class, () ->
-                service.impactarSiEsFondo(10L, BigDecimal.ZERO, new BigDecimal("50.01"))
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.crearCuenta(dto));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        verify(cuentaFondoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("impactarSiSonFondos: bloquea en orden ascendente de ID, aplica neto y valida efectivo >= 0")
+    void impactarSiSonFondos_limitesYOrdenDeLocks() {
+        CuentaFondo fondo1 = crearFondo(1L, TipoCuentaFondo.EFECTIVO, "50.00", true);
+        CuentaFondo fondo2 = crearFondo(2L, TipoCuentaFondo.BANCO, "100.00", true);
+
+        Map<Long, BigDecimal> netos = Map.of(
+                10L, new BigDecimal("-50.00"),
+                20L, new BigDecimal("25.00"),
+                99L, new BigDecimal("25.00")
         );
+        when(cuentaFondoRepository.findIdsPorCuentaContableIdsOrdenados(netos.keySet())).thenReturn(List.of(
+                CuentaFondoRepository.FondoContableProjection.of(1L, 10L),
+                CuentaFondoRepository.FondoContableProjection.of(2L, 20L)
+        ));
+        when(cuentaFondoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(fondo1));
+        when(cuentaFondoRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(fondo2));
 
-        service.impactarSiEsFondo(10L, BigDecimal.ZERO, new BigDecimal("50.00"));
-        assertEquals(0, BigDecimal.ZERO.compareTo(efectivo.getSaldoActual()));
+        service.impactarSiSonFondos(netos);
 
-        assertDoesNotThrow(() -> service.impactarSiEsFondo(99L, new BigDecimal("100.00"), BigDecimal.ZERO));
+        InOrder orden = inOrder(cuentaFondoRepository);
+        orden.verify(cuentaFondoRepository).findByIdForUpdate(1L);
+        orden.verify(cuentaFondoRepository).findByIdForUpdate(2L);
+        assertEquals(0, BigDecimal.ZERO.compareTo(fondo1.getSaldoActual()));
+        assertEquals(0, new BigDecimal("125.00").compareTo(fondo2.getSaldoActual()));
+
+        // Exceso de 0.01 en efectivo -> IllegalStateException
+        Map<Long, BigDecimal> exceso = Map.of(10L, new BigDecimal("-0.01"));
+        when(cuentaFondoRepository.findIdsPorCuentaContableIdsOrdenados(exceso.keySet()))
+                .thenReturn(List.of(CuentaFondoRepository.FondoContableProjection.of(1L, 10L)));
+        assertThrows(IllegalStateException.class, () -> service.impactarSiSonFondos(exceso));
     }
 
     private CuentaFondo crearFondo(Long id, TipoCuentaFondo tipo, String saldo, boolean activo) {

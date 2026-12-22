@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.configuracion.entity;
 
-import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizar;
+import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizarRequest;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -45,7 +45,7 @@ public class ConfiguracionLocal {
     @Column(name = "permite_stock_negativo", nullable = false)
     private boolean permiteStockNegativo = true;
 
-    public void actualizarDatos(ConfiguracionLocalActualizar dto) {
+    public void actualizarDatos(ConfiguracionLocalActualizarRequest dto) {
         this.nombreFantasia = dto.nombreFantasia();
         this.razonSocial = dto.razonSocial();
         this.cuit = dto.cuit();

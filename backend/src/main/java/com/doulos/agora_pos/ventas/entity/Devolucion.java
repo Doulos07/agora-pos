@@ -67,7 +67,7 @@ public class Devolucion implements Contabilizable {
     @OneToMany(mappedBy = "devolucion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DevolucionItem> items = new ArrayList<>();
 
-    public static Devolucion iniciar(
+    public Devolucion(
             UUID idempotencyKey, Venta venta, SesionCaja sesionCaja,
             Usuario usuario, MedioPago medioPago, String motivo
     ) {
@@ -87,18 +87,17 @@ public class Devolucion implements Contabilizable {
             throw BusinessException.unprocessable("Para reintegrar en cuenta corriente la venta debe tener un cliente");
         }
 
-        Devolucion devolucion = new Devolucion();
-        devolucion.idempotencyKey = idempotencyKey;
-        devolucion.venta = venta;
-        devolucion.sesionCaja = sesionCaja;
-        devolucion.usuario = usuario;
-        devolucion.medioPago = medioPago;
-        devolucion.motivo = motivo.trim();
-        return devolucion;
+        this.idempotencyKey = idempotencyKey;
+        this.venta = venta;
+        this.sesionCaja = sesionCaja;
+        this.usuario = usuario;
+        this.medioPago = medioPago;
+        this.motivo = motivo;
     }
 
     public DevolucionItem agregarItem(
-            VentaItem ventaItem, BigDecimal cantidad, BigDecimal cantidadYaDevuelta, boolean reingresaStock
+            VentaItem ventaItem, BigDecimal cantidad, BigDecimal cantidadYaDevuelta,
+            BigDecimal montoYaDevuelto, boolean reingresaStock
     ) {
         if (!ventaItem.getVenta().getId().equals(this.venta.getId())) {
             throw BusinessException.unprocessable("El ítem #" + ventaItem.getId() + " no pertenece a la venta");
@@ -118,7 +117,8 @@ public class Devolucion implements Contabilizable {
             );
         }
 
-        DevolucionItem item = DevolucionItem.crear(this, ventaItem, cantidad, reingresaStock);
+        BigDecimal montoResidualBase = (cantidad.compareTo(disponible) == 0) ? montoYaDevuelto : null;
+        DevolucionItem item = new DevolucionItem(this, ventaItem, cantidad, montoResidualBase, reingresaStock);
         this.items.add(item);
         return item;
     }

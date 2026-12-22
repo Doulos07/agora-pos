@@ -90,19 +90,6 @@ public class AsientoContable {
         return asiento;
     }
 
-    public AsientoContable crearReversa(Usuario usuarioReversa, String motivo) {
-        if (this.reversaAsiento != null) {
-            throw new IllegalStateException("No se puede revertir un contra-asiento");
-        }
-        List<PartidaContable> invertidas = this.lineas.stream()
-                .map(l -> new PartidaContable(l.getCuentaContable(), l.getHaber(), l.getDebe()))
-                .toList();
-
-        AsientoContable reversa = crear("Reversa asiento #" + this.id + ": " + motivo, usuarioReversa, TipoOrigenAsiento.MANUAL, null, invertidas);
-        reversa.reversaAsiento = this;
-        return reversa;
-    }
-
     private void asignarOrigen(TipoOrigenAsiento origen, Long origenId) {
         if (origen == TipoOrigenAsiento.MANUAL) {
             if (origenId != null) {
@@ -150,9 +137,16 @@ public class AsientoContable {
         }
     }
 
+    public AsientoContable crearReversa(Usuario usuarioReversa, String motivo) {
+        return crearReversa(usuarioReversa, motivo, Map.of());
+    }
+
     public AsientoContable crearReversa(Usuario usuarioReversa, String motivo, Map<Long, CuentaContable> sustituciones) {
         if (this.reversaAsiento != null) {
             throw new IllegalStateException("No se puede revertir un contra-asiento");
+        }
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("El motivo de reversa es obligatorio");
         }
         Map<Long, CuentaContable> reemplazos = (sustituciones != null) ? sustituciones : Map.of();
         List<PartidaContable> invertidas = this.lineas.stream()
@@ -162,7 +156,7 @@ public class AsientoContable {
                 })
                 .toList();
 
-        AsientoContable reversa = crear("Reversa asiento #" + this.id + ": " + motivo, usuarioReversa, TipoOrigenAsiento.MANUAL, null, invertidas);
+        AsientoContable reversa = crear("Reversa asiento #" + this.id + ": " + motivo.trim(), usuarioReversa, TipoOrigenAsiento.MANUAL, null, invertidas);
         reversa.reversaAsiento = this;
         return reversa;
     }

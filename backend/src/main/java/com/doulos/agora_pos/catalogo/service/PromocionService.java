@@ -47,21 +47,27 @@ public class PromocionService {
         List<PromocionProductoItemRequest> items = dto.productos() != null ? dto.productos() : List.of();
         validarAlcance(dto, items);
 
+        // Válida duplicados y cantidades por unidad antes de insertar la cabecera
+        Set<Long> productosVistos = new HashSet<>();
+        List<ItemValidado> itemsValidados = new ArrayList<>();
+        for (PromocionProductoItemRequest item : items) {
+            if (!productosVistos.add(item.productoId())) {
+                throw BusinessException.unprocessable("Producto duplicado en la promoción: " + item.productoId());
+            }
+            Producto producto = productoService.obtenerActivo(item.productoId());
+            BigDecimal cantidadReq = item.cantidadRequerida() != null ? item.cantidadRequerida() : BigDecimal.ONE;
+            producto.getUnidadMedida().validarCantidad(cantidadReq);
+            itemsValidados.add(new ItemValidado(producto, cantidadReq));
+        }
+
         Categoria categoria = dto.categoriaId() != null ? categoriaService.obtenerActiva(dto.categoriaId()) : null;
         Rubro rubro = dto.rubroId() != null ? rubroService.obtenerActivo(dto.rubroId()) : null;
 
         Promocion promo = instanciarSubclase(dto, categoria, rubro);
         promo = promocionRepository.saveAndFlush(promo);
 
-        // Valida duplicados y asocia productos con el ID de la cabecera ya generado
-        Set<Long> productosAgregados = new HashSet<>();
-        for (PromocionProductoItemRequest item : items) {
-            if (!productosAgregados.add(item.productoId())) {
-                throw BusinessException.unprocessable("Producto duplicado en la promoción: " + item.productoId());
-            }
-            Producto producto = productoService.obtenerActivo(item.productoId());
-            BigDecimal cantidadReq = item.cantidadRequerida() != null ? item.cantidadRequerida() : BigDecimal.ONE;
-            promo.agregarProducto(producto, cantidadReq);
+        for (ItemValidado item : itemsValidados) {
+            promo.agregarProducto(item.producto(), item.cantidadReq());
         }
 
         return PromocionResponse.fromEntity(promocionRepository.save(promo));
@@ -132,4 +138,6 @@ public class PromocionService {
         return promocionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Promoción no encontrada con id: " + id));
     }
+
+    private record ItemValidado(Producto producto, BigDecimal cantidadReq) {}
 }

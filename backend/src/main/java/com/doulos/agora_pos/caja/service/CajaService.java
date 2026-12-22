@@ -12,6 +12,7 @@ import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -25,7 +26,6 @@ public class CajaService {
     private final CuentaFondoService cuentaFondoService;
     private final SesionCajaRepository sesionCajaRepository;
 
-
     @Transactional(readOnly = true)
     public List<CajaListResponse> listarCajas() {
         return cajaRepository.findAll().stream()
@@ -33,16 +33,15 @@ public class CajaService {
                 .toList();
     }
 
-
     @Transactional(readOnly = true)
     public CajaDetailResponse buscarCaja(Long id) {
         return CajaDetailResponse.fromEntity(obtenerPorId(id));
     }
 
-
     @Transactional
     public CajaDetailResponse crearCaja(CrearCajaRequest dto) {
-        validarUnicidad(dto, null);
+        String nombre = dto.nombre().trim();
+        validarUnicidad(nombre, dto.cuentaFondoId(), null);
 
         CuentaFondo cuentaFondo = cuentaFondoService.obtenerFondoEfectivoActivo(dto.cuentaFondoId());
         Caja guardada = cajaRepository.save(dto.toEntity(cuentaFondo));
@@ -50,11 +49,11 @@ public class CajaService {
         return CajaDetailResponse.fromEntity(guardada);
     }
 
-
     @Transactional
     public CajaDetailResponse editarCaja(Long id, CrearCajaRequest dto) {
         Caja caja = obtenerPorId(id);
-        validarUnicidad(dto, id);
+        String nombre = dto.nombre().trim();
+        validarUnicidad(nombre, dto.cuentaFondoId(), id);
 
         // Bloquea cambio de fondo si la caja ya tuvo sesiones registradas
         if (dto.cuentaFondoId() != null && !dto.cuentaFondoId().equals(caja.getCuentaFondo().getId())) {
@@ -65,12 +64,11 @@ public class CajaService {
             caja.setCuentaFondo(cuentaFondo);
         }
 
-        caja.setNombre(dto.nombre());
-        caja.setUbicacion(dto.ubicacion());
+        caja.setNombre(nombre);
+        caja.setUbicacion(normalizarOpcional(dto.ubicacion()));
 
         return CajaDetailResponse.fromEntity(cajaRepository.saveAndFlush(caja));
     }
-
 
     @Transactional
     public void desactivarCaja(Long id) {
@@ -80,34 +78,27 @@ public class CajaService {
             throw new IllegalStateException("No se puede desactivar una caja con una sesión abierta");
         }
 
-        caja.setActivo(false);
+        caja.desactivar();
     }
-
 
     @Transactional
     public void activarCaja(Long id) {
-        Caja caja = obtenerPorId(id);
-
-        if (!caja.getCuentaFondo().isActivo()) {
-            throw new IllegalStateException("No se puede activar la caja porque su cuenta de fondo está inactiva");
-        }
-
-        caja.setActivo(true);
+        obtenerPorId(id).activar();
     }
-
 
     @Transactional(readOnly = true)
     public Caja obtenerCajaActiva(Long id) {
         Caja caja = obtenerPorId(id);
+        caja.validarOperable();
+        return caja;
+    }
 
-        if (!caja.isActivo()) {
-            throw new IllegalStateException("La caja '" + caja.getNombre() + "' está inactiva");
-        }
-
-        if (!caja.getCuentaFondo().isActivo()) {
-            throw new IllegalStateException("La cuenta de fondo asociada a la caja está inactiva");
-        }
-
+    // Bloquea el fondo antes de inicializar su proxy para leer saldoActual fresco en apertura
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Caja obtenerCajaParaApertura(Long id) {
+        Caja caja = obtenerPorId(id);
+        cuentaFondoService.obtenerYBloquearActivo(caja.getCuentaFondo().getId());
+        caja.validarOperable();
         return caja;
     }
 
@@ -116,30 +107,32 @@ public class CajaService {
         return cajaRepository.findByCuentaFondoId(cuentaFondoId);
     }
 
-
     private Caja obtenerPorId(Long id) {
-        // Centraliza la búsqueda y el error 404 para todo el servicio
         return cajaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Caja no encontrada con id: " + id));
     }
 
-    private void validarUnicidad(CrearCajaRequest dto, Long idExcluir) {
+    private void validarUnicidad(String nombre, Long cuentaFondoId, Long idExcluir) {
         boolean nombreDuplicado = (idExcluir == null)
-                ? cajaRepository.existsByNombreIgnoreCase(dto.nombre())
-                : cajaRepository.existsByNombreIgnoreCaseAndIdNot(dto.nombre(), idExcluir);
+                ? cajaRepository.existsByNombreIgnoreCase(nombre)
+                : cajaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, idExcluir);
 
         if (nombreDuplicado) {
             throw new IllegalStateException("Ya existe una caja con ese nombre");
         }
 
-        if (dto.cuentaFondoId() != null) {
+        if (cuentaFondoId != null) {
             boolean fondoAsignado = (idExcluir == null)
-                    ? cajaRepository.existsByCuentaFondoId(dto.cuentaFondoId())
-                    : cajaRepository.existsByCuentaFondoIdAndIdNot(dto.cuentaFondoId(), idExcluir);
+                    ? cajaRepository.existsByCuentaFondoId(cuentaFondoId)
+                    : cajaRepository.existsByCuentaFondoIdAndIdNot(cuentaFondoId, idExcluir);
 
             if (fondoAsignado) {
                 throw new IllegalStateException("La cuenta de fondo ya está asignada a otra caja");
             }
         }
+    }
+
+    private String normalizarOpcional(String valor) {
+        return (valor == null || valor.isBlank()) ? null : valor.trim();
     }
 }

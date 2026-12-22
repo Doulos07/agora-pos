@@ -20,7 +20,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,9 +42,11 @@ class CuentaContableControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/contabilidad/cuentas-contable: pasa filtros opcionales y rechaza enum inválido con 400")
-    void listar_filtrosYTipoInvalido() throws Exception {
-        CuentaContableResponse res = new CuentaContableResponse(1L, null, "1.1.01", "Caja", TipoCuentaContable.ACTIVO, true, true);
+    @DisplayName("GET /api/contabilidad/cuentas-contable: pasa filtros opcionales y responde 200")
+    void listar_filtrosValidos_devuelve200() throws Exception {
+        CuentaContableResponse res = new CuentaContableResponse(
+                1L, null, "1.1.01", "Caja", TipoCuentaContable.ACTIVO, true, true
+        );
         when(service.obtenerCuentas(TipoCuentaContable.ACTIVO, true, true)).thenReturn(List.of(res));
 
         mockMvc.perform(get("/api/contabilidad/cuentas-contable")
@@ -52,10 +55,37 @@ class CuentaContableControllerTest {
                         .param("activo", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].codigo").value("1.1.01"));
+    }
 
+    @Test
+    @DisplayName("GET /api/contabilidad/cuentas-contable: rechaza enum tipo inválido con 400")
+    void listar_tipoInvalido_devuelve400() throws Exception {
         mockMvc.perform(get("/api/contabilidad/cuentas-contable").param("tipo", "INEXISTENTE"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("GET /api/contabilidad/cuentas-contable/{id}: devuelve la cuenta cuando existe")
+    void obtener_existente_devuelve200() throws Exception {
+        CuentaContableResponse res = new CuentaContableResponse(
+                5L, null, "1.1.01", "Caja", TipoCuentaContable.ACTIVO, true, true
+        );
+        when(service.obtenerCuenta(5L)).thenReturn(res);
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-contable/5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.codigo").value("1.1.01"));
+    }
+
+    @Test
+    @DisplayName("GET /api/contabilidad/cuentas-contable/{id}: responde 404 si no existe")
+    void obtener_inexistente_devuelve404() throws Exception {
+        when(service.obtenerCuenta(99L)).thenThrow(new EntityNotFoundException("No existe"));
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-contable/99"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -102,25 +132,48 @@ class CuentaContableControllerTest {
     }
 
     @Test
-    @DisplayName("GET/PUT/DELETE/PATCH /{id}: mapea 404, 200, 204 y 409 correctamente")
-    void operacionesPorId_codigosHttp() throws Exception {
-        when(service.obtenerCuenta(99L)).thenThrow(new EntityNotFoundException("No existe"));
-        mockMvc.perform(get("/api/contabilidad/cuentas-contable/99"))
-                .andExpect(status().isNotFound());
-
-        CuentaContableResponse editada = new CuentaContableResponse(5L, null, "1.1", "Caja Editada", TipoCuentaContable.ACTIVO, true, true);
+    @DisplayName("PUT /api/contabilidad/cuentas-contable/{id}: actualiza una cuenta válida y responde 200")
+    void editar_valido_devuelve200() throws Exception {
+        CuentaContableResponse editada = new CuentaContableResponse(
+                5L, null, "1.1", "Caja Editada", TipoCuentaContable.ACTIVO, true, true
+        );
         when(service.editarCuenta(eq(5L), any(CuentaContableRequest.class))).thenReturn(editada);
+
         mockMvc.perform(put("/api/contabilidad/cuentas-contable/5")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"1.1\",\"nombre\":\"Caja Editada\",\"tipo\":\"ACTIVO\",\"imputable\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Caja Editada"));
+    }
 
+    @Test
+    @DisplayName("DELETE /api/contabilidad/cuentas-contable/{id}: desactiva la cuenta y responde 204")
+    void desactivar_devuelve204() throws Exception {
         mockMvc.perform(delete("/api/contabilidad/cuentas-contable/5"))
                 .andExpect(status().isNoContent());
-        verify(service).desactivarCuenta(5L);
 
+        verify(service).desactivarCuenta(5L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/contabilidad/cuentas-contable/{cuentaId}/activar: reactiva la cuenta y responde 200")
+    void activar_valido_devuelve200() throws Exception {
+        CuentaContableResponse activada = new CuentaContableResponse(
+                5L, null, "1.1", "Caja", TipoCuentaContable.ACTIVO, true, true
+        );
+        when(service.activarCuenta(5L)).thenReturn(activada);
+
+        mockMvc.perform(patch("/api/contabilidad/cuentas-contable/5/activar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.activo").value(true));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/contabilidad/cuentas-contable/{cuentaId}/activar: responde 409 si el padre está inactivo")
+    void activar_padreInactivo_devuelve409() throws Exception {
         when(service.activarCuenta(5L)).thenThrow(new IllegalStateException("Padre inactivo"));
+
         mockMvc.perform(patch("/api/contabilidad/cuentas-contable/5/activar"))
                 .andExpect(status().isConflict());
     }

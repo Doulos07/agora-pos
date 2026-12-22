@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -47,6 +48,7 @@ class CajaIntegrationTest {
     @Autowired private CuentaFondoRepository cuentaFondoRepository;
     @Autowired private ReconciliacionService reconciliacionService;
     @Autowired private EntityManager entityManager;
+    @Autowired private JdbcClient jdbcClient;
 
 
     @Test
@@ -195,6 +197,69 @@ class CajaIntegrationTest {
         ReporteReconciliacionResponse reporte = reconciliacionService.ejecutarAhora();
         assertTrue(reporte.consistente(), () -> "Discrepancias detectadas: " + reporte.discrepancias());
         assertEquals(0, reporte.totalDiscrepancias());
+    }
+
+    @Test
+    @DisplayName("RN-CAJ-03: cierre con sobrante acredita fondo, emite Debe Fondo / Haber DIFERENCIA_CAJA y cuadra RN-CON-10")
+    void cierreConSobrante_contraPostgresTest_generaAsientoInvertido() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+
+        Long cuentaCajaId = cuentaContableService.crearCuentaContable(new CuentaContableRequest(
+                null, "1.1.98.01", "Caja Sobrante Test", TipoCuentaContable.ACTIVO, true
+        )).id();
+        Long cuentaDifId = cuentaContableService.crearCuentaContable(new CuentaContableRequest(
+                null, "5.98.01", "Diferencia Sobrante Test", TipoCuentaContable.EGRESO, true
+        )).id();
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.DIFERENCIA_CAJA, cuentaDifId);
+
+        Long fondoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(
+                cuentaCajaId, "Fondo Sobrante Test", TipoCuentaFondo.EFECTIVO
+        )).id();
+
+        MvcResult cajaRes = mockMvc.perform(post("/api/cajas")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Caja Sobrante\",\"cuentaFondoId\":" + fondoId + "}"))
+                .andExpect(status().isCreated()).andReturn();
+        Long cajaId = ((Number) JsonPath.read(cajaRes.getResponse().getContentAsString(), "$.id")).longValue();
+
+        MvcResult sesionRes = mockMvc.perform(post("/api/sesiones-caja/abrir")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cajaId\":" + cajaId + ",\"montoInicial\":0.00}"))
+                .andExpect(status().isCreated()).andReturn();
+        Long sesionId = ((Number) JsonPath.read(sesionRes.getResponse().getContentAsString(), "$.id")).longValue();
+
+        // Cierra declarando $30.00 sobre esperado $0.00 -> sobrante +$30.00
+        mockMvc.perform(post("/api/sesiones-caja/{id}/cerrar", sesionId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"efectivoDeclarado\": 30.00}"))
+                .andExpect(status().isOk());
+
+        entityManager.flush();
+
+        // Verifica las líneas reales del asiento de sobrante en PostgreSQL
+        BigDecimal debeFondo = jdbcClient.sql("""
+                        SELECT la.debe FROM public.lineas_asiento la
+                        JOIN public.asientos_contables a ON a.id = la.asiento_id
+                        WHERE a.sesion_caja_id = :sesionId AND la.cuenta_contable_id = :cuentaId
+                        """)
+                .param("sesionId", sesionId).param("cuentaId", cuentaCajaId)
+                .query(BigDecimal.class).single();
+        BigDecimal haberDif = jdbcClient.sql("""
+                        SELECT la.haber FROM public.lineas_asiento la
+                        JOIN public.asientos_contables a ON a.id = la.asiento_id
+                        WHERE a.sesion_caja_id = :sesionId AND la.cuenta_contable_id = :cuentaId
+                        """)
+                .param("sesionId", sesionId).param("cuentaId", cuentaDifId)
+                .query(BigDecimal.class).single();
+
+        assertEquals(0, new BigDecimal("30.00").compareTo(debeFondo));
+        assertEquals(0, new BigDecimal("30.00").compareTo(haberDif));
+
+        ReporteReconciliacionResponse reporte = reconciliacionService.ejecutarAhora();
+        assertTrue(reporte.consistente(), () -> "Discrepancias: " + reporte.discrepancias());
     }
 
     @Test

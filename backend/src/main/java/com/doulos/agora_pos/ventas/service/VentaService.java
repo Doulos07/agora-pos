@@ -22,6 +22,7 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
+import com.doulos.agora_pos.shared.enums.EstadoOperacion;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import com.doulos.agora_pos.shared.exception.ResourceNotFoundException;
 import com.doulos.agora_pos.stock.service.MovimientoStockService;
@@ -94,9 +95,17 @@ public class VentaService {
 
         // Prepara los ítems y evalúa promociones vigentes sobre el carrito
         List<ItemPreparado> preparados = prepararItems(dto.items(), productos);
+        // Excluye precios especiales (RN-VEN-09/RN-PRO-03) y normaliza bultos estándar a unidades base
         List<ItemEvaluacionPromocion> paraPromos = preparados.stream()
                 .filter(p -> p.producto() != null)
-                .map(p -> new ItemEvaluacionPromocion(p.indice(), p.producto(), p.precioUnitario(), p.cantidad()))
+                .filter(p -> p.productoCodigo() == null
+                        || p.productoCodigo().getPrecioEspecial() == null
+                        || p.productoCodigo().getPrecioEspecial().compareTo(BigDecimal.ZERO) <= 0)
+                .map(p -> {
+                    int bulto = (p.productoCodigo() != null) ? p.productoCodigo().getUnidadesPorBulto() : 1;
+                    BigDecimal cantidadBase = p.cantidad().multiply(BigDecimal.valueOf(bulto));
+                    return new ItemEvaluacionPromocion(p.indice(), p.producto(), p.producto().getPrecioVenta(), cantidadBase);
+                })
                 .toList();
         Map<Integer, DescuentoAplicado> descuentos = promocionService.evaluarCarrito(paraPromos);
 
@@ -104,7 +113,7 @@ public class VentaService {
         List<PagoPreparado> pagosPreparados = prepararPagos(dto.pagos(), usuario);
         Map<Long, CuentaFondo> fondosBloqueados = bloquearFondosDePagos(pagosPreparados, sesionCaja);
 
-        // Valida cliente si fue informado o si algún pago es cuenta corriente (RN-FIA-01)
+        // Válida cliente si fue informado o si algún pago es cuenta corriente (RN-FIA-01)
         boolean usaCuentaCorriente = pagosPreparados.stream().anyMatch(p -> p.medioPago().isEsCuentaCorriente());
         if (usaCuentaCorriente && dto.clienteId() == null) {
             throw BusinessException.unprocessable("Una venta con cuenta corriente exige un cliente asignado");
@@ -115,7 +124,7 @@ public class VentaService {
             cliente.validarActivo();
         }
 
-        // Construye la venta completa y valida la matemática del ticket
+        // Construye la venta completa y válida la matemática del ticket
         Venta venta = Venta.iniciar(dto.idempotencyKey(), sesionCaja, usuario, cliente);
 
         for (ItemPreparado item : preparados) {
@@ -156,7 +165,7 @@ public class VentaService {
         // Acredita cuentas de fondo por cada pago no fiado
         for (VentaPago pago : venta.getPagos()) {
             if (!pago.getMedioPago().isEsCuentaCorriente()) {
-                Long fondoId = pago.getMedioPago().resolverCuentaFondo(sesionCaja).orElseThrow().getId();
+                Long fondoId = pago.getMedioPago().resolverCuentaFondoId(sesionCaja).orElseThrow();
                 cuentaFondoService.acreditar(fondosBloqueados.get(fondoId), pago.getMonto());
             }
         }
@@ -178,10 +187,19 @@ public class VentaService {
         Venta venta = ventaRepository.findByIdForUpdate(ventaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Venta no encontrada con id: " + ventaId));
 
-        // RN-VEN-03: impide anular si existen devoluciones previas
+        // RN-VEN-03: válida estado y devoluciones antes de bloquear recursos
+        if (venta.getEstado() != EstadoOperacion.CONFIRMADA) {
+            throw BusinessException.conflict("La venta #" + venta.getId() + " ya se encuentra anulada");
+        }
         if (devolucionRepository.existsByVentaId(ventaId)) {
             throw BusinessException.conflict("No se puede anular una venta que tiene devoluciones registradas");
         }
+
+        // Orden global: SesionCaja (FOR SHARE) -> Producto -> CuentaFondo -> Cliente
+        CuentaFondo fondoCajaOriginal = venta.getSesionCaja().getCaja().getCuentaFondo();
+        Long fondoEfectivoReversaId = venta.usaFondoCaja()
+                ? resolverFondoReversaEfectivo(venta, dto.cuentaFondoReversaId())
+                : null;
 
         // Bloquea productos en orden ascendente antes de reingresar stock
         List<Long> productoIds = venta.getItems().stream()
@@ -195,12 +213,7 @@ public class VentaService {
             productoService.obtenerYBloquear(prodId);
         }
 
-        // Resuelve fondos de egreso contemplando RN-VEN-12 (sesión original cerrada)
-        CuentaFondo fondoCajaOriginal = venta.getSesionCaja().getCaja().getCuentaFondo();
-        Long fondoEfectivoReversaId = venta.usaFondoCaja()
-                ? resolverFondoReversaEfectivo(venta, dto.cuentaFondoReversaId())
-                : null;
-
+        // Bloquea fondos involucrados en orden ascendente
         Set<Long> fondosIds = new TreeSet<>();
         for (VentaPago pago : venta.getPagos()) {
             if (pago.getMedioPago().isEsCuentaCorriente()) {
@@ -245,7 +258,7 @@ public class VentaService {
             clienteService.acreditarSaldo(venta.getCliente().getId(), totalFiado);
         }
 
-        // Si el egreso en efectivo salió de otro fondo, sustituye esa cuenta en el contra-asiento (RN-CON-10)
+        // Sustituye la cuenta contable en el contra-asiento si cambió el fondo (RN-CON-10)
         Map<Long, CuentaContable> sustituciones = Map.of();
         if (fondoEfectivoReversaId != null && !fondoEfectivoReversaId.equals(fondoCajaOriginal.getId())) {
             CuentaFondo fondoAlternativo = fondosBloqueados.get(fondoEfectivoReversaId);
@@ -261,9 +274,10 @@ public class VentaService {
 
     private Long resolverFondoReversaEfectivo(Venta venta, Long cuentaFondoReversaId) {
         if (venta.getSesionCaja().getEstado() == EstadoCaja.ABIERTA) {
-            return venta.getSesionCaja().getCaja().getCuentaFondo().getId();
+            return sesionCajaService.exigirSesionAbierta(venta.getSesionCaja().getId())
+                    .getCaja().getCuentaFondo().getId();
         }
-        // RN-VEN-12: si se indicó un fondo alternativo, exige turno abierto si pertenece a una caja física
+        // RN-VEN-12: si se indicó un fondo alternativo, exige turno abierto si es caja física
         if (cuentaFondoReversaId != null) {
             cajaService.buscarPorCuentaFondoId(cuentaFondoReversaId)
                     .ifPresent(sesionCajaService::exigirSesionAbiertaPorCaja);
@@ -276,6 +290,7 @@ public class VentaService {
                         "La sesión original está cerrada; abra una sesión en la caja o indique cuentaFondoReversaId"
                 ));
     }
+
 
     private Map<Long, Producto> bloquearProductosDeItems(List<CrearVentaItemRequest> items) {
         List<Long> idsOrdenados = items.stream()
@@ -346,14 +361,18 @@ public class VentaService {
 
     private boolean puedeOmitirAjusteMedioPago(Usuario usuario) {
         return usuario.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("cajas:gestionar")
-                        || a.getAuthority().equals("ventas:anular"));
+                .anyMatch(a -> {
+                    String authority = a.getAuthority();
+                    assert authority != null;
+                    return authority.equals("cajas:gestionar")
+                            || a.getAuthority().equals("ventas:anular");
+                });
     }
 
     private Map<Long, CuentaFondo> bloquearFondosDePagos(List<PagoPreparado> pagos, SesionCaja sesionCaja) {
         Set<Long> idsOrdenados = new TreeSet<>();
         for (PagoPreparado p : pagos) {
-            p.medioPago().resolverCuentaFondo(sesionCaja).ifPresent(f -> idsOrdenados.add(f.getId()));
+            p.medioPago().resolverCuentaFondoId(sesionCaja).ifPresent(idsOrdenados::add);
         }
         Map<Long, CuentaFondo> bloqueados = new HashMap<>();
         for (Long id : idsOrdenados) {

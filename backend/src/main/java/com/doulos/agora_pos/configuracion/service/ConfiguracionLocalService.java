@@ -1,6 +1,6 @@
 package com.doulos.agora_pos.configuracion.service;
 
-import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizar;
+import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalActualizarRequest;
 import com.doulos.agora_pos.configuracion.dto.ConfiguracionLocalResponse;
 import com.doulos.agora_pos.configuracion.entity.ConfiguracionLocal;
 import com.doulos.agora_pos.configuracion.repository.ConfiguracionLocalRepository;
@@ -21,24 +21,19 @@ public class ConfiguracionLocalService {
 
     @Transactional(readOnly = true)
     public ConfiguracionLocalResponse obtenerConfiguracion() {
-        ConfiguracionLocal config = configuracionLocalRepository.findById(CONFIG_ID)
-                .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));
-
-        return ConfiguracionLocalResponse.from(config);
+        return ConfiguracionLocalResponse.from(obtenerEntidad());
     }
 
     @Transactional
-    public ConfiguracionLocalResponse actualizarConfiguracion(ConfiguracionLocalActualizar dto) {
-        ConfiguracionLocal config = configuracionLocalRepository.findById(CONFIG_ID)
-                .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));
+    public ConfiguracionLocalResponse actualizarConfiguracion(ConfiguracionLocalActualizarRequest dto) {
+        ConfiguracionLocal config = obtenerEntidad();
 
-        // Válida que sea un identificador IANA válido antes de convertir
+        // Valida que sea un identificador IANA válido antes de convertir
         if (!ZoneId.getAvailableZoneIds().contains(dto.zonaHoraria())) {
             throw new IllegalArgumentException("Zona horaria inválida: " + dto.zonaHoraria());
         }
 
         config.actualizarDatos(dto);
-
         return ConfiguracionLocalResponse.from(config);
     }
 

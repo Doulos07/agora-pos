@@ -173,8 +173,6 @@ class CobroClienteServiceTest {
         Caja caja = Caja.builder().id(1L).nombre("Caja 1").cuentaFondo(fondoCaja).activo(true).build();
 
         when(cobroClienteRepository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
-        when(clienteService.obtenerYBloquear(5L)).thenReturn(cliente);
-        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
         when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.of(caja));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.registrarCobro(
@@ -195,6 +193,9 @@ class CobroClienteServiceTest {
         UUID key = UUID.randomUUID();
 
         when(cobroClienteRepository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
+        // Orden anti-deadlock: resuelve sesión/fondo antes de bloquear al cliente
+        when(cajaService.buscarPorCuentaFondoId(20L)).thenReturn(Optional.empty());
+        when(cuentaFondoService.obtenerYBloquearActivo(20L)).thenReturn(fondoBanco);
         when(clienteService.obtenerYBloquear(6L)).thenReturn(inactivo);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.registrarCobro(
@@ -203,7 +204,9 @@ class CobroClienteServiceTest {
         ));
 
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ex.getStatus());
-        verifyNoInteractions(cuentaFondoService, asientoContableService);
+        verify(cuentaFondoService, never()).acreditar(any(), any());
+        verify(cobroClienteRepository, never()).save(any());
+        verifyNoInteractions(asientoContableService);
     }
 
     @Test

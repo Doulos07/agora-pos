@@ -17,6 +17,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Set;
 
@@ -102,6 +103,45 @@ class JwtAuthenticationFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(jwtService.extractUsername("jwt.corrupto")).thenThrow(new JwtException("Token expirado"));
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("RN-SEG-03: usuario inactivo con JWT válido no autentica en SecurityContextHolder")
+    void doFilter_usuarioInactivo_noAutentica() throws Exception {
+        Usuario inactivo = new Usuario();
+        inactivo.setEmail("baja@agora.local");
+        inactivo.setActivo(false);
+        inactivo.setRoles(Set.of());
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+        request.addHeader("Authorization", "Bearer jwt.valido.inactivo");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        when(jwtService.extractUsername("jwt.valido.inactivo")).thenReturn("baja@agora.local");
+        when(usuarioDetailsService.loadUserByUsername("baja@agora.local")).thenReturn(inactivo);
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(jwtService, never()).isTokenValid(any(), any());
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("Usuario inexistente tras cambio de email deja contexto vacío y continúa")
+    void doFilter_usuarioNoEncontrado_noAutenticaYContinua() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+        request.addHeader("Authorization", "Bearer jwt.email.viejo");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        when(jwtService.extractUsername("jwt.email.viejo")).thenReturn("viejo@agora.local");
+        when(usuarioDetailsService.loadUserByUsername("viejo@agora.local"))
+                .thenThrow(new UsernameNotFoundException("No encontrado"));
 
         jwtAuthenticationFilter.doFilter(request, response, filterChain);
 

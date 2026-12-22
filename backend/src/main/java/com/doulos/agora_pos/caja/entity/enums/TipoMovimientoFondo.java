@@ -120,13 +120,4 @@ public enum TipoMovimientoFondo {
             throw new IllegalArgumentException(this + " no permite una cuenta contable de contrapartida");
         }
     }
-
-    public void validarTipoContrapartida(TipoCuentaContable tipoActual) {
-        // Compara el tipo solo si el movimiento lleva contrapartida
-        if (requiereContrapartida() && tipoActual != tipoContrapartida) {
-            throw new IllegalArgumentException(
-                    this + " requiere una contrapartida de tipo " + tipoContrapartida
-            );
-        }
-    }
 }

@@ -1,6 +1,7 @@
 package com.doulos.agora_pos.auth.controller;
 
 import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
+import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
@@ -24,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -172,4 +174,19 @@ class AuthControllerExceptionTest {
                 .andExpect(jsonPath("$.email").value("admin@agora.local"))
                 .andExpect(jsonPath("$.roles[0]").value("ADMIN"));
     }
+
+    @Test
+    @DisplayName("POST /api/auth/login: toma la primera IP de X-Forwarded-For")
+    void login_conXForwardedFor_extraePrimeraIp() throws Exception {
+        when(authService.authenticate(any(), any(), eq("203.0.113.10"))).thenReturn(
+                new AuthResponse("access", "refresh", "Bearer", 1L, "Admin", "admin@agora.local", Set.of("SUPERADMIN"))
+        );
+
+        mockMvc.perform(post("/api/auth/login")
+                        .header("X-Forwarded-For", "203.0.113.10, 10.0.0.1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@agora.local\",\"password\":\"password\"}"))
+                .andExpect(status().isOk());
+    }
+
 }

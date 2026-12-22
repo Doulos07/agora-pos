@@ -42,10 +42,7 @@ public class CuentaAutomaticaService {
     public CuentaAutomaticaResponse asignarCuenta(ConceptoContable concepto, Long cuentaContableId) {
         CuentaContable cuenta = cuentaContableRepository.findById(cuentaContableId)
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta contable no encontrada: " + cuentaContableId));
-
-        if (!cuenta.isActivo() || !cuenta.isImputable()) {
-            throw new IllegalStateException("La cuenta contable debe estar activa y ser imputable");
-        }
+        cuenta.validarOperable();
 
         CuentaAutomatica config = cuentaAutomaticaRepository.findByConcepto(concepto)
                 .orElseGet(() -> {
@@ -58,16 +55,13 @@ public class CuentaAutomaticaService {
         return CuentaAutomaticaResponse.fromEntity(cuentaAutomaticaRepository.save(config));
     }
 
-
     @Transactional(readOnly = true)
     public CuentaContable obtenerCuentaAutomaticaActiva(ConceptoContable concepto) {
         CuentaAutomatica config = cuentaAutomaticaRepository.findByConcepto(concepto)
                 .orElseThrow(() -> new IllegalStateException("Falta configurar cuenta automática: " + concepto));
 
         CuentaContable cuenta = config.getCuentaContable();
-        if (!cuenta.isActivo() || !cuenta.isImputable()) {
-            throw new IllegalStateException("La cuenta automática '" + concepto + "' está inactiva o no es imputable");
-        }
+        cuenta.validarOperable();
         return cuenta;
     }
 

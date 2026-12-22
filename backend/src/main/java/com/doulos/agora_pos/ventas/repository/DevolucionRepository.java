@@ -27,4 +27,8 @@ public interface DevolucionRepository extends JpaRepository<Devolucion, Long> {
 
     @EntityGraph(attributePaths = {"venta", "sesionCaja", "usuario", "medioPago", "items", "items.ventaItem"})
     Optional<Devolucion> findWithDetalleById(Long id);
+
+    // RN-VEN-04: suma el monto ya devuelto de un VentaItem para ajustar centavos residuales
+    @Query("SELECT COALESCE(SUM(di.monto), 0) FROM DevolucionItem di WHERE di.ventaItem.id = :ventaItemId")
+    BigDecimal sumarMontoDevueltoPorVentaItem(@Param("ventaItemId") Long ventaItemId);
 }

@@ -28,6 +28,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,14 +59,33 @@ class DevolucionControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/devoluciones: valida DTO completo (201) y rechaza campos inválidos (400)")
-    void crear_validoYCasosLimite() throws Exception {
+    @DisplayName("GET /api/devoluciones/venta/{ventaId}: devuelve las devoluciones de la venta")
+    void listarPorVenta_devuelve200() throws Exception {
+        when(service.listarPorVenta(10L)).thenReturn(List.of(crearRespuestaDevolucion(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/devoluciones/venta/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].ventaId").value(10));
+    }
+
+    @Test
+    @DisplayName("GET /api/devoluciones/{id}: devuelve el detalle de la devolución")
+    void obtener_existente_devuelve200() throws Exception {
+        when(service.obtenerDetalle(1L)).thenReturn(crearRespuestaDevolucion(UUID.randomUUID()));
+
+        mockMvc.perform(get("/api/devoluciones/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.motivo").value("Defectuoso"));
+    }
+
+    @Test
+    @DisplayName("POST /api/devoluciones: devolución válida responde 201")
+    void crear_valido_devuelve201() throws Exception {
         UUID key = UUID.randomUUID();
-        DevolucionResponse resp = new DevolucionResponse(
-                1L, key, 10L, 1L, 1L, "Cajero", 1L, "Efectivo",
-                new BigDecimal("500.00"), "Defectuoso", OffsetDateTime.now(ZoneOffset.UTC), List.of()
-        );
-        when(service.registrarDevolucion(any(CrearDevolucionRequest.class), eq(usuario))).thenReturn(resp);
+        when(service.registrarDevolucion(any(CrearDevolucionRequest.class), eq(usuario)))
+                .thenReturn(crearRespuestaDevolucion(key));
 
         mockMvc.perform(post("/api/devoluciones")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -81,7 +101,11 @@ class DevolucionControllerTest {
                                 """.formatted(key)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
+    }
 
+    @Test
+    @DisplayName("POST /api/devoluciones: rechaza campos obligatorios nulos, motivo vacío e items vacíos con 400")
+    void crear_bordesInvalidos_devuelve400() throws Exception {
         mockMvc.perform(post("/api/devoluciones")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -101,5 +125,12 @@ class DevolucionControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.medioPagoId").exists())
                 .andExpect(jsonPath("$.fieldErrors.motivo").exists())
                 .andExpect(jsonPath("$.fieldErrors.items").exists());
+    }
+
+    private DevolucionResponse crearRespuestaDevolucion(UUID key) {
+        return new DevolucionResponse(
+                1L, key, 10L, 1L, 1L, "Cajero", 1L, "Efectivo",
+                new BigDecimal("500.00"), "Defectuoso", OffsetDateTime.now(ZoneOffset.UTC), List.of()
+        );
     }
 }

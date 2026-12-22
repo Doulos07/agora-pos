@@ -125,7 +125,7 @@ class AuthServiceTest {
         sesionActual.setTokenHash("hashAnterior");
         sesionActual.setExpiraEn(expiracionOriginal);
 
-        when(usuarioSesionRepository.findByTokenHash(anyString()))
+        when(usuarioSesionRepository.findByTokenHashForUpdate(anyString()))
                 .thenReturn(Optional.of(sesionActual));
         when(jwtService.generateAccessToken(usuarioAdmin)).thenReturn("nuevo.jwt.token");
 
@@ -150,7 +150,7 @@ class AuthServiceTest {
     @Test
     @DisplayName("refresh: token inexistente responde 401 Unauthorized")
     void refresh_tokenInexistente_lanzaUnauthorized() {
-        when(usuarioSesionRepository.findByTokenHash(anyString()))
+        when(usuarioSesionRepository.findByTokenHashForUpdate(anyString()))
                 .thenReturn(Optional.empty());
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
@@ -169,7 +169,7 @@ class AuthServiceTest {
         sesionRevocada.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).plusDays(5));
         sesionRevocada.revocar(OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10));
 
-        when(usuarioSesionRepository.findByTokenHash(anyString()))
+        when(usuarioSesionRepository.findByTokenHashForUpdate(anyString()))
                 .thenReturn(Optional.of(sesionRevocada));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
@@ -188,7 +188,7 @@ class AuthServiceTest {
         sesionExpirada.setUsuario(usuarioAdmin);
         sesionExpirada.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(10));
 
-        when(usuarioSesionRepository.findByTokenHash(anyString()))
+        when(usuarioSesionRepository.findByTokenHashForUpdate(anyString()))
                 .thenReturn(Optional.of(sesionExpirada));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
@@ -207,7 +207,7 @@ class AuthServiceTest {
         sesionActiva.setUsuario(usuarioAdmin);
         sesionActiva.setExpiraEn(OffsetDateTime.now(ZoneOffset.UTC).plusDays(5));
 
-        when(usuarioSesionRepository.findByTokenHash(anyString()))
+        when(usuarioSesionRepository.findByTokenHashForUpdate(anyString()))
                 .thenReturn(Optional.of(sesionActiva));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,

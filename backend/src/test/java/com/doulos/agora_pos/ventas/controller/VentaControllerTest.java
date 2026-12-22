@@ -61,15 +61,54 @@ class VentaControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/ventas: venta válida responde 201 y listas vacías o nulos responden 400")
-    void crear_validoYCasosLimite() throws Exception {
+    @DisplayName("GET /api/ventas/sesion/{sesionCajaId}: devuelve las ventas de la sesión")
+    void listarPorSesion_devuelve200() throws Exception {
+        when(service.listarPorSesion(1L)).thenReturn(List.of(crearRespuestaVenta(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/ventas/sesion/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].sesionCajaId").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/ventas: devuelve las ventas dentro del rango de fechas ISO")
+    void listarPorRango_fechasValidas_devuelve200() throws Exception {
+        OffsetDateTime desde = OffsetDateTime.parse("2026-12-01T00:00:00Z");
+        OffsetDateTime hasta = OffsetDateTime.parse("2026-12-31T23:59:59Z");
+        when(service.listarPorRango(desde, hasta)).thenReturn(List.of(crearRespuestaVenta(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/ventas")
+                        .param("desde", "2026-12-01T00:00:00Z")
+                        .param("hasta", "2026-12-31T23:59:59Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10));
+    }
+
+    @Test
+    @DisplayName("GET /api/ventas: responde 400 si faltan los parámetros de rango")
+    void listarPorRango_sinParametros_devuelve400() throws Exception {
+        mockMvc.perform(get("/api/ventas"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("GET /api/ventas/{id}: devuelve el detalle de la venta")
+    void obtener_existente_devuelve200() throws Exception {
+        when(service.obtenerDetalle(10L)).thenReturn(crearRespuestaVenta(UUID.randomUUID()));
+
+        mockMvc.perform(get("/api/ventas/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.estado").value("CONFIRMADA"));
+    }
+
+    @Test
+    @DisplayName("POST /api/ventas: venta válida responde 201")
+    void crear_valido_devuelve201() throws Exception {
         UUID key = UUID.randomUUID();
-        VentaResponse resp = new VentaResponse(
-                10L, key, 1L, 1L, "Cajero", null, null,
-                new BigDecimal("1000.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("1000.00"),
-                EstadoOperacion.CONFIRMADA, OffsetDateTime.now(ZoneOffset.UTC), null, null, null, List.of(), List.of()
-        );
-        when(service.registrarVenta(any(CrearVentaRequest.class), eq(usuario))).thenReturn(resp);
+        when(service.registrarVenta(any(CrearVentaRequest.class), eq(usuario)))
+                .thenReturn(crearRespuestaVenta(key));
 
         mockMvc.perform(post("/api/ventas")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -83,7 +122,11 @@ class VentaControllerTest {
                                 """.formatted(key)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10));
+    }
 
+    @Test
+    @DisplayName("POST /api/ventas: rechaza nulos y listas vacías con 400")
+    void crear_bordesInvalidos_devuelve400() throws Exception {
         mockMvc.perform(post("/api/ventas")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idempotencyKey\":null,\"sesionCajaId\":null,\"items\":[],\"pagos\":[]}"))
@@ -95,27 +138,38 @@ class VentaControllerTest {
     }
 
     @Test
-    @DisplayName("POST /{id}/anular y GET /api/ventas: valida motivo obligatorio y parámetros de rango")
-    void anularYRango_validaciones() throws Exception {
+    @DisplayName("POST /api/ventas/{id}/anular: motivo vacío responde 400")
+    void anular_motivoVacio_devuelve400() throws Exception {
         mockMvc.perform(post("/api/ventas/10/anular")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.motivo").exists());
+    }
 
-        when(service.anularVenta(eq(10L), any(AnularVentaRequest.class), eq(usuario))).thenReturn(new VentaResponse(
+    @Test
+    @DisplayName("POST /api/ventas/{id}/anular: motivo válido responde 200")
+    void anular_valido_devuelve200() throws Exception {
+        VentaResponse anulada = new VentaResponse(
                 10L, UUID.randomUUID(), 1L, 1L, "Cajero", null, null,
                 BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.TEN,
-                EstadoOperacion.ANULADA, OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC), "Cajero", "Error", List.of(), List.of()
-        ));
+                EstadoOperacion.ANULADA, OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(ZoneOffset.UTC), "Cajero", "Error", List.of(), List.of()
+        );
+        when(service.anularVenta(eq(10L), any(AnularVentaRequest.class), eq(usuario))).thenReturn(anulada);
 
         mockMvc.perform(post("/api/ventas/10/anular")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\":\"Error\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ANULADA"));
+    }
 
-        // Falta parámetro requerido 'desde' -> 400
-        mockMvc.perform(get("/api/ventas")).andExpect(status().isBadRequest());
+    private VentaResponse crearRespuestaVenta(UUID key) {
+        return new VentaResponse(
+                10L, key, 1L, 1L, "Cajero", null, null,
+                new BigDecimal("1000.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("1000.00"),
+                EstadoOperacion.CONFIRMADA, OffsetDateTime.now(ZoneOffset.UTC), null, null, null, List.of(), List.of()
+        );
     }
 }

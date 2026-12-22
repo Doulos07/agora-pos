@@ -6,7 +6,9 @@ import com.doulos.agora_pos.caja.entity.Caja;
 import com.doulos.agora_pos.caja.entity.enums.EstadoCaja;
 import com.doulos.agora_pos.caja.repository.CajaRepository;
 import com.doulos.agora_pos.caja.repository.SesionCajaRepository;
+import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import jakarta.persistence.EntityNotFoundException;
@@ -18,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,16 +43,21 @@ class CajaServiceTest {
 
     @BeforeEach
     void setUp() {
-        fondo1 = CuentaFondo.builder().id(10L).nombre("Fondo Caja 1").tipo(TipoCuentaFondo.EFECTIVO).activo(true).build();
-        fondo2 = CuentaFondo.builder().id(20L).nombre("Fondo Caja 2").tipo(TipoCuentaFondo.EFECTIVO).activo(true).build();
+        CuentaContable cc1 = CuentaContable.builder()
+                .id(100L).codigo("1.1.01.01").nombre("Caja 1").tipo(TipoCuentaContable.ACTIVO).imputable(true).activo(true).build();
+        CuentaContable cc2 = CuentaContable.builder()
+                .id(101L).codigo("1.1.01.02").nombre("Caja 2").tipo(TipoCuentaContable.ACTIVO).imputable(true).activo(true).build();
+        fondo1 = CuentaFondo.builder().id(10L).nombre("Fondo Caja 1").tipo(TipoCuentaFondo.EFECTIVO).cuentaContable(cc1).activo(true).build();
+        fondo2 = CuentaFondo.builder().id(20L).nombre("Fondo Caja 2").tipo(TipoCuentaFondo.EFECTIVO).cuentaContable(cc2).activo(true).build();
         caja = Caja.builder().id(1L).nombre("Caja 1").ubicacion("Entrada").cuentaFondo(fondo1).activo(true).build();
+
     }
 
     @Test
     @DisplayName("crearCaja: valida unicidad y vincula fondo EFECTIVO activo")
     void crearCaja_valida_guardaYRecortaEspacios() {
         CrearCajaRequest dto = new CrearCajaRequest("  Caja 1  ", "  Salón  ", 10L);
-        when(cajaRepository.existsByNombreIgnoreCase(dto.nombre())).thenReturn(false);
+        when(cajaRepository.existsByNombreIgnoreCase(dto.nombre().trim())).thenReturn(false);
         when(cajaRepository.existsByCuentaFondoId(10L)).thenReturn(false);
         when(cuentaFondoService.obtenerFondoEfectivoActivo(10L)).thenReturn(fondo1);
         when(cajaRepository.save(any(Caja.class))).thenAnswer(inv -> {
@@ -161,5 +169,22 @@ class CajaServiceTest {
         caja.setActivo(true);
         fondo1.setActivo(false);
         assertThrows(IllegalStateException.class, () -> service.obtenerCajaActiva(1L));
+    }
+
+    @Test
+    @DisplayName("listarCajas y editarCaja: mapea CajaListResponse y normaliza ubicación en blanco a null")
+    void listarYEditarConUbicacionBlanca() {
+        when(cajaRepository.findAll()).thenReturn(List.of(caja));
+        assertEquals(1, service.listarCajas().size());
+
+        CrearCajaRequest dto = new CrearCajaRequest("  Caja 1  ", "   ", 10L);
+        when(cajaRepository.findById(1L)).thenReturn(Optional.of(caja));
+        when(cajaRepository.existsByNombreIgnoreCaseAndIdNot("Caja 1", 1L)).thenReturn(false);
+        when(cajaRepository.existsByCuentaFondoIdAndIdNot(10L, 1L)).thenReturn(false);
+        when(cajaRepository.saveAndFlush(caja)).thenReturn(caja);
+
+        CajaDetailResponse res = service.editarCaja(1L, dto);
+        assertEquals("Caja 1", res.nombre());
+        assertNull(res.ubicacion());
     }
 }

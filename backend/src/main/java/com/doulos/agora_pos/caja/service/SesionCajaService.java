@@ -16,6 +16,7 @@ import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -32,14 +33,14 @@ public class SesionCajaService {
 
     @Transactional
     public SesionCajaOperativaResponse abrirSesion(CrearSesionCajaRequest dto, Usuario usuarioApertura) {
-        Caja caja = cajaService.obtenerCajaActiva(dto.cajaId());
+        Caja caja = cajaService.obtenerCajaParaApertura(dto.cajaId());
 
         // RN-CAJ-01: impide abrir si ya existe una sesión abierta
         if (sesionCajaRepository.existsByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA)) {
             throw BusinessException.conflict("La caja '" + caja.getNombre() + "' ya tiene una sesión abierta");
         }
 
-        // RN-CAJ-08: exige coincidencia exacta con el saldo actual del fondo
+        // RN-CAJ-08: exige coincidencia exacta con el saldo bloqueado del fondo
         BigDecimal saldoFondo = caja.getCuentaFondo().getSaldoActual();
         if (dto.montoInicial().compareTo(saldoFondo) != 0) {
             BigDecimal diferencia = dto.montoInicial().subtract(saldoFondo);
@@ -61,9 +62,10 @@ public class SesionCajaService {
 
     @Transactional
     public SesionCajaOperativaResponse cerrarSesion(Long sesionId, CerrarSesionCajaRequest dto, Usuario usuarioCierre) {
-        SesionCaja sesion = buscarSesionDetalle(sesionId);
+        // Bloquea la sesión (FOR UPDATE) antes del fondo para serializar con operaciones activas
+        SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(sesionId)
+                .orElseThrow(() -> new EntityNotFoundException("La sesión de caja no existe: " + sesionId));
 
-        // Bloquea el fondo para evitar movimientos concurrentes durante el arqueo
         CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(sesion.getCaja().getCuentaFondo().getId());
         BigDecimal diferencia = sesion.cerrar(usuarioCierre, fondo.getSaldoActual(), dto.efectivoDeclarado());
 
@@ -93,30 +95,31 @@ public class SesionCajaService {
         return SesionCajaAdminResponse.fromEntity(buscarSesionDetalle(sesionId));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.MANDATORY)
     public SesionCaja exigirSesionAbiertaPorCaja(Caja caja) {
-        return sesionCajaRepository.findByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA)
+        return sesionCajaRepository.findByCajaIdAndEstadoForShare(caja.getId(), EstadoCaja.ABIERTA)
                 .orElseThrow(() -> BusinessException.conflict(
                         "La caja '" + caja.getNombre() + "' debe tener una sesión ABIERTA"
                 ));
     }
 
-    private SesionCaja buscarSesionDetalle(Long sesionId) {
-        return sesionCajaRepository.findById(sesionId)
-                .orElseThrow(() -> new EntityNotFoundException("La sesión de caja no existe: " + sesionId));
-    }
-
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.MANDATORY)
     public SesionCaja exigirSesionAbierta(Long sesionId) {
-        SesionCaja sesion = buscarSesionDetalle(sesionId);
+        SesionCaja sesion = sesionCajaRepository.findByIdForShare(sesionId)
+                .orElseThrow(() -> new EntityNotFoundException("La sesión de caja no existe: " + sesionId));
         if (sesion.getEstado() != EstadoCaja.ABIERTA) {
             throw BusinessException.conflict("La sesión de caja #" + sesionId + " no está ABIERTA");
         }
         return sesion;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.MANDATORY)
     public Optional<SesionCaja> buscarSesionAbiertaPorCaja(Caja caja) {
-        return sesionCajaRepository.findByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA);
+        return sesionCajaRepository.findByCajaIdAndEstadoForShare(caja.getId(), EstadoCaja.ABIERTA);
+    }
+
+    private SesionCaja buscarSesionDetalle(Long sesionId) {
+        return sesionCajaRepository.findById(sesionId)
+                .orElseThrow(() -> new EntityNotFoundException("La sesión de caja no existe: " + sesionId));
     }
 }

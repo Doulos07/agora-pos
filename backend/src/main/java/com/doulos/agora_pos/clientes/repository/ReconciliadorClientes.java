@@ -1,4 +1,4 @@
-package com.doulos.agora_pos.ventas.repository;
+package com.doulos.agora_pos.clientes.repository;
 
 import com.doulos.agora_pos.contabilidad.domain.DiscrepanciaCache;
 import com.doulos.agora_pos.contabilidad.domain.ReconciliadorCache;

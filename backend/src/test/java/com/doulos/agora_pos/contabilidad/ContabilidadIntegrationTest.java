@@ -159,6 +159,79 @@ class ContabilidadIntegrationTest {
         );
     }
 
+    @Test
+    @DisplayName("CuentaContableSpecs: filtra plan de cuentas por tipo, imputable y activo vía HTTP")
+    void listarCuentas_conFiltrosSpecification_filtraCorrectamente() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+        crearCuentaContable(token, "1.9.70.01", "Activo Filtro Test", "ACTIVO");
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-contable")
+                        .header("Authorization", "Bearer " + token)
+                        .param("tipo", "ACTIVO")
+                        .param("imputable", "true")
+                        .param("activo", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.codigo == '1.9.70.01')]").exists());
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-contable")
+                        .header("Authorization", "Bearer " + token)
+                        .param("tipo", "PASIVO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.codigo == '1.9.70.01')]").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("RN-CON-10: detecta desfasajes en los 4 cachés (fondo, stock, cliente, proveedor) sin autocorregir")
+    void reconciliacion_conDesfasajesSimulados_detectaLosCuatroSinAutocorregir() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+
+        Long ccFondoId = crearCuentaContable(token, "1.1.75.01", "Fondo Desfasaje Test", "ACTIVO");
+        Long fondoId = postYExtraerId(token, "/api/contabilidad/cuentas-fondo",
+                "{\"cuentaContableId\":" + ccFondoId + ",\"nombre\":\"Fondo Desfasaje\",\"tipo\":\"EFECTIVO\"}");
+        Long catId = postYExtraerId(token, "/api/categorias", "{\"nombre\":\"Cat Reconc Test\"}");
+        Long rubId = postYExtraerId(token, "/api/rubros", "{\"nombre\":\"Rubro Reconc Test\"}");
+        Long prodId = postYExtraerId(token, "/api/productos", """
+                {"sku":"SKU-REC-1","nombre":"Prod Reconc","categoriaId":%d,"rubroId":%d,
+                 "unidadMedida":"UNIDAD","precioCompra":100.00,"precioVenta":200.00,"controlaStock":true,"stockMinimo":0}
+                """.formatted(catId, rubId));
+        Long clienteId = postYExtraerId(token, "/api/clientes",
+                "{\"dni\":\"37750111\",\"nombreCompleto\":\"Cliente Reconc\"}");
+        Long provId = postYExtraerId(token, "/api/proveedores",
+                "{\"razonSocial\":\"Proveedor Reconc SRL\",\"telefono\":\"2214750000\"}");
+
+        entityManager.flush();
+
+        // Simula corrupción directa en las 4 tablas caché
+        jdbcClient.sql("UPDATE public.cuentas_fondo SET saldo_actual = 100.00 WHERE id = :id").param("id", fondoId).update();
+        jdbcClient.sql("UPDATE public.productos SET stock_actual = 5.000 WHERE id = :id").param("id", prodId).update();
+        jdbcClient.sql("UPDATE public.clientes SET saldo = 250.00 WHERE id = :id").param("id", clienteId).update();
+        jdbcClient.sql("UPDATE public.proveedores SET saldo = 300.00 WHERE id = :id").param("id", provId).update();
+
+        mockMvc.perform(post("/api/contabilidad/reconciliacion/ejecutar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.consistente").value(false))
+                .andExpect(jsonPath("$.totalDiscrepancias").value(4))
+                .andExpect(jsonPath("$.discrepancias[?(@.tipo == 'CUENTA_FONDO')]").exists())
+                .andExpect(jsonPath("$.discrepancias[?(@.tipo == 'STOCK_PRODUCTO')]").exists())
+                .andExpect(jsonPath("$.discrepancias[?(@.tipo == 'SALDO_CLIENTE')]").exists())
+                .andExpect(jsonPath("$.discrepancias[?(@.tipo == 'SALDO_PROVEEDOR')]").exists());
+
+        // Verifica que nunca autocorrija el valor en BD
+        BigDecimal saldoFondo = jdbcClient.sql("SELECT saldo_actual FROM public.cuentas_fondo WHERE id = :id")
+                .param("id", fondoId).query(BigDecimal.class).single();
+        assertEquals(0, new BigDecimal("100.00").compareTo(saldoFondo));
+    }
+
+    private Long postYExtraerId(String token, String url, String json) throws Exception {
+        MvcResult res = mockMvc.perform(post(url)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated()).andReturn();
+        return ((Number) JsonPath.read(res.getResponse().getContentAsString(), "$.id")).longValue();
+    }
+
     private Long crearCuentaContable(String token, String codigo, String nombre, String tipo) throws Exception {
         MvcResult res = mockMvc.perform(post("/api/contabilidad/cuentas-contable")
                         .header("Authorization", "Bearer " + token)

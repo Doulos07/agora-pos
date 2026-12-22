@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -74,8 +75,10 @@ class AsientoContableServiceTest {
 
         assertEquals("Aporte manual", res.descripcion());
         assertEquals(2, res.lineas().size());
-        verify(cuentaFondoService).impactarSiEsFondo(10L, new BigDecimal("500.00"), new BigDecimal("0.00"));
-        verify(cuentaFondoService).impactarSiEsFondo(20L, new BigDecimal("0.00"), new BigDecimal("500.00"));
+        verify(cuentaFondoService).impactarSiSonFondos(Map.of(
+                10L, new BigDecimal("500.00"),
+                20L, new BigDecimal("-500.00")
+        ));
         verify(asientoRepository).save(any(AsientoContable.class));
     }
 
@@ -122,6 +125,9 @@ class AsientoContableServiceTest {
         );
         assertThrows(IllegalArgumentException.class, () -> service.crearAsientoManual(ambosLados, usuario));
         verify(asientoRepository, never()).save(any());
+
+        verifyNoInteractions(cuentaFondoService);
+
     }
 
     @Test
@@ -152,5 +158,19 @@ class AsientoContableServiceTest {
                 service.revertirPorOrigen(TipoOrigenAsiento.COMPRA, 7L, usuario, "Duplicada")
         );
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+    }
+
+    @Test
+    @DisplayName("crearReversa: rechaza motivo vacío o nulo con IllegalArgumentException")
+    void crearReversa_motivoBlanco_lanzaIllegalArgument() {
+        AsientoContable original = AsientoContable.crear(
+                "Asiento base", usuario, TipoOrigenAsiento.MANUAL, null,
+                List.of(
+                        PartidaContable.debe(cuentaCaja, new BigDecimal("100.00")),
+                        PartidaContable.haber(cuentaCapital, new BigDecimal("100.00"))
+                )
+        );
+        assertThrows(IllegalArgumentException.class, () -> original.crearReversa(usuario, "   "));
+        assertThrows(IllegalArgumentException.class, () -> original.crearReversa(usuario, null));
     }
 }

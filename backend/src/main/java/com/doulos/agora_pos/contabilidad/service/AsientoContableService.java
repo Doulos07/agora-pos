@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -39,6 +40,7 @@ public class AsientoContableService {
     public AsientoContableDetailResponse crearAsientoManual(CrearAsientoContableRequest dto, Usuario usuario) {
         Set<Long> cuentasBloqueadas = cuentaAutomaticaService.obtenerIdsCuentasDeSubmayor(CONCEPTOS_SUBMAYOR);
         List<PartidaContable> partidas = new ArrayList<>();
+        Map<Long, BigDecimal> netoPorCuenta = new LinkedHashMap<>();
 
         for (CrearLineaAsientoRequest item : dto.lineas()) {
             CuentaContable cuenta = cuentaContableService.obtenerEntidadActivaEImputable(item.cuentaContableId());
@@ -49,10 +51,13 @@ public class AsientoContableService {
 
             PartidaContable partida = new PartidaContable(cuenta, item.debe(), item.haber());
             partidas.add(partida);
-            cuentaFondoService.impactarSiEsFondo(cuenta.getId(), partida.debe(), partida.haber());
+            netoPorCuenta.merge(cuenta.getId(), partida.debe().subtract(partida.haber()), BigDecimal::add);
         }
 
+        // Válida mínimo de líneas y partida doble antes de bloquear fondos
         AsientoContable asiento = AsientoContable.crear(dto.descripcion(), usuario, TipoOrigenAsiento.MANUAL, null, partidas);
+        cuentaFondoService.impactarSiSonFondos(netoPorCuenta);
+
         return AsientoContableDetailResponse.fromEntity(asientoRepository.save(asiento));
     }
 
@@ -73,20 +78,7 @@ public class AsientoContableService {
     // Genera el contra-asiento de una compra o venta anulada (RN-CON-06)
     @Transactional(propagation = Propagation.MANDATORY)
     public AsientoContable revertirPorOrigen(TipoOrigenAsiento origen, Long origenId, Usuario usuario, String motivo) {
-        AsientoContable original = switch (origen) {
-            case COMPRA -> asientoRepository.findByCompraId(origenId)
-                    .orElseThrow(() -> new EntityNotFoundException("No se encontró asiento para la compra #" + origenId));
-            case VENTA -> asientoRepository.findByVentaId(origenId)
-                    .orElseThrow(() -> new EntityNotFoundException("No se encontró asiento para la venta #" + origenId));
-            default -> throw new IllegalArgumentException("El origen " + origen + " no admite reversa automática");
-        };
-
-        if (asientoRepository.existsByReversaAsientoId(original.getId())) {
-            throw BusinessException.conflict("El asiento #" + original.getId() + " ya fue revertido");
-        }
-
-        AsientoContable reversa = original.crearReversa(usuario, motivo);
-        return asientoRepository.save(reversa);
+        return revertirPorOrigen(origen, origenId, usuario, motivo, Map.of());
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

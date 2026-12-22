@@ -95,7 +95,7 @@ class SesionCajaServiceTest {
     @Test
     @DisplayName("abrirSesion: monto inicial igual al fondo abre sesión ABIERTA")
     void abrirSesion_montoCoincideConFondo_abreSesion() {
-        when(cajaService.obtenerCajaActiva(5L)).thenReturn(caja);
+        when(cajaService.obtenerCajaParaApertura(5L)).thenReturn(caja);
         when(sesionCajaRepository.existsByCajaIdAndEstado(5L, EstadoCaja.ABIERTA)).thenReturn(false);
         when(sesionCajaRepository.save(any(SesionCaja.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -113,7 +113,7 @@ class SesionCajaServiceTest {
     @Test
     @DisplayName("RN-CAJ-01: abrirSesion rechaza con 409 si la caja ya tiene sesión abierta")
     void abrirSesion_cajaYaAbierta_lanzaConflict() {
-        when(cajaService.obtenerCajaActiva(5L)).thenReturn(caja);
+        when(cajaService.obtenerCajaParaApertura(5L)).thenReturn(caja);
         when(sesionCajaRepository.existsByCajaIdAndEstado(5L, EstadoCaja.ABIERTA)).thenReturn(true);
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
@@ -127,7 +127,7 @@ class SesionCajaServiceTest {
     @Test
     @DisplayName("RN-CAJ-08: abrirSesion rechaza con 422 si monto inicial difiere del saldo del fondo")
     void abrirSesion_montoNoCoincideConFondo_lanzaUnprocessable() {
-        when(cajaService.obtenerCajaActiva(5L)).thenReturn(caja);
+        when(cajaService.obtenerCajaParaApertura(5L)).thenReturn(caja);
         when(sesionCajaRepository.existsByCajaIdAndEstado(5L, EstadoCaja.ABIERTA)).thenReturn(false);
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
@@ -142,7 +142,7 @@ class SesionCajaServiceTest {
     @DisplayName("cerrarSesion: arqueo exacto cierra sin ajustar fondo ni emitir asiento")
     void cerrarSesion_arqueoExacto_noAjustaFondoNiGeneraAsiento() {
         SesionCaja sesion = crearSesionAbierta(20L);
-        when(sesionCajaRepository.findById(20L)).thenReturn(Optional.of(sesion));
+        when(sesionCajaRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(sesion));
         when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
         when(sesionCajaRepository.save(sesion)).thenReturn(sesion);
 
@@ -162,7 +162,7 @@ class SesionCajaServiceTest {
     @DisplayName("RN-CAJ-03: cerrarSesion con sobrante acredita diferencia y genera asiento")
     void cerrarSesion_conSobrante_acreditaFondoYRegistraAsiento() {
         SesionCaja sesion = crearSesionAbierta(21L);
-        when(sesionCajaRepository.findById(21L)).thenReturn(Optional.of(sesion));
+        when(sesionCajaRepository.findByIdForUpdate(21L)).thenReturn(Optional.of(sesion));
         when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
         when(sesionCajaRepository.save(sesion)).thenReturn(sesion);
 
@@ -177,7 +177,7 @@ class SesionCajaServiceTest {
     @DisplayName("RN-CAJ-03: cerrarSesion con faltante debita valor absoluto y genera asiento")
     void cerrarSesion_conFaltante_debitaFondoYRegistraAsiento() {
         SesionCaja sesion = crearSesionAbierta(22L);
-        when(sesionCajaRepository.findById(22L)).thenReturn(Optional.of(sesion));
+        when(sesionCajaRepository.findByIdForUpdate(22L)).thenReturn(Optional.of(sesion));
         when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
         when(sesionCajaRepository.save(sesion)).thenReturn(sesion);
 
@@ -194,7 +194,7 @@ class SesionCajaServiceTest {
         SesionCaja sesion = crearSesionAbierta(23L);
         sesion.cerrar(cajero, new BigDecimal("1000.00"), new BigDecimal("1000.00"));
 
-        when(sesionCajaRepository.findById(23L)).thenReturn(Optional.of(sesion));
+        when(sesionCajaRepository.findByIdForUpdate(23L)).thenReturn(Optional.of(sesion));
         when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
 
         assertThrows(IllegalStateException.class, () ->
@@ -233,7 +233,7 @@ class SesionCajaServiceTest {
     void exigirSesionAbierta_cerrada_lanzaConflict() {
         SesionCaja sesion = crearSesionAbierta(25L);
         sesion.cerrar(cajero, new BigDecimal("1000.00"), new BigDecimal("1000.00"));
-        when(sesionCajaRepository.findById(25L)).thenReturn(Optional.of(sesion));
+        when(sesionCajaRepository.findByIdForShare(25L)).thenReturn(Optional.of(sesion));
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 sesionCajaService.exigirSesionAbierta(25L)

@@ -14,7 +14,7 @@ public record ActualizarMedioPagoRequest(
         BigDecimal recargoPorcentaje,
 
         @DecimalMin(value = "0.00", message = "El descuento no puede ser negativo")
-        @DecimalMax(value = "100.00", message = "El descuento no puede superar 100%")
+        @DecimalMax(value = "99.99", message = "El descuento debe ser menor al 100%")
         @Digits(integer = 3, fraction = 2)
         BigDecimal descuentoPorcentaje
 ) {

@@ -41,21 +41,31 @@ class PromocionControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/promociones: valida bordes de porcentaje (0.01..100.00) y responde 201/400")
-    void crear_bordesDeValidacion() throws Exception {
-        PromocionResponse resp = new PromocionResponse(
-                1L, "Promo 10%", TipoPromocion.PORCENTAJE, new BigDecimal("10.00"),
-                null, null, null, 1L, "Bebidas", null, null,
-                OffsetDateTime.now(ZoneOffset.UTC), null, true, List.of()
-        );
-        when(service.crear(any(CrearPromocionRequest.class))).thenReturn(resp);
+    @DisplayName("GET /api/promociones/{id}: devuelve la promoción cuando existe")
+    void buscar_existente_devuelve200() throws Exception {
+        when(service.buscar(1L)).thenReturn(crearRespuestaPromocion());
+
+        mockMvc.perform(get("/api/promociones/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.nombre").value("Promo 10%"));
+    }
+
+    @Test
+    @DisplayName("POST /api/promociones: acepta datos válidos y responde 201")
+    void crear_valido_devuelve201() throws Exception {
+        when(service.crear(any(CrearPromocionRequest.class))).thenReturn(crearRespuestaPromocion());
 
         mockMvc.perform(post("/api/promociones")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Promo 10%\",\"tipo\":\"PORCENTAJE\",\"porcentajeDescuento\":10.00,\"categoriaId\":1}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
+    }
 
+    @Test
+    @DisplayName("POST /api/promociones: rechaza bordes inválidos con 400")
+    void crear_bordesInvalidos_devuelve400() throws Exception {
         mockMvc.perform(post("/api/promociones")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -75,10 +85,31 @@ class PromocionControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.cantidadRequerida").exists())
                 .andExpect(jsonPath("$.fieldErrors.cantidadPaga").exists())
                 .andExpect(jsonPath("$.fieldErrors.precioPromocional").exists());
+    }
 
-        mockMvc.perform(patch("/api/promociones/1/activar")).andExpect(status().isNoContent());
-        mockMvc.perform(patch("/api/promociones/1/desactivar")).andExpect(status().isNoContent());
+    @Test
+    @DisplayName("PATCH /api/promociones/{id}/activar: reactiva la promoción y responde 204")
+    void activar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/promociones/1/activar"))
+                .andExpect(status().isNoContent());
+
         verify(service).activar(1L);
+    }
+
+    @Test
+    @DisplayName("PATCH /api/promociones/{id}/desactivar: desactiva la promoción y responde 204")
+    void desactivar_devuelve204() throws Exception {
+        mockMvc.perform(patch("/api/promociones/1/desactivar"))
+                .andExpect(status().isNoContent());
+
         verify(service).desactivar(1L);
+    }
+
+    private PromocionResponse crearRespuestaPromocion() {
+        return new PromocionResponse(
+                1L, "Promo 10%", TipoPromocion.PORCENTAJE, new BigDecimal("10.00"),
+                null, null, null, 1L, "Bebidas", null, null,
+                OffsetDateTime.now(ZoneOffset.UTC), null, true, List.of()
+        );
     }
 }

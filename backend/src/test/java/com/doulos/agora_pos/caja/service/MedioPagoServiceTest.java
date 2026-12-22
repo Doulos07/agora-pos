@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +38,7 @@ class MedioPagoServiceTest {
 
     @Mock private MedioPagoRepository medioPagoRepository;
     @Mock private CuentaFondoService cuentaFondoService;
+    @Mock private CajaService cajaService;
 
     @InjectMocks
     private MedioPagoService service;
@@ -60,6 +62,7 @@ class MedioPagoServiceTest {
     @Test
     @DisplayName("crear: soporta las 3 modalidades válidas (cuenta corriente, efectivo caja y fondo directo)")
     void crear_tresModalidadesValidas() {
+        when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.empty());
         when(medioPagoRepository.existsByNombreIgnoreCase(anyString())).thenReturn(false);
         when(medioPagoRepository.save(any(MedioPago.class))).thenAnswer(inv -> inv.getArgument(0));
         when(cuentaFondoService.obtenerCuenta(10L)).thenReturn(fondoBanco);
@@ -89,6 +92,13 @@ class MedioPagoServiceTest {
     @Test
     @DisplayName("crear: rechaza nombre duplicado (409) y combinaciones inválidas de modalidad (422)")
     void crear_modalidadesInvalidasYDuplicado() {
+
+        // Fondo directo apuntando al fondo de una caja física -> 422
+        when(cajaService.buscarPorCuentaFondoId(11L)).thenReturn(Optional.of(Caja.builder().id(1L).nombre("Caja 1").build()));
+        assertUnprocessable(() -> service.crear(
+                new CrearMedioPagoRequest("Efectivo Directo Mal", FormaPago.EFECTIVO, 11L, false, false, BigDecimal.ZERO, BigDecimal.ZERO)
+        ));
+
         when(medioPagoRepository.existsByNombreIgnoreCase("Duplicado")).thenReturn(true);
         BusinessException exDup = assertThrows(BusinessException.class, () -> service.crear(
                 new CrearMedioPagoRequest("Duplicado", null, null, true, false, BigDecimal.ZERO, BigDecimal.ZERO)
@@ -132,7 +142,7 @@ class MedioPagoServiceTest {
         ));
         // Descuento 100.01% supera tope
         assertThrows(IllegalArgumentException.class, () -> service.crear(
-                new CrearMedioPagoRequest("Exceso", null, null, false, true, BigDecimal.ZERO, new BigDecimal("100.01"))
+                new CrearMedioPagoRequest("Exceso", null, null, false, true, BigDecimal.ZERO, new BigDecimal("100.00"))
         ));
         // Porcentaje negativo
         assertThrows(IllegalArgumentException.class, () -> service.crear(
@@ -142,9 +152,9 @@ class MedioPagoServiceTest {
         // Borde válido: descuento exacto de 100.00%
         when(medioPagoRepository.save(any(MedioPago.class))).thenAnswer(inv -> inv.getArgument(0));
         MedioPagoResponse borde = service.crear(
-                new CrearMedioPagoRequest("Bonificado 100%", null, null, false, true, BigDecimal.ZERO, new BigDecimal("100.00"))
+                new CrearMedioPagoRequest("Bonificado 99.99%", null, null, false, true, BigDecimal.ZERO, new BigDecimal("99.99"))
         );
-        assertEquals(0, new BigDecimal("100.00").compareTo(borde.descuentoPorcentaje()));
+        assertEquals(0, new BigDecimal("99.99").compareTo(borde.descuentoPorcentaje()));
     }
 
     @Test
@@ -191,6 +201,28 @@ class MedioPagoServiceTest {
         // No permite reactivar si su cuenta de fondo está inactiva
         fondoBanco.setActivo(false);
         assertThrows(IllegalStateException.class, () -> service.activar(1L));
+    }
+
+    @Test
+    @DisplayName("listar, editar y activar/desactivar: cubren caminos felices de gestión")
+    void listarEditarYEstados_caminosFelices() {
+        MedioPago mp = MedioPago.crearFondoDirecto("Débito", FormaPago.DEBITO, fondoBanco, BigDecimal.ZERO, BigDecimal.ZERO);
+        when(medioPagoRepository.findByActivoTrueOrderByNombreAsc()).thenReturn(List.of(mp));
+        when(medioPagoRepository.findAllByOrderByNombreAsc()).thenReturn(List.of(mp));
+        when(medioPagoRepository.findById(1L)).thenReturn(Optional.of(mp));
+        when(medioPagoRepository.existsByNombreIgnoreCaseAndIdNot("Débito Nuevo", 1L)).thenReturn(false);
+
+        assertEquals(1, service.listar(true).size());
+        assertEquals(1, service.listar(false).size());
+
+        MedioPagoResponse editado = service.editar(1L, new ActualizarMedioPagoRequest("Débito Nuevo", new BigDecimal("3.00"), BigDecimal.ZERO));
+        assertEquals("Débito Nuevo", editado.nombre());
+        assertEquals(new BigDecimal("3.00"), editado.recargoPorcentaje());
+
+        service.desactivar(1L);
+        assertFalse(mp.isActivo());
+        service.activar(1L);
+        assertTrue(mp.isActivo());
     }
 
     private void assertUnprocessable(Runnable accion) {

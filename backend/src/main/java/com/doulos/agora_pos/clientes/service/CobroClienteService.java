@@ -48,13 +48,11 @@ public class CobroClienteService {
             return CobroClienteResponse.fromEntity(existente.get());
         }
 
+        // Orden global anti-deadlock: SesionCaja (FOR SHARE) -> CuentaFondo -> Cliente
+        SesionCaja sesionCaja = resolverSesionSiEsCaja(dto.cuentaFondoId(), dto.formaPago());
+        CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
         Cliente cliente = clienteService.obtenerYBloquear(dto.clienteId());
         cliente.validarActivo();
-
-        CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
-
-        // RN-FIA-04 y RN-CAJ-02: si el fondo es de una caja física, exige turno abierto y efectivo
-        SesionCaja sesionCaja = resolverSesionSiEsCaja(fondo, dto.formaPago());
 
         CobroCliente cobro = CobroCliente.crear(
                 dto.idempotencyKey(), cliente, fondo, dto.formaPago(),
@@ -70,8 +68,8 @@ public class CobroClienteService {
         return CobroClienteResponse.fromEntity(cobro);
     }
 
-    private SesionCaja resolverSesionSiEsCaja(CuentaFondo fondo, FormaPago formaPago) {
-        return cajaService.buscarPorCuentaFondoId(fondo.getId())
+    private SesionCaja resolverSesionSiEsCaja(Long cuentaFondoId, FormaPago formaPago) {
+        return cajaService.buscarPorCuentaFondoId(cuentaFondoId)
                 .map(caja -> {
                     if (formaPago != FormaPago.EFECTIVO) {
                         throw BusinessException.unprocessable("Un cobro dirigido a una caja física debe ser en EFECTIVO");

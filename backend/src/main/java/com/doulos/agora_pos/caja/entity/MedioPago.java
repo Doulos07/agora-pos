@@ -101,13 +101,32 @@ public class MedioPago {
         this.activo = false;
     }
 
-    public void validarOperable() {
+    public void validarActivo() {
         if (!this.activo) {
             throw new IllegalStateException("El medio de pago '" + this.nombre + "' está inactivo");
         }
+    }
+
+    public void validarOperable() {
+        validarActivo();
         if (this.cuentaFondo != null) {
             this.cuentaFondo.validarOperable();
         }
+    }
+
+    // Resuelve el ID del fondo sin inicializar su proxy antes del lock FOR UPDATE
+    public Optional<Long> resolverCuentaFondoId(SesionCaja sesionCaja) {
+        validarActivo();
+        if (this.esCuentaCorriente) {
+            return Optional.empty();
+        }
+        if (this.usaFondoCaja) {
+            if (sesionCaja == null || sesionCaja.getEstado() != EstadoCaja.ABIERTA) {
+                throw new IllegalStateException("El medio '" + this.nombre + "' requiere una sesión de caja ABIERTA");
+            }
+            return Optional.of(sesionCaja.getCaja().getCuentaFondo().getId());
+        }
+        return Optional.of(this.cuentaFondo.getId());
     }
 
     // Resuelve el fondo a impactar (vacío si es cuenta corriente)
@@ -154,8 +173,8 @@ public class MedioPago {
         if (rec.compareTo(BigDecimal.ZERO) < 0 || desc.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Los porcentajes no pueden ser negativos");
         }
-        if (desc.compareTo(CIEN) > 0) {
-            throw new IllegalArgumentException("El porcentaje de descuento no puede superar 100%");
+        if (desc.compareTo(CIEN) >= 0) {
+            throw new IllegalArgumentException("El porcentaje de descuento debe ser menor al 100%");
         }
         // RN-PRO-02: recargo y descuento son mutuamente excluyentes
         if (rec.compareTo(BigDecimal.ZERO) > 0 && desc.compareTo(BigDecimal.ZERO) > 0) {

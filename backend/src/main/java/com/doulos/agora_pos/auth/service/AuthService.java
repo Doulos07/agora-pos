@@ -88,7 +88,7 @@ public class AuthService {
         String tokenHash = hashToken(request.refreshToken());
         OffsetDateTime ahora = OffsetDateTime.now(ZoneOffset.UTC);
 
-        UsuarioSesion sesionActual = usuarioSesionRepository.findByTokenHash(tokenHash)
+        UsuarioSesion sesionActual = usuarioSesionRepository.findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token inválido"));
 
         // RN-SEG-06: reutilizar un token revocado compromete la cuenta y cierra todas las sesiones
