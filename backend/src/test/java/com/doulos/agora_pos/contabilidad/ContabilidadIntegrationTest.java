@@ -1,9 +1,11 @@
 package com.doulos.agora_pos.contabilidad;
 
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -33,6 +36,7 @@ class ContabilidadIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private CuentaFondoRepository cuentaFondoRepository;
     @Autowired private JdbcClient jdbcClient;
+    @Autowired private ConfiguracionLocalService configuracionLocalService;
     @Autowired private EntityManager entityManager;
 
     @Test
@@ -264,6 +268,90 @@ class ContabilidadIntegrationTest {
         mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/{id}/activar", fondoId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("REP-CON-03: genera Libro Diario, Libro Mayor y Balance de Sumas y Saldos consistentes contra PostgreSQL")
+    void reportesContables_contraPostgresTest_generanDiarioMayorYSumasSaldos() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+
+        Long ccCajaId = crearCuentaContable(token, "1.1.78.01", "Caja Libros Test", "ACTIVO");
+        Long ccCapitalId = crearCuentaContable(token, "3.78.01", "Capital Libros Test", "PATRIMONIO_NETO");
+        Long ccGastosId = crearCuentaContable(token, "5.78.01", "Gastos Libros Test", "EGRESO");
+
+        // Asiento 1: Aporte $1000 (Debe Caja / Haber Capital)
+        mockMvc.perform(post("/api/contabilidad/asientos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "descripcion": "Aporte libros test",
+                                  "lineas": [
+                                    {"cuentaContableId": %d, "debe": 1000.00, "haber": 0},
+                                    {"cuentaContableId": %d, "debe": 0, "haber": 1000.00}
+                                  ]
+                                }
+                                """.formatted(ccCajaId, ccCapitalId)))
+                .andExpect(status().isCreated());
+
+        // Asiento 2: Gasto $250 (Debe Gastos / Haber Caja)
+        mockMvc.perform(post("/api/contabilidad/asientos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "descripcion": "Gasto libros test",
+                                  "lineas": [
+                                    {"cuentaContableId": %d, "debe": 250.00, "haber": 0},
+                                    {"cuentaContableId": %d, "debe": 0, "haber": 250.00}
+                                  ]
+                                }
+                                """.formatted(ccGastosId, ccCajaId)))
+                .andExpect(status().isCreated());
+
+        entityManager.flush();
+        LocalDate hoy = LocalDate.now(configuracionLocalService.obtenerZonaHoraria());
+
+        // 1. Libro Diario: aparecen ambos asientos y totalDebe == totalHaber
+        MvcResult diarioRes = mockMvc.perform(get("/api/reportes/contabilidad/libro-diario")
+                        .header("Authorization", "Bearer " + token)
+                        .param("desde", hoy.toString())
+                        .param("hasta", hoy.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.asientos[?(@.descripcion == 'Aporte libros test')]").exists())
+                .andExpect(jsonPath("$.asientos[?(@.descripcion == 'Gasto libros test')]").exists())
+                .andReturn();
+        String diarioJson = diarioRes.getResponse().getContentAsString();
+        BigDecimal diarioDebe = new BigDecimal(JsonPath.read(diarioJson, "$.totalDebe").toString());
+        BigDecimal diarioHaber = new BigDecimal(JsonPath.read(diarioJson, "$.totalHaber").toString());
+        assertEquals(0, diarioDebe.compareTo(diarioHaber));
+
+        // 2. Libro Mayor de Caja: 2 movimientos, saldo acumulado 1000 -> 750
+        mockMvc.perform(get("/api/reportes/contabilidad/libro-mayor/{id}", ccCajaId)
+                        .header("Authorization", "Bearer " + token)
+                        .param("desde", hoy.toString())
+                        .param("hasta", hoy.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saldoAnterior").value(0.0))
+                .andExpect(jsonPath("$.totalDebe").value(1000.0))
+                .andExpect(jsonPath("$.totalHaber").value(250.0))
+                .andExpect(jsonPath("$.saldoFinal").value(750.0))
+                .andExpect(jsonPath("$.movimientos.length()").value(2));
+
+        // 3. Balance de Sumas y Saldos: cuadra partida doble y expone saldos exactos por cuenta
+        MvcResult balanceRes = mockMvc.perform(get("/api/reportes/contabilidad/sumas-saldos")
+                        .header("Authorization", "Bearer " + token)
+                        .param("desde", hoy.toString())
+                        .param("hasta", hoy.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cuentas[?(@.codigo == '1.1.78.01')].saldoDeudor").value(Matchers.contains(750.0)))
+                .andExpect(jsonPath("$.cuentas[?(@.codigo == '3.78.01')].saldoAcreedor").value(Matchers.contains(1000.0)))
+                .andExpect(jsonPath("$.cuentas[?(@.codigo == '5.78.01')].saldoDeudor").value(Matchers.contains(250.0)))
+                .andReturn();
+        String balanceJson = balanceRes.getResponse().getContentAsString();
+        BigDecimal totalDeudor = new BigDecimal(JsonPath.read(balanceJson, "$.totalSaldoDeudor").toString());
+        BigDecimal totalAcreedor = new BigDecimal(JsonPath.read(balanceJson, "$.totalSaldoAcreedor").toString());
+        assertEquals(0, totalDeudor.compareTo(totalAcreedor));
     }
 
     private Long postYExtraerId(String token, String url, String json) throws Exception {
