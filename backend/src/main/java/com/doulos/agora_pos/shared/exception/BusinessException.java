@@ -22,11 +22,4 @@ public class BusinessException extends RuntimeException {
     public static BusinessException unprocessable(String message) {
         return new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, message);
     }
-
-    /* Eliminado por Falta de Uso
-    // 400: petición inválida de dominio
-    public static BusinessException badRequest(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, message);
-    }
-     */
 }

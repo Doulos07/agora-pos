@@ -34,6 +34,7 @@ import com.doulos.agora_pos.ventas.repository.DevolucionRepository;
 import com.doulos.agora_pos.ventas.repository.VentaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -361,12 +362,8 @@ public class VentaService {
 
     private boolean puedeOmitirAjusteMedioPago(Usuario usuario) {
         return usuario.getAuthorities().stream()
-                .anyMatch(a -> {
-                    String authority = a.getAuthority();
-                    assert authority != null;
-                    return authority.equals("cajas:gestionar")
-                            || a.getAuthority().equals("ventas:anular");
-                });
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "cajas:gestionar".equals(auth) || "ventas:anular".equals(auth));
     }
 
     private Map<Long, CuentaFondo> bloquearFondosDePagos(List<PagoPreparado> pagos, SesionCaja sesionCaja) {

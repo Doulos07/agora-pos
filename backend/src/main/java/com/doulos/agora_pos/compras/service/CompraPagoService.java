@@ -64,11 +64,11 @@ public class CompraPagoService {
 
         Compra compra = compraRepository.findByIdForUpdate(compraId)
                 .orElseThrow(() -> new ResourceNotFoundException("Compra no encontrada con id: " + compraId));
-        Proveedor proveedor = proveedorService.obtenerYBloquear(compra.getProveedor().getId());
-        CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
 
-        // RN-COM-05 y RN-CAJ-02: si sale de caja física exige EFECTIVO y sesión abierta
-        SesionCaja sesionCaja = resolverSesionSiEsCaja(fondo, dto.formaPago());
+        // Orden global anti-deadlock: Compra -> SesionCaja -> CuentaFondo -> Proveedor
+        SesionCaja sesionCaja = resolverSesionSiEsCaja(dto.cuentaFondoId(), dto.formaPago());
+        CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
+        Proveedor proveedor = proveedorService.obtenerYBloquear(compra.getProveedor().getId());
 
         BigDecimal monto = dto.monto().setScale(2, RoundingMode.HALF_UP);
         BigDecimal pagadoPrevio = compraPagoRepository.sumarPagosPorCompra(compraId);
@@ -79,7 +79,7 @@ public class CompraPagoService {
                 usuario, sesionCaja, monto, dto.comprobantePago()
         );
 
-        // RN-CAJ-09: valida saldo suficiente en efectivo dentro de CuentaFondo.debitar
+        // RN-CAJ-09: válida saldo suficiente en efectivo dentro de CuentaFondo.Debitar
         cuentaFondoService.debitar(fondo, pago.getMonto());
         proveedor.descontarDeuda(pago.getMonto());
 
@@ -90,8 +90,9 @@ public class CompraPagoService {
         return CompraPagoResponse.fromEntity(pago, pendienteFinal);
     }
 
-    private SesionCaja resolverSesionSiEsCaja(CuentaFondo fondo, FormaPago formaPago) {
-        return cajaService.buscarPorCuentaFondoId(fondo.getId())
+    private SesionCaja resolverSesionSiEsCaja(Long cuentaFondoId, FormaPago formaPago) {
+        // Válido efectivo y bloquea sesión (FOR SHARE) antes de bloquear el fondo
+        return cajaService.buscarPorCuentaFondoId(cuentaFondoId)
                 .map(caja -> {
                     if (formaPago != FormaPago.EFECTIVO) {
                         throw BusinessException.unprocessable("Un pago desde una caja física debe ser en EFECTIVO");

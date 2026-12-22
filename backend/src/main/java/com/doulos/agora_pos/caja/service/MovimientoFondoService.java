@@ -44,7 +44,7 @@ public class MovimientoFondoService {
         Long origenId = dto.cuentaFondoOrigenId();
         Long destinoId = dto.cuentaFondoDestinoId();
 
-// Valida extremos requeridos según el tipo antes de tocar la BD
+        // Válido extremo requerido según el tipo antes de tocar la BD
         tipo.validarExtremos(origenId, destinoId, dto.cuentaContableContrapartidaId());
 
         // Exige y bloquea (FOR SHARE) la sesión de caja antes de bloquear fondos (orden global)
@@ -102,15 +102,6 @@ public class MovimientoFondoService {
             return null;
         }
         return cajaService.buscarPorCuentaFondoId(fondoId)
-                .map(sesionCajaService::exigirSesionAbiertaPorCaja)
-                .orElse(null);
-    }
-
-    private SesionCaja obtenerSesionAbiertaSiEsCaja(CuentaFondo fondo) {
-        if (fondo == null) {
-            return null;
-        }
-        return cajaService.buscarPorCuentaFondoId(fondo.getId())
                 .map(sesionCajaService::exigirSesionAbiertaPorCaja)
                 .orElse(null);
     }

@@ -139,6 +139,84 @@ class CuentaContableServiceTest {
         assertFalse(hijaInactiva.isActivo());
     }
 
+    @Test
+    @DisplayName("editarCuenta: rechaza cambiar tipo o desmarcar imputable si está vinculada a CuentaFondo o CuentaAutomatica")
+    void editar_conReferencias_bloqueaCambiosCriticos() {
+        CuentaContable cuenta = crearCuenta(5L, null, "1.1.01", "Caja 1", TipoCuentaContable.ACTIVO, true, true);
+        when(cuentaContableRepository.findByIdAndActivoTrue(5L)).thenReturn(Optional.of(cuenta));
+        when(cuentaContableRepository.existsByCodigoAndIdNot("1.1.01", 5L)).thenReturn(false);
+        when(cuentaContableRepository.existsByNombreAndIdNot("Caja 1", 5L)).thenReturn(false);
+        when(cuentaContableRepository.existsByPadreId(5L)).thenReturn(false);
+        when(lineaAsientoRepository.existsByCuentaContableId(5L)).thenReturn(false);
+
+        // RN-CON-08: vinculada a CuentaFondo no puede cambiar tipo a EGRESO
+        when(cuentaFondoRepository.existsByCuentaContableId(5L)).thenReturn(true);
+        assertThrows(IllegalStateException.class, () -> service.editarCuenta(
+                5L, new CuentaContableRequest(null, "1.1.01", "Caja 1", TipoCuentaContable.EGRESO, true)
+        ));
+
+        // Vinculada a CuentaFondo tampoco puede pasar a no imputable
+        when(cuentaAutomaticaRepository.existsByCuentaContableId(5L)).thenReturn(false);
+        assertThrows(IllegalStateException.class, () -> service.editarCuenta(
+                5L, new CuentaContableRequest(null, "1.1.01", "Caja 1", TipoCuentaContable.ACTIVO, false)
+        ));
+
+        // Asignada en CuentaAutomatica no puede pasar a no imputable
+        when(cuentaAutomaticaRepository.existsByCuentaContableId(5L)).thenReturn(true);
+        assertThrows(IllegalStateException.class, () -> service.editarCuenta(
+                5L, new CuentaContableRequest(null, "1.1.01", "Caja 1", TipoCuentaContable.ACTIVO, false)
+        ));
+    }
+
+    @Test
+    @DisplayName("editarCuenta: bloquea cambios estructurales si tiene subcuentas y permite edición válida")
+    void editar_conSubcuentasYCaminoFeliz() {
+        CuentaContable agrupadora = crearCuenta(1L, null, "1", "Activo", TipoCuentaContable.ACTIVO, false, true);
+        when(cuentaContableRepository.findByIdAndActivoTrue(1L)).thenReturn(Optional.of(agrupadora));
+        when(cuentaContableRepository.existsByCodigoAndIdNot("1", 1L)).thenReturn(false);
+        when(cuentaContableRepository.existsByNombreAndIdNot("Activo Total", 1L)).thenReturn(false);
+
+        when(cuentaContableRepository.existsByPadreId(1L)).thenReturn(true);
+        assertThrows(IllegalStateException.class, () -> service.editarCuenta(
+                1L, new CuentaContableRequest(null, "1", "Activo Total", TipoCuentaContable.PASIVO, false)
+        ));
+        assertThrows(IllegalStateException.class, () -> service.editarCuenta(
+                1L, new CuentaContableRequest(null, "1", "Activo Total", TipoCuentaContable.ACTIVO, true)
+        ));
+
+        // Renombrar manteniendo tipo e imputable = false funciona
+        CuentaContableResponse res = service.editarCuenta(
+                1L, new CuentaContableRequest(null, "1", "Activo Total", TipoCuentaContable.ACTIVO, false)
+        );
+        assertEquals("1", res.codigo());
+        assertEquals("Activo Total", res.nombre());
+    }
+
+    @Test
+    @DisplayName("desactivarCuenta, activarCuenta y obtenerEntidadActivaEImputable: caminos completos")
+    void estadoYOperabilidad_caminosCompletos() {
+        CuentaContable padre = crearCuenta(1L, null, "1", "Activo", TipoCuentaContable.ACTIVO, false, true);
+        CuentaContable hija = crearCuenta(2L, padre, "1.1", "Caja", TipoCuentaContable.ACTIVO, true, true);
+
+        when(cuentaContableRepository.findByIdAndActivoTrue(2L)).thenReturn(Optional.of(hija));
+        when(cuentaContableRepository.existsByPadreIdAndActivoTrue(2L)).thenReturn(false);
+        when(cuentaAutomaticaRepository.existsByCuentaContableId(2L)).thenReturn(false);
+        when(cuentaFondoRepository.existsByCuentaContableIdAndActivoTrue(2L)).thenReturn(false);
+
+        service.desactivarCuenta(2L);
+        assertFalse(hija.isActivo());
+
+        // Cuenta inactiva falla en obtenerEntidadActivaEImputable
+        when(cuentaContableRepository.findById(2L)).thenReturn(Optional.of(hija));
+        assertThrows(IllegalStateException.class, () -> service.obtenerEntidadActivaEImputable(2L));
+
+        // Reactiva con padre activo y vuelve a ser operable (idempotente si ya está activa)
+        CuentaContableResponse activada = service.activarCuenta(2L);
+        assertTrue(activada.activo());
+        assertTrue(service.activarCuenta(2L).activo());
+        assertSame(hija, service.obtenerEntidadActivaEImputable(2L));
+    }
+
     private CuentaContable crearCuenta(
             Long id, CuentaContable padre, String codigo, String nombre,
             TipoCuentaContable tipo, boolean imputable, boolean activo

@@ -41,7 +41,7 @@ public class DevolucionItem {
     private boolean reingresaStock = true;
 
     // Constructor package-private: solo lo instancia Devolucion
-    public DevolucionItem(
+    DevolucionItem(
             Devolucion devolucion, VentaItem ventaItem, BigDecimal cantidad,
             BigDecimal montoYaDevuelto, boolean reingresaStock
     ) {
