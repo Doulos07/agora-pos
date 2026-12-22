@@ -14,6 +14,8 @@ import com.doulos.agora_pos.contabilidad.service.CuentaContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,11 +46,22 @@ public class MovimientoFondoService {
         Long origenId = dto.cuentaFondoOrigenId();
         Long destinoId = dto.cuentaFondoDestinoId();
 
-        // Válido extremo requerido según el tipo antes de tocar la BD
+        boolean esGestorTesoreria = tienePermisoTesoreria(usuario);
+        // APORTE, RETIRO e INGRESO son movimientos de tesorería exclusivos de gestión
+        if (esTipoSoloTesoreria(tipo) && !esGestorTesoreria) {
+            throw new AccessDeniedException("No tenés permisos para registrar movimientos de tipo " + tipo);
+        }
+
+        // Válida extremos requeridos según el tipo antes de tocar la BD
         tipo.validarExtremos(origenId, destinoId, dto.cuentaContableContrapartidaId());
 
         // Exige y bloquea (FOR SHARE) la sesión de caja antes de bloquear fondos (orden global)
         SesionCaja sesionCaja = resolverSesionCajaSiAplica(origenId, destinoId);
+
+        // Un cajero con cajas:operar solo puede mover fondos vinculados a una caja física abierta
+        if (sesionCaja == null && !esGestorTesoreria) {
+            throw new AccessDeniedException("No tenés permisos para operar fondos de tesorería fuera de una caja física");
+        }
 
         BigDecimal monto = dto.monto().setScale(2, RoundingMode.HALF_UP);
 
@@ -104,5 +117,17 @@ public class MovimientoFondoService {
         return cajaService.buscarPorCuentaFondoId(fondoId)
                 .map(sesionCajaService::exigirSesionAbiertaPorCaja)
                 .orElse(null);
+    }
+
+    private boolean esTipoSoloTesoreria(TipoMovimientoFondo tipo) {
+        return tipo == TipoMovimientoFondo.APORTE
+                || tipo == TipoMovimientoFondo.RETIRO
+                || tipo == TipoMovimientoFondo.INGRESO;
+    }
+
+    private boolean tienePermisoTesoreria(Usuario usuario) {
+        return usuario.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "cajas:gestionar".equals(auth) || "contabilidad:gestionar".equals(auth));
     }
 }

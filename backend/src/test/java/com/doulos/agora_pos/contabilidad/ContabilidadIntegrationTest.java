@@ -223,6 +223,49 @@ class ContabilidadIntegrationTest {
         assertEquals(0, new BigDecimal("100.00").compareTo(saldoFondo));
     }
 
+    @Test
+    @DisplayName("CRUD-CAJ-01: editar nombre, bloquear baja con caja activa y desactivar/reactivar con saldo 0")
+    void abmCuentaFondo_contraPostgresTest_validaDependenciasYSaldo() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+        Long ccId = crearCuentaContable(token, "1.1.76.01", "Caja ABM Fondo Test", "ACTIVO");
+        Long fondoId = postYExtraerId(token, "/api/contabilidad/cuentas-fondo",
+                "{\"cuentaContableId\":" + ccId + ",\"nombre\":\"Fondo ABM\",\"tipo\":\"EFECTIVO\"}");
+
+        // Edita nombre
+        mockMvc.perform(put("/api/contabilidad/cuentas-fondo/{id}", fondoId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Fondo ABM Editado\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Fondo ABM Editado"));
+
+        // Vincula caja activa -> bloquea baja del fondo con 409
+        Long cajaId = postYExtraerId(token, "/api/cajas",
+                "{\"nombre\":\"Caja ABM Test\",\"cuentaFondoId\":" + fondoId + "}");
+        mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/{id}/desactivar", fondoId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict());
+
+        // Desactiva caja -> permite desactivar y reactivar el fondo (saldo == 0)
+        mockMvc.perform(patch("/api/cajas/{id}/desactivar", cajaId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/{id}/desactivar", fondoId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/contabilidad/cuentas-fondo")
+                        .header("Authorization", "Bearer " + token)
+                        .param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + fondoId + ")]").doesNotExist());
+
+        mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/{id}/activar", fondoId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+    }
+
     private Long postYExtraerId(String token, String url, String json) throws Exception {
         MvcResult res = mockMvc.perform(post(url)
                         .header("Authorization", "Bearer " + token)

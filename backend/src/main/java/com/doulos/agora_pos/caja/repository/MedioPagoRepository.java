@@ -14,4 +14,6 @@ public interface MedioPagoRepository extends JpaRepository<MedioPago, Long> {
     List<MedioPago> findByActivoTrueOrderByNombreAsc();
 
     List<MedioPago> findAllByOrderByNombreAsc();
+
+    boolean existsByCuentaFondoIdAndActivoTrue(Long cuentaFondoId);
 }

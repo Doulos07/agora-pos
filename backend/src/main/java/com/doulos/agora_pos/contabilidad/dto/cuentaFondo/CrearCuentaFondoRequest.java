@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-public record CuentaFondoCrearDTO(
+public record CrearCuentaFondoRequest(
         @NotNull(message = "Se requiere cuenta contable")
         @Positive(message = "El ID de la cuenta contable debe ser mayor a 0")
         Long cuentaContableId,

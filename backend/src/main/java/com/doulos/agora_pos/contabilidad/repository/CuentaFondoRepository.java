@@ -13,6 +13,7 @@ import java.util.Optional;
 
 public interface CuentaFondoRepository extends JpaRepository<CuentaFondo, Long> {
 
+    boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Long id);
     boolean existsByNombreIgnoreCase(String nombre);
 
     // Verifica que la cuenta contable no esté asignada a otro fondo (RN-CON-08)
@@ -20,7 +21,8 @@ public interface CuentaFondoRepository extends JpaRepository<CuentaFondo, Long> 
 
     boolean existsByCuentaContableIdAndActivoTrue(Long cuentaContableId);
 
-    List<CuentaFondo> findByActivoTrue();
+    List<CuentaFondo> findByActivoTrueOrderByNombreAsc();
+    List<CuentaFondo> findAllByOrderByNombreAsc();
 
     // Proyecta solo IDs ordenados para bloquear luego con FOR UPDATE sin contaminar caché L1
     @Query("""

@@ -1,7 +1,8 @@
 package com.doulos.agora_pos.contabilidad.controller;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponseDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoActualizarRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponse;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
@@ -21,9 +22,10 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,8 +47,8 @@ class CuentaFondoControllerTest {
     @Test
     @DisplayName("GET /api/contabilidad/cuentas-fondo y /{id}: responde 200 y 404")
     void listarYObtener_codigosHttp() throws Exception {
-        CuentaFondoResponseDTO dto = new CuentaFondoResponseDTO(1L, 10L, "Caja 1", TipoCuentaFondo.EFECTIVO, BigDecimal.ZERO, true);
-        when(service.obtenerListaCuentaFondo()).thenReturn(List.of(dto));
+        CuentaFondoResponse dto = new CuentaFondoResponse(1L, 10L, "Caja 1", TipoCuentaFondo.EFECTIVO, BigDecimal.ZERO, true);
+        when(service.obtenerListaCuentaFondo(false)).thenReturn(List.of(dto));
         when(service.obtenerCuentaId(1L)).thenReturn(dto);
         when(service.obtenerCuentaId(99L)).thenThrow(new EntityNotFoundException("No encontrada"));
 
@@ -66,8 +68,8 @@ class CuentaFondoControllerTest {
     @DisplayName("POST /api/contabilidad/cuentas-fondo: valores en borde válido (id=1, nombre=255) devuelven 201")
     void crear_bordeValido_devuelve201() throws Exception {
         String nombre255 = "F".repeat(255);
-        when(service.crearCuenta(any(CuentaFondoCrearDTO.class)))
-                .thenReturn(new CuentaFondoResponseDTO(1L, 1L, nombre255, TipoCuentaFondo.BANCO, BigDecimal.ZERO, true));
+        when(service.crearCuenta(any(CrearCuentaFondoRequest.class)))
+                .thenReturn(new CuentaFondoResponse(1L, 1L, nombre255, TipoCuentaFondo.BANCO, BigDecimal.ZERO, true));
 
         mockMvc.perform(post("/api/contabilidad/cuentas-fondo")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -110,5 +112,29 @@ class CuentaFondoControllerTest {
                         .content("{\"cuentaContableId\": 10, \"nombre\": \"Caja 2\", \"tipo\": \"EFECTIVO\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    @DisplayName("PUT y PATCH activar/desactivar: validan @Valid y responden 200/204/400")
+    void editarYEstados_codigosHttp() throws Exception {
+        when(service.editarCuenta(eq(1L), any(CuentaFondoActualizarRequest.class)))
+                .thenReturn(new CuentaFondoResponse(1L, 10L, "Caja Renombrada", TipoCuentaFondo.EFECTIVO, BigDecimal.ZERO, true));
+
+        mockMvc.perform(put("/api/contabilidad/cuentas-fondo/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Caja Renombrada\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Caja Renombrada"));
+
+        mockMvc.perform(put("/api/contabilidad/cuentas-fondo/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.nombre").exists());
+
+        mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/1/activar")).andExpect(status().isNoContent());
+        mockMvc.perform(patch("/api/contabilidad/cuentas-fondo/1/desactivar")).andExpect(status().isNoContent());
+        verify(service).activarCuenta(1L);
+        verify(service).desactivarCuenta(1L);
     }
 }

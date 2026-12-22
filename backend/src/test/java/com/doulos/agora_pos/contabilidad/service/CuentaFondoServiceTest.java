@@ -1,7 +1,9 @@
 package com.doulos.agora_pos.contabilidad.service;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponseDTO;
+import com.doulos.agora_pos.contabilidad.domain.ValidadorBajaCuentaFondo;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoActualizarRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -18,7 +20,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -38,14 +39,17 @@ class CuentaFondoServiceTest {
     @Mock private CuentaFondoRepository cuentaFondoRepository;
     @Mock private CuentaContableService cuentaContableService;
     @Mock private LineaAsientoRepository lineaAsientoRepository;
+    @Mock private ValidadorBajaCuentaFondo validadorBaja;
 
-    @InjectMocks
     private CuentaFondoService service;
-
     private CuentaContable cuentaActivo;
 
     @BeforeEach
     void setUp() {
+        // Instancia explícitamente para pasar List<ValidadorBajaCuentaFondo> al constructor
+        service = new CuentaFondoService(
+                cuentaFondoRepository, cuentaContableService, lineaAsientoRepository, List.of(validadorBaja)
+        );
         cuentaActivo = CuentaContable.builder()
                 .id(10L)
                 .codigo("1.1.01.01")
@@ -59,7 +63,7 @@ class CuentaFondoServiceTest {
     @Test
     @DisplayName("crearCuenta: cuenta ACTIVO libre crea fondo con nombre recortado y saldo 0")
     void crearCuenta_valida_guardaConSaldoCero() {
-        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja Principal", TipoCuentaFondo.EFECTIVO);
+        CrearCuentaFondoRequest dto = new CrearCuentaFondoRequest(10L, "Caja Principal", TipoCuentaFondo.EFECTIVO);
         when(cuentaFondoRepository.existsByNombreIgnoreCase(dto.nombre())).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(10L)).thenReturn(false);
         when(cuentaContableService.obtenerEntidadActivaEImputable(10L)).thenReturn(cuentaActivo);
@@ -69,7 +73,7 @@ class CuentaFondoServiceTest {
             return f;
         });
 
-        CuentaFondoResponseDTO res = service.crearCuenta(dto);
+        CuentaFondoResponse res = service.crearCuenta(dto);
 
         assertEquals(1L, res.id());
         assertEquals("Caja Principal", res.nombre());
@@ -80,7 +84,7 @@ class CuentaFondoServiceTest {
     @Test
     @DisplayName("RN-CON-08: rechaza nombre duplicado o cuenta contable ya asignada con 409")
     void crearCuenta_duplicados_lanzaConflict() {
-        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja 1", TipoCuentaFondo.EFECTIVO);
+        CrearCuentaFondoRequest dto = new CrearCuentaFondoRequest(10L, "Caja 1", TipoCuentaFondo.EFECTIVO);
 
         when(cuentaFondoRepository.existsByNombreIgnoreCase("Caja 1")).thenReturn(true);
         BusinessException exNombre = assertThrows(BusinessException.class, () -> service.crearCuenta(dto));
@@ -100,7 +104,7 @@ class CuentaFondoServiceTest {
     void crearCuenta_tipoDistintoDeActivo_lanzaIllegalArgument(TipoCuentaContable tipoInvalido) {
         CuentaContable cuentaInvalida = CuentaContable.builder()
                 .id(20L).codigo("2.1").nombre("Otra").tipo(tipoInvalido).imputable(true).activo(true).build();
-        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(20L, "Fondo Inválido", TipoCuentaFondo.BANCO);
+        CrearCuentaFondoRequest dto = new CrearCuentaFondoRequest(20L, "Fondo Inválido", TipoCuentaFondo.BANCO);
 
         when(cuentaFondoRepository.existsByNombreIgnoreCase("Fondo Inválido")).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(20L)).thenReturn(false);
@@ -195,7 +199,7 @@ class CuentaFondoServiceTest {
     @Test
     @DisplayName("RN-CON-10: rechaza crear fondo sobre cuenta contable que ya tiene movimientos (409)")
     void crearCuenta_cuentaConMovimientosPrevios_lanzaConflict() {
-        CuentaFondoCrearDTO dto = new CuentaFondoCrearDTO(10L, "Caja Tarde", TipoCuentaFondo.EFECTIVO);
+        CrearCuentaFondoRequest dto = new CrearCuentaFondoRequest(10L, "Caja Tarde", TipoCuentaFondo.EFECTIVO);
         when(cuentaFondoRepository.existsByNombreIgnoreCase("Caja Tarde")).thenReturn(false);
         when(cuentaFondoRepository.existsByCuentaContableId(10L)).thenReturn(false);
         when(lineaAsientoRepository.existsByCuentaContableId(10L)).thenReturn(true);
@@ -236,6 +240,55 @@ class CuentaFondoServiceTest {
         when(cuentaFondoRepository.findIdsPorCuentaContableIdsOrdenados(exceso.keySet()))
                 .thenReturn(List.of(CuentaFondoRepository.FondoContableProjection.of(1L, 10L)));
         assertThrows(IllegalStateException.class, () -> service.impactarSiSonFondos(exceso));
+    }
+
+    @Test
+    @DisplayName("obtenerListaCuentaFondo y editarCuenta: filtran por soloActivos, validan nombre duplicado y actualizan")
+    void listarYEditarCuenta() {
+        CuentaFondo fondo = crearFondo(1L, TipoCuentaFondo.EFECTIVO, "0.00", true);
+        when(cuentaFondoRepository.findByActivoTrueOrderByNombreAsc()).thenReturn(List.of(fondo));
+        when(cuentaFondoRepository.findAllByOrderByNombreAsc()).thenReturn(List.of(fondo));
+
+        assertEquals(1, service.obtenerListaCuentaFondo(true).size());
+        assertEquals(1, service.obtenerListaCuentaFondo(false).size());
+
+        when(cuentaFondoRepository.findById(1L)).thenReturn(Optional.of(fondo));
+        when(cuentaFondoRepository.existsByNombreIgnoreCaseAndIdNot("Duplicado", 1L)).thenReturn(true);
+        assertEquals(HttpStatus.CONFLICT,
+                assertThrows(BusinessException.class, () -> service.editarCuenta(1L, new CuentaFondoActualizarRequest("Duplicado"))).getStatus());
+
+        when(cuentaFondoRepository.existsByNombreIgnoreCaseAndIdNot("Caja Principal", 1L)).thenReturn(false);
+        CuentaFondoResponse editada = service.editarCuenta(1L, new CuentaFondoActualizarRequest("  Caja Principal  "));
+        assertEquals("Caja Principal", editada.nombre());
+    }
+
+    @Test
+    @DisplayName("desactivarCuenta y activarCuenta: exigen saldo 0, sin dependencias activas y cuenta contable operable")
+    void desactivarYActivarCuenta() {
+        CuentaFondo conSaldo = crearFondo(1L, TipoCuentaFondo.EFECTIVO, "10.00", true);
+        when(cuentaFondoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(conSaldo));
+        assertEquals(HttpStatus.CONFLICT,
+                assertThrows(BusinessException.class, () -> service.desactivarCuenta(1L)).getStatus());
+        assertTrue(conSaldo.isActivo());
+
+        CuentaFondo enCero = crearFondo(2L, TipoCuentaFondo.BANCO, "0.00", true);
+        when(cuentaFondoRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(enCero));
+        doThrow(BusinessException.conflict("Medio activo")).when(validadorBaja).validarDesactivacion(2L);
+        assertEquals(HttpStatus.CONFLICT,
+                assertThrows(BusinessException.class, () -> service.desactivarCuenta(2L)).getStatus());
+
+        doNothing().when(validadorBaja).validarDesactivacion(2L);
+        service.desactivarCuenta(2L);
+        assertFalse(enCero.isActivo());
+
+        // No reactiva si la cuenta contable está inactiva
+        cuentaActivo.setActivo(false);
+        when(cuentaFondoRepository.findById(2L)).thenReturn(Optional.of(enCero));
+        assertThrows(IllegalStateException.class, () -> service.activarCuenta(2L));
+
+        cuentaActivo.setActivo(true);
+        service.activarCuenta(2L);
+        assertTrue(enCero.isActivo());
     }
 
     private CuentaFondo crearFondo(Long id, TipoCuentaFondo tipo, String saldo, boolean activo) {

@@ -6,7 +6,7 @@ import com.doulos.agora_pos.clientes.entity.Cliente;
 import com.doulos.agora_pos.clientes.repository.ClienteRepository;
 import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableRequest;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
 import com.doulos.agora_pos.contabilidad.dto.reconciliacion.ReporteReconciliacionResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
@@ -70,7 +70,7 @@ class ClientesIntegrationTest {
         )).id();
         cuentaAutomaticaService.asignarCuenta(ConceptoContable.DEUDORES, ccDeudoresId);
 
-        Long fondoCajaId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(
+        Long fondoCajaId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(
                 ccCajaId, "Fondo Caja Clientes Test", TipoCuentaFondo.EFECTIVO
         )).id();
         Long cajaId = cajaService.crearCaja(new CrearCajaRequest("Caja Clientes Test", "Salón", fondoCajaId)).id();

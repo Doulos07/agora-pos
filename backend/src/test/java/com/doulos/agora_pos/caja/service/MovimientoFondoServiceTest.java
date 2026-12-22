@@ -1,5 +1,7 @@
 package com.doulos.agora_pos.caja.service;
 
+import com.doulos.agora_pos.auth.entity.Permiso;
+import com.doulos.agora_pos.auth.entity.Rol;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.caja.dto.movimientoFondo.MovimientoFondoRequest;
 import com.doulos.agora_pos.caja.dto.movimientoFondo.MovimientoFondoResponse;
@@ -29,10 +31,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -63,7 +67,11 @@ class MovimientoFondoServiceTest {
 
     @BeforeEach
     void setUp() {
-        usuario = Usuario.builder().id(1L).nombreCompleto("Tesorero").email("tes@agora.local").activo(true).build();
+        Permiso permGestionar = Permiso.builder().id(1L).codigo("cajas:gestionar").modulo("CAJAS").build();
+        Rol rolTesorero = Rol.builder().id(1L).nombre("ADMIN").permisos(Set.of(permGestionar)).build();
+        usuario = Usuario.builder()
+                .id(1L).nombreCompleto("Tesorero").email("tes@agora.local").activo(true)
+                .roles(Set.of(rolTesorero)).build();
         ccOrigen = crearCuenta(1L, "1.1.01.01", "Caja Fuerte", TipoCuentaContable.ACTIVO);
         ccDestino = crearCuenta(2L, "1.1.01.02", "Caja 1", TipoCuentaContable.ACTIVO);
         ccPatrimonio = crearCuenta(3L, "3.1.01", "Capital", TipoCuentaContable.PATRIMONIO_NETO);
@@ -238,6 +246,51 @@ class MovimientoFondoServiceTest {
         List<PartidaContable> partidas = captor.getValue().generarPartidas(null);
         assertEquals(ccPatrimonio, partidas.get(0).cuenta());
         assertEquals(ccOrigen, partidas.get(1).cuenta());
+    }
+
+    @Test
+    @DisplayName("RBAC: cajero solo puede registrar GASTO/TRANSFERENCIA en caja física abierta y se bloquea tesorería (403)")
+    void registrarMovimiento_permisosCajero_bloqueaTesoreriaYPermiteCajaFisica() {
+        Permiso permOperar = Permiso.builder().id(2L).codigo("cajas:operar").modulo("CAJAS").build();
+        Rol rolCajero = Rol.builder().id(2L).nombre("CAJERO").permisos(Set.of(permOperar)).build();
+        Usuario cajero = Usuario.builder()
+                .id(2L).nombreCompleto("Cajero").email("caj@agora.local").activo(true)
+                .roles(Set.of(rolCajero)).build();
+
+        when(movimientoFondoRepository.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+
+        // APORTE y RETIRO bloqueados para cajero antes de tocar BD
+        assertThrows(AccessDeniedException.class, () -> service.registrarMovimiento(
+                new MovimientoFondoRequest(UUID.randomUUID(), TipoMovimientoFondo.APORTE, null, 10L, 3L, new BigDecimal("100.00"), "Aporte"),
+                cajero
+        ));
+        assertThrows(AccessDeniedException.class, () -> service.registrarMovimiento(
+                new MovimientoFondoRequest(UUID.randomUUID(), TipoMovimientoFondo.RETIRO, 10L, null, 3L, new BigDecimal("100.00"), "Retiro"),
+                cajero
+        ));
+
+        // TRANSFERENCIA entre fondos de tesorería (sin caja física) bloqueada para cajero
+        when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.empty());
+        when(cajaService.buscarPorCuentaFondoId(20L)).thenReturn(Optional.empty());
+        assertThrows(AccessDeniedException.class, () -> service.registrarMovimiento(
+                new MovimientoFondoRequest(UUID.randomUUID(), TipoMovimientoFondo.TRANSFERENCIA, 10L, 20L, null, new BigDecimal("100.00"), "Tesorería"),
+                cajero
+        ));
+
+        // GASTO desde caja física con sesión abierta permitido para cajero
+        Caja caja = Caja.builder().id(1L).nombre("Caja 1").cuentaFondo(fondoMenor).activo(true).build();
+        SesionCaja sesion = SesionCaja.builder().id(5L).caja(caja).estado(EstadoCaja.ABIERTA).build();
+        when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.of(caja));
+        when(sesionCajaService.exigirSesionAbiertaPorCaja(caja)).thenReturn(sesion);
+        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoMenor);
+        when(cuentaContableService.obtenerEntidadActivaEImputable(4L)).thenReturn(ccEgreso);
+        when(movimientoFondoRepository.save(any(MovimientoFondo.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MovimientoFondoResponse ok = service.registrarMovimiento(
+                new MovimientoFondoRequest(UUID.randomUUID(), TipoMovimientoFondo.GASTO, 10L, null, 4L, new BigDecimal("50.00"), "Gasto caja"),
+                cajero
+        );
+        assertEquals(5L, ok.sesionCajaId());
     }
 
     private CuentaContable crearCuenta(Long id, String codigo, String nombre, TipoCuentaContable tipo) {

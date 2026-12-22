@@ -25,6 +25,5 @@ public record CrearDevolucionRequest(
         String motivo,
 
         @NotEmpty(message = "La devolución debe tener al menos un ítem")
-        @Valid
-        List<CrearDevolucionItemRequest> items
+        List<@NotNull @Valid CrearDevolucionItemRequest> items
 ) {}

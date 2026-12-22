@@ -17,4 +17,6 @@ public interface CajaRepository extends JpaRepository<Caja, Long> {
     boolean existsByCuentaFondoIdAndIdNot(Long cuentaFondoId, Long id);
 
     Optional<Caja> findByCuentaFondoId(Long cuentaFondoId);
+
+    boolean existsByCuentaFondoIdAndActivoTrue(Long cuentaFondoId);
 }

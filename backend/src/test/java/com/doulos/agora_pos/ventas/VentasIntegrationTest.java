@@ -21,8 +21,9 @@ import com.doulos.agora_pos.clientes.dto.cliente.CrearClienteRequest;
 import com.doulos.agora_pos.clientes.entity.Cliente;
 import com.doulos.agora_pos.clientes.repository.ClienteRepository;
 import com.doulos.agora_pos.clientes.service.ClienteService;
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableRequest;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
 import com.doulos.agora_pos.contabilidad.dto.reconciliacion.ReporteReconciliacionResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
@@ -50,10 +51,12 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -81,6 +84,7 @@ class VentasIntegrationTest {
     @Autowired private ClienteRepository clienteRepository;
     @Autowired private ReconciliacionService reconciliacionService;
     @Autowired private EntityManager entityManager;
+    @Autowired private ConfiguracionLocalService configuracionLocalService;
 
     @Test
     @DisplayName("Ciclo HTTP: venta mixta idempotente -> devolución parcial -> bloqueo anulación -> anulación limpia -> RN-CON-10")
@@ -96,7 +100,7 @@ class VentasIntegrationTest {
         cuentaAutomaticaService.asignarCuenta(ConceptoContable.AJUSTES_STOCK, crearCuenta("5.1.44.02", "Ajustes Test", TipoCuentaContable.EGRESO));
 
         Long ccCaja = crearCuenta("1.1.44.03", "Caja Ventas Test", TipoCuentaContable.ACTIVO);
-        Long fondoCajaId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(ccCaja, "Fondo Caja Ventas Test", TipoCuentaFondo.EFECTIVO)).id();
+        Long fondoCajaId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(ccCaja, "Fondo Caja Ventas Test", TipoCuentaFondo.EFECTIVO)).id();
         Long cajaId = cajaService.crearCaja(new CrearCajaRequest("Caja Ventas Test", "Salón", fondoCajaId)).id();
         Long sesionId = sesionCajaService.abrirSesion(new CrearSesionCajaRequest(cajaId, BigDecimal.ZERO), admin).id();
 
@@ -232,8 +236,8 @@ class VentasIntegrationTest {
 
         Long ccCaja = crearCuenta("1.1.45.02", "Caja Promo Test", TipoCuentaContable.ACTIVO);
         Long ccBanco = crearCuenta("1.1.45.03", "Banco Promo Test", TipoCuentaContable.ACTIVO);
-        Long fondoCajaId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(ccCaja, "Fondo Caja Promo", TipoCuentaFondo.EFECTIVO)).id();
-        Long fondoBancoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(ccBanco, "Fondo Banco Promo", TipoCuentaFondo.BANCO)).id();
+        Long fondoCajaId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(ccCaja, "Fondo Caja Promo", TipoCuentaFondo.EFECTIVO)).id();
+        Long fondoBancoId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(ccBanco, "Fondo Banco Promo", TipoCuentaFondo.BANCO)).id();
         Long cajaId = cajaService.crearCaja(new CrearCajaRequest("Caja Promo Test", "Salón", fondoCajaId)).id();
         Long sesionId = sesionCajaService.abrirSesion(new CrearSesionCajaRequest(cajaId, BigDecimal.ZERO), admin).id();
 
@@ -311,6 +315,125 @@ class VentasIntegrationTest {
         entityManager.flush();
         ReporteReconciliacionResponse reporte = reconciliacionService.ejecutarAhora();
         assertTrue(reporte.consistente(), () -> "Discrepancias: " + reporte.discrepancias());
+    }
+
+    @Test
+    @DisplayName("REP-CON-01: liquida ventas confirmadas por rubro descontando devoluciones y excluyendo anuladas")
+    void liquidacionPorRubro_contraPostgresTest_descuentaDevolucionesYExcluyeAnuladas() throws Exception {
+        String token = obtenerAccessTokenAdmin();
+        Usuario admin = usuarioRepository.findByEmailWithRolesAndPermisos("admin@agora.local").orElseThrow();
+
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.VENTAS, crearCuenta("4.1.46.01", "Ventas Rep Test", TipoCuentaContable.INGRESO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.MERCADERIAS, crearCuenta("1.1.46.01", "Mercaderías Rep Test", TipoCuentaContable.ACTIVO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.CMV, crearCuenta("5.1.46.01", "CMV Rep Test", TipoCuentaContable.EGRESO));
+        cuentaAutomaticaService.asignarCuenta(ConceptoContable.AJUSTES_STOCK, crearCuenta("5.1.46.02", "Ajustes Rep Test", TipoCuentaContable.EGRESO));
+
+        Long ccCaja = crearCuenta("1.1.46.02", "Caja Rep Test", TipoCuentaContable.ACTIVO);
+        Long fondoCajaId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(ccCaja, "Fondo Caja Rep", TipoCuentaFondo.EFECTIVO)).id();
+        Long cajaId = cajaService.crearCaja(new CrearCajaRequest("Caja Rep Test", "Salón", fondoCajaId)).id();
+        Long sesionId = sesionCajaService.abrirSesion(new CrearSesionCajaRequest(cajaId, BigDecimal.ZERO), admin).id();
+
+        Long medioEfectivoId = medioPagoService.crear(new CrearMedioPagoRequest(
+                "Efectivo Rep Test", null, null, false, true, BigDecimal.ZERO, BigDecimal.ZERO
+        )).id();
+
+        Long catId = categoriaService.crear(new CategoriaRequest("Cat Rep Test")).id();
+        Long rubAlmacenId = rubroService.crear(new RubroRequest("ZZ-Almacén Rep")).id();
+        Long rubVerduleriaId = rubroService.crear(new RubroRequest("ZZ-Verdulería Rep")).id();
+
+        Long prodAlmacenId = productoService.crear(new CrearProductoRequest(
+                "SKU-REP-01", "Arroz Rep", catId, rubAlmacenId, null, UnidadMedida.UNIDAD,
+                new BigDecimal("600.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE
+        )).id();
+        movimientoStockService.registrarAjuste(
+                new RegistrarAjusteStockRequest(prodAlmacenId, DireccionMovimientoStock.ENTRADA, new BigDecimal("10"), "Inicial"), admin
+        );
+
+        // Venta 1: 3u Almacén ($3000, CMV $1800) + ítem libre Verdulería ($500, CMV $0)
+        MvcResult v1 = mockMvc.perform(post("/api/ventas")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idempotencyKey": "%s",
+                                  "sesionCajaId": %d,
+                                  "items": [
+                                    {"productoId": %d, "cantidad": 3},
+                                    {"descripcion": "Papa 1kg", "rubroId": %d, "cantidad": 1, "precioUnitario": 500.00}
+                                  ],
+                                  "pagos": [{"medioPagoId": %d, "montoBase": 3500.00, "omitirAjuste": false}]
+                                }
+                                """.formatted(UUID.randomUUID(), sesionId, prodAlmacenId, rubVerduleriaId, medioEfectivoId)))
+                .andExpect(status().isCreated()).andReturn();
+        Long venta1Id = ((Number) JsonPath.read(v1.getResponse().getContentAsString(), "$.id")).longValue();
+        Long itemAlmacenId = ((Number) JsonPath.read(v1.getResponse().getContentAsString(), "$.items[0].id")).longValue();
+
+        // Devolución 1u Almacén con reingresaStock=true (-$1000 venta, -$600 CMV)
+        mockMvc.perform(post("/api/devoluciones")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idempotencyKey": "%s",
+                                  "ventaId": %d,
+                                  "sesionCajaId": %d,
+                                  "medioPagoId": %d,
+                                  "motivo": "Cambio",
+                                  "items": [{"ventaItemId": %d, "cantidad": 1, "reingresaStock": true}]
+                                }
+                                """.formatted(UUID.randomUUID(), venta1Id, sesionId, medioEfectivoId, itemAlmacenId)))
+                .andExpect(status().isCreated());
+
+        // Devolución 1u Almacén con reingresaStock=false (-$1000 venta, sin revertir CMV)
+        mockMvc.perform(post("/api/devoluciones")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idempotencyKey": "%s",
+                                  "ventaId": %d,
+                                  "sesionCajaId": %d,
+                                  "medioPagoId": %d,
+                                  "motivo": "Roto",
+                                  "items": [{"ventaItemId": %d, "cantidad": 1, "reingresaStock": false}]
+                                }
+                                """.formatted(UUID.randomUUID(), venta1Id, sesionId, medioEfectivoId, itemAlmacenId)))
+                .andExpect(status().isCreated());
+
+        // Venta 2 anulada: no debe computar en la liquidación
+        MvcResult v2 = mockMvc.perform(post("/api/ventas")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idempotencyKey": "%s",
+                                  "sesionCajaId": %d,
+                                  "items": [{"productoId": %d, "cantidad": 2}],
+                                  "pagos": [{"medioPagoId": %d, "montoBase": 2000.00, "omitirAjuste": false}]
+                                }
+                                """.formatted(UUID.randomUUID(), sesionId, prodAlmacenId, medioEfectivoId)))
+                .andExpect(status().isCreated()).andReturn();
+        Long venta2Id = ((Number) JsonPath.read(v2.getResponse().getContentAsString(), "$.id")).longValue();
+        mockMvc.perform(post("/api/ventas/{id}/anular", venta2Id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Anulada rep\"}"))
+                .andExpect(status().isOk());
+
+        entityManager.flush();
+        LocalDate hoy = LocalDate.now(configuracionLocalService.obtenerZonaHoraria());
+
+        // Almacén: $3000 - $2000 = $1000 netas, CMV = $1800 - $600 = $1200, margen = -$200; Verdulería: $500 netas
+        mockMvc.perform(get("/api/reportes/ventas/liquidacion-rubros")
+                        .header("Authorization", "Bearer " + token)
+                        .param("desde", hoy.toString())
+                        .param("hasta", hoy.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rubros[?(@.rubroNombre == 'ZZ-Almacén Rep')].ventasBrutas").value(org.hamcrest.Matchers.contains(3000.0)))
+                .andExpect(jsonPath("$.rubros[?(@.rubroNombre == 'ZZ-Almacén Rep')].devoluciones").value(org.hamcrest.Matchers.contains(2000.0)))
+                .andExpect(jsonPath("$.rubros[?(@.rubroNombre == 'ZZ-Almacén Rep')].ventasNetas").value(org.hamcrest.Matchers.contains(1000.0)))
+                .andExpect(jsonPath("$.rubros[?(@.rubroNombre == 'ZZ-Almacén Rep')].cmvNeto").value(org.hamcrest.Matchers.contains(1200.0)))
+                .andExpect(jsonPath("$.rubros[?(@.rubroNombre == 'ZZ-Verdulería Rep')].ventasNetas").value(org.hamcrest.Matchers.contains(500.0)));
     }
 
     private Long crearCuenta(String codigo, String nombre, TipoCuentaContable tipo) {

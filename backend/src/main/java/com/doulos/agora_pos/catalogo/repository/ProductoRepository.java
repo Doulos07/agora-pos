@@ -35,8 +35,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
         WHERE (:soloActivos = false OR p.activo = true)
           AND (:categoriaId IS NULL OR p.categoria.id = :categoriaId)
           AND (:rubroId IS NULL OR p.rubro.id = :rubroId)
-          AND (:texto IS NULL OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', :texto, '%'))
-               OR LOWER(COALESCE(p.sku, '')) LIKE LOWER(CONCAT('%', :texto, '%')))
+          AND (CAST(:texto AS String) IS NULL
+               OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', CAST(:texto AS String), '%'))
+               OR LOWER(COALESCE(p.sku, '')) LIKE LOWER(CONCAT('%', CAST(:texto AS String), '%')))
         ORDER BY p.nombre ASC
     """)
     List<Producto> buscar(

@@ -22,13 +22,13 @@ public class CobroClienteController {
     private final CobroClienteService cobroClienteService;
 
     @GetMapping("/cliente/{clienteId}")
-    @PreAuthorize("hasAuthority('clientes:gestionar')")
+    @PreAuthorize("hasAnyAuthority('clientes:cobrar', 'clientes:gestionar')")
     public ResponseEntity<List<CobroClienteResponse>> listarPorCliente(@PathVariable Long clienteId) {
         return ResponseEntity.ok(cobroClienteService.listarPorCliente(clienteId));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('clientes:gestionar')")
+    @PreAuthorize("hasAnyAuthority('clientes:cobrar', 'clientes:gestionar')")
     public ResponseEntity<CobroClienteResponse> registrar(
             @Valid @RequestBody RegistrarCobroClienteRequest dto,
             @AuthenticationPrincipal Usuario usuario

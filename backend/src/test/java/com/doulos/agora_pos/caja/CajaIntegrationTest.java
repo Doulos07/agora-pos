@@ -1,7 +1,7 @@
 package com.doulos.agora_pos.caja;
 
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableRequest;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
 import com.doulos.agora_pos.contabilidad.dto.reconciliacion.ReporteReconciliacionResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -63,7 +63,7 @@ class CajaIntegrationTest {
         Long cuentaPatrimonioId = cuentaContableService.crearCuentaContable(new CuentaContableRequest(
                 null, "3.99.01", "Aportes Integración Test", TipoCuentaContable.PATRIMONIO_NETO, true
         )).id();
-        Long fondoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(
+        Long fondoId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(
                 cuentaActivoId, "Fondo Caja Integración", TipoCuentaFondo.EFECTIVO
         )).id();
 
@@ -212,7 +212,7 @@ class CajaIntegrationTest {
         )).id();
         cuentaAutomaticaService.asignarCuenta(ConceptoContable.DIFERENCIA_CAJA, cuentaDifId);
 
-        Long fondoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(
+        Long fondoId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(
                 cuentaCajaId, "Fondo Sobrante Test", TipoCuentaFondo.EFECTIVO
         )).id();
 

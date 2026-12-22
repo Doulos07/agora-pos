@@ -10,7 +10,7 @@ import com.doulos.agora_pos.catalogo.service.CategoriaService;
 import com.doulos.agora_pos.catalogo.service.ProductoService;
 import com.doulos.agora_pos.catalogo.service.RubroService;
 import com.doulos.agora_pos.contabilidad.dto.cuentaContable.CuentaContableRequest;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
 import com.doulos.agora_pos.contabilidad.dto.reconciliacion.ReporteReconciliacionResponse;
 import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -72,7 +72,7 @@ class ComprasIntegrationTest {
         cuentaAutomaticaService.asignarCuenta(ConceptoContable.MERCADERIAS, ccMercaderias);
         cuentaAutomaticaService.asignarCuenta(ConceptoContable.PROVEEDORES, ccProveedores);
 
-        Long fondoBancoId = cuentaFondoService.crearCuenta(new CuentaFondoCrearDTO(
+        Long fondoBancoId = cuentaFondoService.crearCuenta(new CrearCuentaFondoRequest(
                 ccBanco, "Banco Compras Test", TipoCuentaFondo.BANCO
         )).id();
 

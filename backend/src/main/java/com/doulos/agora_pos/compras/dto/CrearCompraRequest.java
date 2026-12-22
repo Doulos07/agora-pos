@@ -19,6 +19,5 @@ public record CrearCompraRequest(
         String nroComprobante,
 
         @NotEmpty(message = "La compra debe tener al menos un ítem")
-        @Valid
-        List<CrearCompraItemRequest> items
+        List<@NotNull @Valid CrearCompraItemRequest> items
 ) {}

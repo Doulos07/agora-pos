@@ -47,6 +47,11 @@ public class ConfiguracionLocalService {
         return obtenerEntidad().getLimiteCreditoDefault();
     }
 
+    @Transactional(readOnly = true)
+    public ZoneId obtenerZonaHoraria() {
+        return obtenerEntidad().getZonaHoraria();
+    }
+
     private ConfiguracionLocal obtenerEntidad() {
         return configuracionLocalRepository.findById(CONFIG_ID)
                 .orElseThrow(() -> new EntityNotFoundException("Configuración del local no inicializada"));

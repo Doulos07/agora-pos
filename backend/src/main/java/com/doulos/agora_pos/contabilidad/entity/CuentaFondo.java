@@ -1,6 +1,7 @@
 package com.doulos.agora_pos.contabilidad.entity;
 
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
+import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -75,6 +76,28 @@ public class CuentaFondo {
             throw new IllegalStateException("Saldo insuficiente en efectivo en '" + this.nombre + "'");
         }
         this.saldoActual = nuevoSaldo;
+    }
+
+    public void actualizarNombre(String nuevoNombre) {
+        if (nuevoNombre == null || nuevoNombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre de la cuenta de fondo es obligatorio");
+        }
+        this.nombre = nuevoNombre.trim();
+    }
+
+    public void activar() {
+        this.cuentaContable.validarOperable();
+        this.activo = true;
+    }
+
+    public void desactivar() {
+        if (this.saldoActual.compareTo(BigDecimal.ZERO) != 0) {
+            throw BusinessException.conflict(
+                    "No se puede desactivar la cuenta de fondo '" + this.nombre
+                            + "' porque tiene saldo pendiente ($" + this.saldoActual + ")"
+            );
+        }
+        this.activo = false;
     }
 
     private void validarMontoPositivo(BigDecimal monto) {

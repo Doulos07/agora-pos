@@ -23,7 +23,7 @@ public class MovimientoFondoController {
     private final MovimientoFondoService movimientoFondoService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('cajas:operar')")
+    @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar', 'contabilidad:gestionar')")
     public ResponseEntity<MovimientoFondoResponse> registrar (
             @Valid @RequestBody MovimientoFondoRequest dto,
             @AuthenticationPrincipal Usuario usuario

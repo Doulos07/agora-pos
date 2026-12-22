@@ -24,8 +24,9 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
         SELECT c FROM Cliente c
         WHERE (:soloActivos = false OR c.activo = true)
           AND (:soloConDeuda = false OR c.saldo > 0)
-          AND (:texto IS NULL OR LOWER(c.nombreCompleto) LIKE LOWER(CONCAT('%', :texto, '%'))
-               OR c.dni LIKE CONCAT('%', :texto, '%'))
+          AND (CAST(:texto AS String) IS NULL
+               OR LOWER(c.nombreCompleto) LIKE LOWER(CONCAT('%', CAST(:texto AS String), '%'))
+               OR c.dni LIKE CONCAT('%', CAST(:texto AS String), '%'))
         ORDER BY c.nombreCompleto ASC
     """)
     List<Cliente> buscar(

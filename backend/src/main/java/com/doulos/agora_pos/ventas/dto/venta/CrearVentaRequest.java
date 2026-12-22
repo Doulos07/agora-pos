@@ -17,10 +17,8 @@ public record CrearVentaRequest(
         Long clienteId,
 
         @NotEmpty(message = "La venta debe tener al menos un ítem")
-        @Valid
-        List<CrearVentaItemRequest> items,
+        List<@NotNull @Valid CrearVentaItemRequest> items,
 
         @NotEmpty(message = "La venta debe tener al menos un medio de pago")
-        @Valid
-        List<CrearVentaPagoRequest> pagos
+        List<@NotNull @Valid CrearVentaPagoRequest> pagos
 ) {}

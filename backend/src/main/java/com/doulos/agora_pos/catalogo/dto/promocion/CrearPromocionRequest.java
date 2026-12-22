@@ -39,6 +39,5 @@ public record CrearPromocionRequest(
 
         OffsetDateTime fechaFin,
 
-        @Valid
-        List<PromocionProductoItemRequest> productos
+        List<@NotNull @Valid PromocionProductoItemRequest> productos
 ) {}

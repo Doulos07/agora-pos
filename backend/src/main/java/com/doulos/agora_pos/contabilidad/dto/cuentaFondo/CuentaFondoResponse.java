@@ -5,7 +5,7 @@ import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 
 import java.math.BigDecimal;
 
-public record CuentaFondoResponseDTO(
+public record CuentaFondoResponse(
         Long id,
         Long cuentaContableId,
         String nombre,
@@ -14,8 +14,8 @@ public record CuentaFondoResponseDTO(
         boolean activo
 ) {
 
-    public static CuentaFondoResponseDTO fromEntity(CuentaFondo c) {
-        return new CuentaFondoResponseDTO(
+    public static CuentaFondoResponse fromEntity(CuentaFondo c) {
+        return new CuentaFondoResponse(
                 c.getId(),
                 c.getCuentaContable().getId(),
                 c.getNombre(),

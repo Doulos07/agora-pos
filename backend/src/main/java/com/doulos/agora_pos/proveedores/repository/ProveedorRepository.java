@@ -24,9 +24,10 @@ public interface ProveedorRepository extends JpaRepository<Proveedor, Long> {
         SELECT p FROM Proveedor p
         WHERE (:soloActivos = false OR p.activo = true)
           AND (:soloConDeuda = false OR p.saldo > 0)
-          AND (:texto IS NULL OR LOWER(p.razonSocial) LIKE LOWER(CONCAT('%', :texto, '%'))
-               OR LOWER(COALESCE(p.nombreFantasia, '')) LIKE LOWER(CONCAT('%', :texto, '%'))
-               OR COALESCE(p.cuit, '') LIKE CONCAT('%', :texto, '%'))
+          AND (CAST(:texto AS String) IS NULL
+               OR LOWER(p.razonSocial) LIKE LOWER(CONCAT('%', CAST(:texto AS String), '%'))
+               OR LOWER(COALESCE(p.nombreFantasia, '')) LIKE LOWER(CONCAT('%', CAST(:texto AS String), '%'))
+               OR COALESCE(p.cuit, '') LIKE CONCAT('%', CAST(:texto AS String), '%'))
         ORDER BY p.razonSocial ASC
     """)
     List<Proveedor> buscar(

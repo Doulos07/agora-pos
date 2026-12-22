@@ -4,6 +4,7 @@ import com.doulos.agora_pos.contabilidad.dto.lineaAsiento.CrearLineaAsientoReque
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -14,7 +15,6 @@ public record CrearAsientoContableRequest(
 
         @NotEmpty(message = "El asiento debe tener al menos dos líneas")
         @Size(min = 2, message = "El asiento debe tener al menos dos líneas")
-        @Valid // Obligatorio para que Spring valide cada LineaAsientoRequest de la lista
-        List<CrearLineaAsientoRequest> lineas
+        List<@NotNull @Valid CrearLineaAsientoRequest> lineas
 ) {
 }

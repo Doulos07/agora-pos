@@ -1,7 +1,9 @@
 package com.doulos.agora_pos.contabilidad.service;
 
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoCrearDTO;
-import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponseDTO;
+import com.doulos.agora_pos.contabilidad.domain.ValidadorBajaCuentaFondo;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CrearCuentaFondoRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoActualizarRequest;
+import com.doulos.agora_pos.contabilidad.dto.cuentaFondo.CuentaFondoResponse;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
@@ -26,21 +28,22 @@ public class CuentaFondoService {
     private final CuentaFondoRepository cuentaFondoRepository;
     private final CuentaContableService cuentaContableService;
     private final LineaAsientoRepository lineaAsientoRepository;
+    private final List<ValidadorBajaCuentaFondo> validadoresBaja;
 
     @Transactional(readOnly = true)
-    public List<CuentaFondoResponseDTO> obtenerListaCuentaFondo() {
+    public List<CuentaFondoResponse> obtenerListaCuentaFondo() {
         return cuentaFondoRepository.findAll().stream()
-                .map(CuentaFondoResponseDTO::fromEntity)
+                .map(CuentaFondoResponse::fromEntity)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public CuentaFondoResponseDTO obtenerCuentaId(Long id) {
-        return CuentaFondoResponseDTO.fromEntity(obtenerCuenta(id));
+    public CuentaFondoResponse obtenerCuentaId(Long id) {
+        return CuentaFondoResponse.fromEntity(obtenerCuenta(id));
     }
 
     @Transactional
-    public CuentaFondoResponseDTO crearCuenta(CuentaFondoCrearDTO dto) {
+    public CuentaFondoResponse crearCuenta(CrearCuentaFondoRequest dto) {
         String nombre = dto.nombre().trim();
         if (cuentaFondoRepository.existsByNombreIgnoreCase(nombre)) {
             throw BusinessException.conflict("Ya existe una cuenta de fondo con nombre '" + nombre + "'");
@@ -63,7 +66,47 @@ public class CuentaFondoService {
                 .tipo(dto.tipo())
                 .build();
 
-        return CuentaFondoResponseDTO.fromEntity(cuentaFondoRepository.save(cuentaFondo));
+        return CuentaFondoResponse.fromEntity(cuentaFondoRepository.save(cuentaFondo));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CuentaFondoResponse> obtenerListaCuentaFondo(boolean soloActivos) {
+        List<CuentaFondo> lista = soloActivos
+                ? cuentaFondoRepository.findByActivoTrueOrderByNombreAsc()
+                : cuentaFondoRepository.findAllByOrderByNombreAsc();
+        return lista.stream()
+                .map(CuentaFondoResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public CuentaFondoResponse editarCuenta(Long id, CuentaFondoActualizarRequest dto) {
+        CuentaFondo fondo = obtenerCuenta(id);
+        String nombre = dto.nombre().trim();
+        if (cuentaFondoRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
+            throw BusinessException.conflict("Ya existe otra cuenta de fondo con nombre '" + nombre + "'");
+        }
+        fondo.actualizarNombre(nombre);
+        return CuentaFondoResponse.fromEntity(fondo);
+    }
+
+    @Transactional
+    public void activarCuenta(Long id) {
+        obtenerCuenta(id).activar();
+    }
+
+    @Transactional
+    public void desactivarCuenta(Long id) {
+        // Bloquea la fila para evitar movimientos concurrentes mientras valida saldo == 0
+        CuentaFondo fondo = cuentaFondoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta de fondo no encontrada con id: " + id));
+        if (!fondo.isActivo()) {
+            return;
+        }
+        for (ValidadorBajaCuentaFondo validador : validadoresBaja) {
+            validador.validarDesactivacion(id);
+        }
+        fondo.desactivar();
     }
 
     @Transactional(readOnly = true)

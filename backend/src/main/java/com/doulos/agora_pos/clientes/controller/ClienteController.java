@@ -21,7 +21,7 @@ public class ClienteController {
     private final ClienteService clienteService;
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('clientes:gestionar', 'ventas:crear')")
+    @PreAuthorize("hasAnyAuthority('clientes:gestionar', 'clientes:cobrar', 'ventas:crear')")
     public ResponseEntity<List<ClienteResponse>> buscar(
             @RequestParam(required = false) String texto,
             @RequestParam(defaultValue = "false") boolean soloActivos,
@@ -31,7 +31,7 @@ public class ClienteController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('clientes:gestionar', 'ventas:crear')")
+    @PreAuthorize("hasAnyAuthority('clientes:gestionar', 'clientes:cobrar', 'ventas:crear')")
     public ResponseEntity<ClienteResponse> obtener(@PathVariable Long id) {
         return ResponseEntity.ok(clienteService.obtener(id));
     }
