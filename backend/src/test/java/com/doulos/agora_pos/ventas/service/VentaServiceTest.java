@@ -336,4 +336,55 @@ class VentaServiceTest {
                 service.anularVenta(42L, new AnularVentaRequest("Sin caja abierta", null), supervisor)
         ).getStatus());
     }
+
+    @Test
+    @DisplayName("CU-VEN-04: simularVenta calcula promos y pagos sin bloquear filas ni persistir")
+    void simularVenta_sinPagosYConPagos_noPersisteNiBloquea() {
+        when(productoService.obtenerActivo(10L)).thenReturn(producto);
+        when(promocionService.evaluarCarrito(any())).thenReturn(Map.of(
+                0, new com.doulos.agora_pos.catalogo.domain.DescuentoAplicado(null, new BigDecimal("300.00"))
+        ));
+
+        // 1. Solo ítems (sin pagos): 2 x $1500 = $3000 bruto - $300 promo = $2700
+        SimularVentaResponse sinPagos = service.simularVenta(
+                new SimularVentaRequest(
+                        List.of(new CrearVentaItemRequest(10L, null, null, null, new BigDecimal("2"), null)),
+                        null
+                ), cajero
+        );
+        assertEquals(new BigDecimal("3000.00"), sinPagos.subtotalBruto());
+        assertEquals(new BigDecimal("300.00"), sinPagos.ahorroPromociones());
+        assertEquals(new BigDecimal("2700.00"), sinPagos.subtotal());
+        assertEquals(new BigDecimal("2700.00"), sinPagos.total());
+        assertTrue(sinPagos.pagos().isEmpty());
+
+        // 2. Con pago de crédito (+10% recargo sobre $2700 = $270 -> $2970)
+        when(medioPagoService.obtenerOperable(2L)).thenReturn(medioCreditoRecargo);
+        SimularVentaResponse conPagos = service.simularVenta(
+                new SimularVentaRequest(
+                        List.of(new CrearVentaItemRequest(10L, null, null, null, new BigDecimal("2"), null)),
+                        List.of(new CrearVentaPagoRequest(2L, new BigDecimal("2700.00"), false))
+                ), cajero
+        );
+        assertEquals(new BigDecimal("270.00"), conPagos.recargoTotal());
+        assertEquals(new BigDecimal("2970.00"), conPagos.total());
+
+        // 3. Descuadre de pagos -> 422 y omitirAjuste sin permiso -> 403
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, assertThrows(BusinessException.class, () ->
+                service.simularVenta(new SimularVentaRequest(
+                        List.of(new CrearVentaItemRequest(10L, null, null, null, new BigDecimal("2"), null)),
+                        List.of(new CrearVentaPagoRequest(2L, new BigDecimal("2000.00"), false))
+                ), cajero)
+        ).getStatus());
+
+        assertThrows(AccessDeniedException.class, () ->
+                service.simularVenta(new SimularVentaRequest(
+                        List.of(new CrearVentaItemRequest(10L, null, null, null, new BigDecimal("2"), null)),
+                        List.of(new CrearVentaPagoRequest(2L, new BigDecimal("2700.00"), true))
+                ), cajero)
+        );
+
+        verify(productoService, never()).obtenerYBloquear(any());
+        verifyNoInteractions(ventaRepository, sesionCajaService, movimientoStockService, cuentaFondoService, asientoContableService);
+    }
 }

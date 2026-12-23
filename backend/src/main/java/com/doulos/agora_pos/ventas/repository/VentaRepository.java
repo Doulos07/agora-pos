@@ -22,9 +22,9 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     @Query("SELECT v FROM Venta v WHERE v.id = :id")
     Optional<Venta> findByIdForUpdate(@Param("id") Long id);
 
-    @EntityGraph(attributePaths = {"sesionCaja", "usuario", "cliente"})
+    @EntityGraph(attributePaths = {"sesionCaja", "sesionCaja.caja", "usuario", "cliente", "anuladaPorUsuario"})
     List<Venta> findBySesionCajaIdOrderByFechaDesc(Long sesionCajaId);
 
-    @EntityGraph(attributePaths = {"sesionCaja", "usuario", "cliente"})
+    @EntityGraph(attributePaths = {"sesionCaja", "sesionCaja.caja", "usuario", "cliente", "anuladaPorUsuario"})
     List<Venta> findByFechaBetweenOrderByFechaDesc(OffsetDateTime desde, OffsetDateTime hasta);
 }

@@ -13,6 +13,7 @@ public record VentaResponse(
         Long id,
         UUID idempotencyKey,
         Long sesionCajaId,
+        String cajaNombre,
         Long usuarioId,
         String usuarioNombre,
         Long clienteId,
@@ -36,11 +37,15 @@ public record VentaResponse(
         List<VentaPagoResponse> pagos = incluirDetalle
                 ? v.getPagos().stream().map(VentaPagoResponse::fromEntity).toList()
                 : List.of();
+        String cajaNombre = (v.getSesionCaja() != null && v.getSesionCaja().getCaja() != null)
+                ? v.getSesionCaja().getCaja().getNombre()
+                : null;
 
         return new VentaResponse(
                 v.getId(),
                 v.getIdempotencyKey(),
                 v.getSesionCaja().getId(),
+                cajaNombre,
                 v.getUsuario().getId(),
                 v.getUsuario().getNombreCompleto(),
                 v.getCliente() != null ? v.getCliente().getId() : null,

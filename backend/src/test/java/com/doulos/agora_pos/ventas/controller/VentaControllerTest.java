@@ -3,9 +3,7 @@ package com.doulos.agora_pos.ventas.controller;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.shared.enums.EstadoOperacion;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
-import com.doulos.agora_pos.ventas.dto.venta.AnularVentaRequest;
-import com.doulos.agora_pos.ventas.dto.venta.CrearVentaRequest;
-import com.doulos.agora_pos.ventas.dto.venta.VentaResponse;
+import com.doulos.agora_pos.ventas.dto.venta.*;
 import com.doulos.agora_pos.ventas.service.VentaService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -151,7 +149,7 @@ class VentaControllerTest {
     @DisplayName("POST /api/ventas/{id}/anular: motivo válido responde 200")
     void anular_valido_devuelve200() throws Exception {
         VentaResponse anulada = new VentaResponse(
-                10L, UUID.randomUUID(), 1L, 1L, "Cajero", null, null,
+                10L, UUID.randomUUID(), 1L, "Caja 1", 1L, "Cajero", null, null,
                 BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.TEN,
                 EstadoOperacion.ANULADA, OffsetDateTime.now(ZoneOffset.UTC),
                 OffsetDateTime.now(ZoneOffset.UTC), "Cajero", "Error", List.of(), List.of()
@@ -165,9 +163,33 @@ class VentaControllerTest {
                 .andExpect(jsonPath("$.estado").value("ANULADA"));
     }
 
+    @Test
+    @DisplayName("POST /api/ventas/simular: responde 200 sin pagos y 400 con items vacíos")
+    void simular_validoEInvalido() throws Exception {
+        SimularVentaResponse resp = new SimularVentaResponse(
+                new BigDecimal("1000.00"), new BigDecimal("100.00"), new BigDecimal("900.00"),
+                BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("900.00"), List.of(), List.of()
+        );
+        when(service.simularVenta(any(SimularVentaRequest.class), eq(usuario))).thenReturn(resp);
+
+        mockMvc.perform(post("/api/ventas/simular")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [{\"productoId\": 10, \"cantidad\": 1}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subtotalBruto").value(1000.00))
+                .andExpect(jsonPath("$.ahorroPromociones").value(100.00))
+                .andExpect(jsonPath("$.total").value(900.00));
+
+        mockMvc.perform(post("/api/ventas/simular")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": []}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.items").exists());
+    }
+
     private VentaResponse crearRespuestaVenta(UUID key) {
         return new VentaResponse(
-                10L, key, 1L, 1L, "Cajero", null, null,
+                10L, key, 1L, "Caja 1", 1L,  "Cajero", null, null,
                 new BigDecimal("1000.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("1000.00"),
                 EstadoOperacion.CONFIRMADA, OffsetDateTime.now(ZoneOffset.UTC), null, null, null, List.of(), List.of()
         );

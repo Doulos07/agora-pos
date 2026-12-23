@@ -278,4 +278,30 @@ public class Venta implements Contabilizable {
 
         return partidas;
     }
+
+    public static Venta paraSimulacion() {
+        return new Venta();
+    }
+
+    // CU-VEN-04: evalúa ítems y pagos con la misma matemática del cobro real (pagos opcionales)
+    public void calcularTotalesSimulacion() {
+        if (this.pagos.isEmpty()) {
+            if (this.items.isEmpty()) {
+                throw BusinessException.unprocessable("La venta debe tener al menos un ítem");
+            }
+            BigDecimal sumaItems = this.items.stream()
+                    .map(VentaItem::getSubtotal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP);
+            if (sumaItems.compareTo(BigDecimal.ZERO) <= 0) {
+                throw BusinessException.unprocessable("El subtotal de la venta debe ser mayor a cero");
+            }
+            this.subtotal = sumaItems;
+            this.descuentoTotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            this.recargoTotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            this.total = sumaItems;
+            return;
+        }
+        calcularYValidarTotales();
+    }
 }

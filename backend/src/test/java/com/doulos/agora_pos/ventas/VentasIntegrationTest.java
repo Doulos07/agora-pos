@@ -146,6 +146,8 @@ class VentasIntegrationTest {
                         .content(ventaJson))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.total").value(3000.00))
+                .andExpect(jsonPath("$.cajaNombre").value("Caja Ventas Test"))
+                .andExpect(jsonPath("$.clienteNombre").value("Sofía Ventas"))
                 .andReturn();
         String v1Body = v1.getResponse().getContentAsString();
         Long ventaId = ((Number) JsonPath.read(v1Body, "$.id")).longValue();

@@ -1,9 +1,7 @@
 package com.doulos.agora_pos.ventas.controller;
 
 import com.doulos.agora_pos.auth.entity.Usuario;
-import com.doulos.agora_pos.ventas.dto.venta.AnularVentaRequest;
-import com.doulos.agora_pos.ventas.dto.venta.CrearVentaRequest;
-import com.doulos.agora_pos.ventas.dto.venta.VentaResponse;
+import com.doulos.agora_pos.ventas.dto.venta.*;
 import com.doulos.agora_pos.ventas.service.VentaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -62,5 +60,14 @@ public class VentaController {
             @AuthenticationPrincipal Usuario usuario
     ) {
         return ResponseEntity.ok(ventaService.anularVenta(id, dto, usuario));
+    }
+
+    @PostMapping("/simular")
+    @PreAuthorize("hasAuthority('ventas:crear')")
+    public ResponseEntity<SimularVentaResponse> simular(
+            @Valid @RequestBody SimularVentaRequest dto,
+            @AuthenticationPrincipal Usuario usuario
+    ) {
+        return ResponseEntity.ok(ventaService.simularVenta(dto, usuario));
     }
 }

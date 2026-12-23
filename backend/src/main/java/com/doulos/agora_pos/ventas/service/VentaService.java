@@ -94,27 +94,15 @@ public class VentaService {
         // Bloquea productos en orden ascendente de ID para evitar deadlocks
         Map<Long, Producto> productos = bloquearProductosDeItems(dto.items());
 
-        // Prepara los ítems y evalúa promociones vigentes sobre el carrito
+        // Prepara ítems y evalúa promociones vigentes sobre el carrito
         List<ItemPreparado> preparados = prepararItems(dto.items(), productos);
-        // Excluye precios especiales (RN-VEN-09/RN-PRO-03) y normaliza bultos estándar a unidades base
-        List<ItemEvaluacionPromocion> paraPromos = preparados.stream()
-                .filter(p -> p.producto() != null)
-                .filter(p -> p.productoCodigo() == null
-                        || p.productoCodigo().getPrecioEspecial() == null
-                        || p.productoCodigo().getPrecioEspecial().compareTo(BigDecimal.ZERO) <= 0)
-                .map(p -> {
-                    int bulto = (p.productoCodigo() != null) ? p.productoCodigo().getUnidadesPorBulto() : 1;
-                    BigDecimal cantidadBase = p.cantidad().multiply(BigDecimal.valueOf(bulto));
-                    return new ItemEvaluacionPromocion(p.indice(), p.producto(), p.producto().getPrecioVenta(), cantidadBase);
-                })
-                .toList();
-        Map<Integer, DescuentoAplicado> descuentos = promocionService.evaluarCarrito(paraPromos);
+        Map<Integer, DescuentoAplicado> descuentos = evaluarPromociones(preparados);
 
         // Resuelve medios de pago y bloquea fondos en orden ascendente
         List<PagoPreparado> pagosPreparados = prepararPagos(dto.pagos(), usuario);
         Map<Long, CuentaFondo> fondosBloqueados = bloquearFondosDePagos(pagosPreparados, sesionCaja);
 
-        // Válida cliente si fue informado o si algún pago es cuenta corriente (RN-FIA-01)
+        // Valida cliente si fue informado o si algún pago es cuenta corriente (RN-FIA-01)
         boolean usaCuentaCorriente = pagosPreparados.stream().anyMatch(p -> p.medioPago().isEsCuentaCorriente());
         if (usaCuentaCorriente && dto.clienteId() == null) {
             throw BusinessException.unprocessable("Una venta con cuenta corriente exige un cliente asignado");
@@ -125,30 +113,10 @@ public class VentaService {
             cliente.validarActivo();
         }
 
-        // Construye la venta completa y válida la matemática del ticket
+        // Construye la venta completa y valida la matemática del ticket
         Venta venta = Venta.iniciar(dto.idempotencyKey(), sesionCaja, usuario, cliente);
-
-        for (ItemPreparado item : preparados) {
-            if (item.producto() != null) {
-                DescuentoAplicado desc = descuentos.get(item.indice());
-                venta.agregarItemProducto(
-                        item.producto(),
-                        item.productoCodigo(),
-                        item.rubro(),
-                        item.cantidad(),
-                        item.precioUnitario(),
-                        desc != null ? desc.promocion() : null,
-                        desc != null ? desc.descuentoMonto() : BigDecimal.ZERO
-                );
-            } else {
-                venta.agregarItemLibre(item.descripcion(), item.rubro(), item.cantidad(), item.precioUnitario());
-            }
-        }
-
-        for (PagoPreparado pago : pagosPreparados) {
-            venta.agregarPago(pago.medioPago(), pago.montoBase(), pago.omitirAjuste());
-        }
-
+        cargarItemsEnVenta(venta, preparados, descuentos);
+        cargarPagosEnVenta(venta, pagosPreparados);
         venta.calcularYValidarTotales();
 
         // Guarda y hace flush para obtener los IDs de VentaItem antes del kardex
@@ -273,6 +241,23 @@ public class VentaService {
         return VentaResponse.fromEntity(venta, true);
     }
 
+    @Transactional(readOnly = true)
+    public SimularVentaResponse simularVenta(SimularVentaRequest dto, Usuario usuario) {
+        Map<Long, Producto> productos = cargarProductosSoloLectura(dto.items());
+        List<ItemPreparado> preparados = prepararItems(dto.items(), productos);
+        Map<Integer, DescuentoAplicado> descuentos = evaluarPromociones(preparados);
+
+        List<CrearVentaPagoRequest> pagosReq = (dto.pagos() != null) ? dto.pagos() : List.of();
+        List<PagoPreparado> pagosPreparados = prepararPagos(pagosReq, usuario);
+
+        Venta simulacion = Venta.paraSimulacion();
+        cargarItemsEnVenta(simulacion, preparados, descuentos);
+        cargarPagosEnVenta(simulacion, pagosPreparados);
+        simulacion.calcularTotalesSimulacion();
+
+        return SimularVentaResponse.fromSimulacion(simulacion);
+    }
+
     private Long resolverFondoReversaEfectivo(Venta venta, Long cuentaFondoReversaId) {
         if (venta.getSesionCaja().getEstado() == EstadoCaja.ABIERTA) {
             return sesionCajaService.exigirSesionAbierta(venta.getSesionCaja().getId())
@@ -384,4 +369,61 @@ public class VentaService {
     ) {}
 
     private record PagoPreparado(MedioPago medioPago, BigDecimal montoBase, boolean omitirAjuste) {}
+
+    private Map<Long, Producto> cargarProductosSoloLectura(List<CrearVentaItemRequest> items) {
+        List<Long> ids = items.stream()
+                .map(CrearVentaItemRequest::productoId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Map<Long, Producto> mapa = new HashMap<>();
+        for (Long id : ids) {
+            mapa.put(id, productoService.obtenerActivo(id));
+        }
+        return mapa;
+    }
+
+    private Map<Integer, DescuentoAplicado> evaluarPromociones(List<ItemPreparado> preparados) {
+        // Excluye precios especiales (RN-VEN-09/RN-PRO-03) y normaliza bultos estándar a unidades base
+        List<ItemEvaluacionPromocion> paraPromos = preparados.stream()
+                .filter(p -> p.producto() != null)
+                .filter(p -> p.productoCodigo() == null
+                        || p.productoCodigo().getPrecioEspecial() == null
+                        || p.productoCodigo().getPrecioEspecial().compareTo(BigDecimal.ZERO) <= 0)
+                .map(p -> {
+                    int bulto = (p.productoCodigo() != null) ? p.productoCodigo().getUnidadesPorBulto() : 1;
+                    BigDecimal cantidadBase = p.cantidad().multiply(BigDecimal.valueOf(bulto));
+                    return new ItemEvaluacionPromocion(p.indice(), p.producto(), p.producto().getPrecioVenta(), cantidadBase);
+                })
+                .toList();
+        return promocionService.evaluarCarrito(paraPromos);
+    }
+
+    private void cargarItemsEnVenta(
+            Venta venta, List<ItemPreparado> preparados, Map<Integer, DescuentoAplicado> descuentos
+    ) {
+        for (ItemPreparado item : preparados) {
+            if (item.producto() != null) {
+                DescuentoAplicado desc = descuentos.get(item.indice());
+                venta.agregarItemProducto(
+                        item.producto(),
+                        item.productoCodigo(),
+                        item.rubro(),
+                        item.cantidad(),
+                        item.precioUnitario(),
+                        desc != null ? desc.promocion() : null,
+                        desc != null ? desc.descuentoMonto() : BigDecimal.ZERO
+                );
+            } else {
+                venta.agregarItemLibre(item.descripcion(), item.rubro(), item.cantidad(), item.precioUnitario());
+            }
+        }
+    }
+
+    private void cargarPagosEnVenta(Venta venta, List<PagoPreparado> pagosPreparados) {
+        for (PagoPreparado pago : pagosPreparados) {
+            venta.agregarPago(pago.medioPago(), pago.montoBase(), pago.omitirAjuste());
+        }
+    }
 }
