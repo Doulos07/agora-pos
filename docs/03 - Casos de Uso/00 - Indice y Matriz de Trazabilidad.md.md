@@ -21,82 +21,85 @@
 
 ## 2. Índice de módulos
 
-| Archivo                                 | Módulo                    | Contenido principal                                                             | Estado      |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------- | ----------- |
-| `01 - CAJ - Cajas y Tesoreria.md`       | Cajas y Tesorería (`CAJ`) | Apertura, cierre con arqueo, movimientos de fondo, ABM cajas y cuentas de fondo | `Borrador`  |
-| `02 - VEN - Ventas y Devoluciones.md`   | Ventas (`VEN`)            | Confirmar venta, anular venta, devoluciones                                     | `Borrador`  |
-| `03 - FIA - Clientes y Fiados.md`       | Clientes y Fiados (`FIA`) | Cobros de cuenta corriente, ABM clientes y límites                              | `Pendiente` |
-| `04 - COM - Proveedores y Compras.md`   | Compras (`COM`)           | Confirmar compra, pagos a proveedor, anular compra, ABM proveedores             | `Pendiente` |
-| `05 - STK - Stock y Precios.md`         | Stock y Catálogo (`STK`)  | Mermas, ajustes, actualización de precios, ABM catálogo                         | `Pendiente` |
-| `06 - PRO - Promociones y Recargos.md`  | Promociones (`PRO`)       | ABM promociones/combos, ABM medios de pago                                      | `Pendiente` |
-| `07 - CON - Contabilidad y Reportes.md` | Contabilidad (`CON`)      | Asientos manuales, plan de cuentas, reportes clave, job de reconciliación       | `Pendiente` |
-| `08 - SEG - Seguridad y Sesiones.md`    | Seguridad (`SEG`)         | Login, refresh/logout, ABM usuarios, roles y permisos                           | `Pendiente` |
+| Archivo | Módulo | Contenido principal | Estado |
+| :--- | :--- | :--- | :--- |
+| `01 - CAJ - Cajas y Tesoreria.md` | Cajas y Tesorería (`CAJ`) | Apertura, cierre con arqueo, movimientos de fondo, ABM cuentas de fondo y cajas físicas | `Testeado` |
+| `02 - VEN - Ventas y Devoluciones.md` | Ventas (`VEN`) | Previsualizar ticket, confirmar venta, anular venta, devoluciones | `Borrador` |
+| `03 - FIA - Clientes y Fiados.md` | Clientes y Fiados (`FIA`) | Cobros de cuenta corriente, ABM clientes y límites | `Testeado` |
+| `04 - COM - Proveedores y Compras.md` | Compras (`COM`) | Confirmar compra, pagos a proveedor, anular compra, ABM proveedores | `Testeado` |
+| `05 - STK - Stock y Precios.md` | Stock y Catálogo (`STK`) | Mermas, ajustes, actualización de precios, ABM catálogo e importación `.xlsx` | `Testeado` |
+| `06 - PRO - Promociones y Recargos.md` | Promociones (`PRO`) | ABM promociones/combos, ABM medios de pago | `Testeado` |
+| `07 - CON - Contabilidad y Reportes.md` | Contabilidad (`CON`) | Asientos manuales, plan de cuentas, configuración local, reportes clave, job de reconciliación | `Testeado` |
+| `08 - SEG - Seguridad y Sesiones.md` | Seguridad (`SEG`) | Login, refresh/logout, ABM usuarios, roles/permisos, historial de auditoría | `Testeado` |
 
 ---
 
 ## 3. Catálogo maestro de operaciones
 
 ### Cajas y Tesorería (`CAJ`)
-| ID            | Operación                               | Tipo   | Actor / Permiso clave     | Archivo    | Estado         |
-| ------------- | --------------------------------------- | ------ | ------------------------- | ---------- | -------------- |
-| `CU-CAJ-01`   | Abrir sesión de caja                    | `CU`   | `VENDEDOR`                | `01 - CAJ` | `implementado` |
-| `CU-CAJ-02`   | Cerrar sesión de caja (arqueo)          | `CU`   | `VENDEDOR`                | `01 - CAJ` | `implementado` |
-| `CU-CAJ-03`   | Registrar movimiento de fondo           | `CU`   | `SUPERADMIN` / según tipo | `01 - CAJ` | `implementado` |
-| `CRUD-CAJ-01` | ABM de cajas físicas y cuentas de fondo | `CRUD` | `SUPERADMIN`              | `01 - CAJ` | `Pendiente`    |
+| ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-CAJ-01` | Abrir sesión de caja | `CU` | `VENDEDOR` | `01 - CAJ` | `Testeado` |
+| `CU-CAJ-02` | Cerrar sesión de caja (arqueo) | `CU` | `VENDEDOR` | `01 - CAJ` | `Testeado` |
+| `CU-CAJ-03` | Registrar movimiento de fondo | `CU` | `SUPERADMIN` / según tipo | `01 - CAJ` | `Testeado` |
+| `CRUD-CAJ-01` | Gestionar cuentas de fondo | `CRUD` | `SUPERADMIN` | `01 - CAJ` | `Testeado` |
+| `CRUD-CAJ-02` | Gestionar cajas físicas | `CRUD` | `SUPERADMIN` | `01 - CAJ` | `Testeado` |
 
 ### Ventas y Devoluciones (`VEN`)
-| ID          | Operación                                             | Tipo | Actor / Permiso clave                         | Archivo    | Estado      |
-| ----------- | ----------------------------------------------------- | ---- | --------------------------------------------- | ---------- | ----------- |
-| `CU-VEN-01` | Confirmar venta                                       | `CU` | `VENDEDOR` (`ventas:crear`)                   | `02 - VEN` | `Pendiente` |
-| `CU-VEN-02` | Anular venta                                          | `CU` | `SUPERVISOR` / `SUPERADMIN` (`ventas:anular`) | `02 - VEN` | `Pendiente` |
-| `CU-VEN-03` | Registrar devolución de venta                         | `CU` | `devoluciones:crear`                          | `02 - VEN` | `Pendiente` |
-| `CU-VEN-04` | Previsualizar ticket de venta (simulación de carrito) | `CU` | `VENDEDOR` (`ventas:crear`)                   | `02 - VEN` | `Borrador`  |
+| ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-VEN-01` | Confirmar venta | `CU` | `VENDEDOR` (`ventas:crear`) | `02 - VEN` | `Testeado` |
+| `CU-VEN-02` | Anular venta | `CU` | `SUPERVISOR` / `SUPERADMIN` (`ventas:anular`) | `02 - VEN` | `Testeado` |
+| `CU-VEN-03` | Registrar devolución de venta | `CU` | `devoluciones:crear` | `02 - VEN` | `Testeado` |
+| `CU-VEN-04` | Previsualizar ticket de venta (simulación de carrito) | `CU` | `VENDEDOR` (`ventas:crear`) | `02 - VEN` | `Borrador` |
+
 ### Clientes y Fiados (`FIA`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-FIA-01` | Registrar cobro de cuenta corriente | `CU` | `VENDEDOR` | `03 - FIA` | `Pendiente` |
-| `CRUD-FIA-01` | ABM de clientes y límite de crédito | `CRUD` | `VENDEDOR` (alta) / `SUPERADMIN` (límite) | `03 - FIA` | `Pendiente` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-FIA-01` | Registrar cobro de cuenta corriente | `CU` | `VENDEDOR` | `03 - FIA` | `Testeado` |
+| `CRUD-FIA-01` | Gestionar clientes y límite de crédito | `CRUD` | `VENDEDOR` (alta) / `SUPERADMIN` (límite) | `03 - FIA` | `Testeado` |
 
 ### Proveedores y Compras (`COM`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-COM-01` | Registrar y confirmar compra | `CU` | `SUPERVISOR` | `04 - COM` | `Pendiente` |
-| `CU-COM-02` | Registrar pago a proveedor | `CU` | `SUPERVISOR` / `SUPERADMIN` | `04 - COM` | `Pendiente` |
-| `CU-COM-03` | Anular compra | `CU` | `SUPERVISOR` / `SUPERADMIN` | `04 - COM` | `Pendiente` |
-| `CRUD-COM-01` | ABM de proveedores | `CRUD` | `SUPERVISOR` | `04 - COM` | `Pendiente` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-COM-01` | Registrar y confirmar compra | `CU` | `SUPERVISOR` | `04 - COM` | `Testeado` |
+| `CU-COM-02` | Registrar pago a proveedor | `CU` | `SUPERVISOR` / `SUPERADMIN` | `04 - COM` | `Testeado` |
+| `CU-COM-03` | Anular compra | `CU` | `SUPERVISOR` / `SUPERADMIN` | `04 - COM` | `Testeado` |
+| `CRUD-COM-01` | Gestionar proveedores | `CRUD` | `SUPERVISOR` | `04 - COM` | `Testeado` |
 
 ### Stock y Catálogo (`STK`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-STK-01` | Registrar merma o ajuste de stock | `CU` | `SUPERVISOR` | `05 - STK` | `Pendiente` |
-| `CU-STK-02` | Actualizar precios (compra / venta) | `CU` | `SUPERVISOR` | `05 - STK` | `Pendiente` |
-| `CRUD-STK-01` | ABM de productos, códigos de barras y PLU | `CRUD` | `SUPERVISOR` | `05 - STK` | `Pendiente` |
-| `CRUD-STK-02` | ABM de categorías y rubros | `CRUD` | `SUPERVISOR` | `05 - STK` | `Pendiente` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-STK-01` | Registrar merma o ajuste de stock | `CU` | `SUPERVISOR` | `05 - STK` | `Testeado` |
+| `CU-STK-02` | Actualizar precios (compra / venta) | `CU` | `SUPERVISOR` | `05 - STK` | `Testeado` |
+| `CRUD-STK-01` | Gestionar productos, códigos de barras, PLU e importación `.xlsx` | `CRUD` | `SUPERVISOR` | `05 - STK` | `Testeado` |
+| `CRUD-STK-02` | Gestionar categorías y rubros | `CRUD` | `SUPERVISOR` | `05 - STK` | `Testeado` |
 
 ### Promociones y Recargos (`PRO`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CRUD-PRO-01` | ABM de promociones y combos | `CRUD` | `SUPERVISOR` / `SUPERADMIN` | `06 - PRO` | `Pendiente` |
-| `CRUD-PRO-02` | ABM de medios de pago | `CRUD` | `SUPERADMIN` | `06 - PRO` | `Pendiente` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CRUD-PRO-01` | Gestionar promociones y combos | `CRUD` | `SUPERVISOR` / `SUPERADMIN` | `06 - PRO` | `Testeado` |
+| `CRUD-PRO-02` | Gestionar medios de pago | `CRUD` | `SUPERADMIN` | `06 - PRO` | `Testeado` |
 
 ### Contabilidad y Reportes (`CON`)
-| ID            | Operación                                                                | Tipo   | Actor / Permiso clave | Archivo    | Estado                    |
-| ------------- | ------------------------------------------------------------------------ | ------ | --------------------- | ---------- | ------------------------- |
-| `CU-CON-01`   | Registrar asiento contable manual                                        | `CU`   | `SUPERADMIN`          | `07 - CON` | `implementado`            |
-| `CRUD-CON-01` | ABM de plan de cuentas y cuentas automáticas                             | `CRUD` | `SUPERADMIN`          | `07 - CON` | `implementado`            |
-| `CRUD-CON-02` | Configurar parámetros del local                                          | `CRUD` | `SUPERADMIN`          | `07 - CON` | `implementado`<br>sin log |
-| `REP-CON-01`  | Reporte de ventas por rubro (liquidación terceros)                       | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`               |
-| `REP-CON-02`  | Reporte de reposición (stock bajo mínimo)                                | `REP`  | `SUPERVISOR`          | `07 - CON` | `Pendiente`               |
-| `REP-CON-03`  | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP`  | `SUPERADMIN`          | `07 - CON` | `Pendiente`               |
-| `JOB-CON-01`  | Reconciliación diaria de cachés                                          | `JOB`  | Sistema (scheduler)   | `07 - CON` | `Pendiente`               |
+| ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-CON-01` | Registrar asiento contable manual | `CU` | `SUPERADMIN` | `07 - CON` | `Testeado` |
+| `CRUD-CON-01` | Gestionar plan de cuentas y cuentas automáticas | `CRUD` | `SUPERADMIN` | `07 - CON` | `Testeado` |
+| `CRUD-CON-02` | Configurar parámetros del local | `CRUD` | `SUPERADMIN` | `07 - CON` | `Testeado` |
+| `REP-CON-01` | Reporte de ventas por rubro (liquidación terceros) | `REP` | `SUPERADMIN` | `07 - CON` | `Testeado` |
+| `REP-CON-02` | Reporte de reposición (stock bajo mínimo) | `REP` | `SUPERVISOR` | `07 - CON` | `Testeado` |
+| `REP-CON-03` | Reportes contables y de tesorería (balances, saldos, libro diario/mayor) | `REP` | `SUPERADMIN` | `07 - CON` | `Testeado` |
+| `JOB-CON-01` | Reconciliación diaria de cachés | `JOB` | Sistema (scheduler) | `07 - CON` | `Testeado` |
 
 ### Seguridad y Sesiones (`SEG`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-SEG-01` | Iniciar sesión (login) | `CU` | Usuario no autenticado | `08 - SEG` | `Pendiente` |
-| `CU-SEG-02` | Renovar sesión (refresh) y cerrar sesión (logout) | `CU` | Usuario autenticado | `08 - SEG` | `Pendiente` |
-| `CRUD-SEG-01` | ABM de usuarios y revocación de sesiones | `CRUD` | `SUPERADMIN` | `08 - SEG` | `Pendiente` |
-| `CRUD-SEG-02` | Gestión de roles y permisos | `CRUD` | `SUPERADMIN` | `08 - SEG` | `Pendiente` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CU-SEG-01` | Iniciar sesión (login) | `CU` | Usuario no autenticado | `08 - SEG` | `Testeado` |
+| `CU-SEG-02` | Renovar sesión (refresh) y cerrar sesión (logout) | `CU` | Usuario autenticado | `08 - SEG` | `Testeado` |
+| `CRUD-SEG-01` | Gestionar usuarios y revocación de sesiones | `CRUD` | `SUPERADMIN` | `08 - SEG` | `Testeado` |
+| `CRUD-SEG-02` | Gestionar roles y permisos | `CRUD` | `SUPERADMIN` | `08 - SEG` | `Testeado` |
+| `REP-SEG-01` | Consultar historial de auditoría de maestros | `REP` | `SUPERADMIN` (`auditoria:ver`) | `08 - SEG` | `Testeado` |
 
 ---
 
@@ -170,15 +173,15 @@
 | `RN-STK-10` | Alerta en reposición si `stock_actual <= stock_minimo` | `APP` | `CU-VEN-01`, `REP-CON-02` | Test no bloquea venta y aparece en reporte |
 
 ### 4.6 Proveedores y Compras (`COM`)
-| Regla | Referencia corta | Capa | Dónde se aplica | Verificación (BD / Test) |
-| --- | --- | --- | --- | --- |
-| `RN-COM-01` | `nro_comprobante` único por proveedor si `CONFIRMADA` | `BD + APP` | `CU-COM-01`, `CU-COM-03` | Índice único parcial + test recarga tras anular |
-| `RN-COM-02` | `estado_pago` automático y prohibición de sobrepago | `APP` | `CU-COM-01`, `CU-COM-02` | Tests `PENDIENTE`/`PARCIAL`/`PAGADO` y rechazo |
-| `RN-COM-03` | Cálculo por bulto/total y confirmación atómica de compra | `BD + APP` | `CU-COM-01` | `CHECK` por ítem + test rollback |
-| `RN-COM-04` | Anulación solo si `estado_pago = PENDIENTE` y stock suficiente | `BD + APP` | `CU-COM-03` | Tests `409` con pago parcial y sin stock |
-| `RN-COM-05` | Pago en efectivo exige sesión abierta; otros fondos no | `APP` | `CU-COM-02` | Tests caja vs banco/caja fuerte |
-| `RN-COM-06` | No cargar compras a proveedores inactivos | `APP` | `CU-COM-01` | Test `422` |
-| `RN-COM-07` | No desactivar proveedor/fondo con saldo != 0 ni caja abierta | `APP` | `CRUD-COM-01`, `CRUD-CAJ-01` | Tests `409` |
+| Regla       | Referencia corta                                               | Capa       | Dónde se aplica              | Verificación (BD / Test)                        |
+| ----------- | -------------------------------------------------------------- | ---------- | ---------------------------- | ----------------------------------------------- |
+| `RN-COM-01` | `nro_comprobante` único por proveedor si `CONFIRMADA`          | `BD + APP` | `CU-COM-01`, `CU-COM-03`     | Índice único parcial + test recarga tras anular |
+| `RN-COM-02` | `estado_pago` automático y prohibición de sobrepago            | `APP`      | `CU-COM-01`, `CU-COM-02`     | Tests `PENDIENTE`/`PARCIAL`/`PAGADO` y rechazo  |
+| `RN-COM-03` | Cálculo por bulto/total y confirmación atómica de compra       | `BD + APP` | `CU-COM-01`                  | `CHECK` por ítem + test rollback                |
+| `RN-COM-04` | Anulación solo si `estado_pago = PENDIENTE` y stock suficiente | `BD + APP` | `CU-COM-03`                  | Tests `409` con pago parcial y sin stock        |
+| `RN-COM-05` | Pago en efectivo exige sesión abierta; otros fondos no         | `APP`      | `CU-COM-02`                  | Tests caja vs banco/caja fuerte                 |
+| `RN-COM-06` | No cargar compras a proveedores inactivos                      | `APP`      | `CU-COM-01`                  | Test `422`                                      |
+| `RN-COM-07` | No desactivar proveedor/fondo con saldo != 0 ni caja abierta   | `APP`      | `CRUD-COM-01`, `CRUD-CAJ-01` | Tests `409`                                     |
 
 ### 4.7 Contabilidad (`CON`)
 | Regla | Referencia corta | Capa | Dónde se aplica | Verificación (BD / Test) |
