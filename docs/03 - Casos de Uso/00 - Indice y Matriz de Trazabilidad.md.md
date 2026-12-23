@@ -45,12 +45,12 @@
 | `CRUD-CAJ-01` | ABM de cajas físicas y cuentas de fondo | `CRUD` | `SUPERADMIN`              | `01 - CAJ` | `Pendiente`    |
 
 ### Ventas y Devoluciones (`VEN`)
-| ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
-| --- | --- | --- | --- | --- | --- |
-| `CU-VEN-01` | Confirmar venta | `CU` | `VENDEDOR` (`ventas:crear`) | `02 - VEN` | `Pendiente` |
-| `CU-VEN-02` | Anular venta | `CU` | `SUPERVISOR` / `SUPERADMIN` (`ventas:anular`) | `02 - VEN` | `Pendiente` |
-| `CU-VEN-03` | Registrar devolución de venta | `CU` | `devoluciones:crear` | `02 - VEN` | `Pendiente` |
-
+| ID          | Operación                                             | Tipo | Actor / Permiso clave                         | Archivo    | Estado      |
+| ----------- | ----------------------------------------------------- | ---- | --------------------------------------------- | ---------- | ----------- |
+| `CU-VEN-01` | Confirmar venta                                       | `CU` | `VENDEDOR` (`ventas:crear`)                   | `02 - VEN` | `Pendiente` |
+| `CU-VEN-02` | Anular venta                                          | `CU` | `SUPERVISOR` / `SUPERADMIN` (`ventas:anular`) | `02 - VEN` | `Pendiente` |
+| `CU-VEN-03` | Registrar devolución de venta                         | `CU` | `devoluciones:crear`                          | `02 - VEN` | `Pendiente` |
+| `CU-VEN-04` | Previsualizar ticket de venta (simulación de carrito) | `CU` | `VENDEDOR` (`ventas:crear`)                   | `02 - VEN` | `Borrador`  |
 ### Clientes y Fiados (`FIA`)
 | ID | Operación | Tipo | Actor / Permiso clave | Archivo | Estado |
 | --- | --- | --- | --- | --- | --- |
