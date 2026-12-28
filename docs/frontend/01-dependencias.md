@@ -56,22 +56,22 @@ Documentar las dependencias elegidas para el frontend y el motivo técnico por e
 
 ---
 
-|**Dependencia**|**Paquete npm**|**Documentación oficial**|
-|---|---|---|
-|**React**|`react`, `react-dom`|[https://react.dev/reference/react](https://react.dev/reference/react)|
-|**React Router**|`react-router`|[https://reactrouter.com/](https://reactrouter.com/)|
-|**Tailwind CSS v4**|`tailwindcss`, `@tailwindcss/vite`|[https://tailwindcss.com/docs](https://tailwindcss.com/docs)|
-|**shadcn/ui**|CLI (`npx shadcn`)|[https://ui.shadcn.com/docs](https://ui.shadcn.com/docs)|
-|**Base UI**|`@base-ui/react`|[https://base-ui.com/](https://base-ui.com/)|
-|**Lucide React**|`lucide-react`|[https://lucide.dev/guide/react/](https://lucide.dev/guide/react/)|
-|**Sonner**|`sonner`|[https://sonner.emilkowal.ski/](https://sonner.emilkowal.ski/)|
-|**Axios**|`axios`|[https://axios-http.com/docs/intro](https://axios-http.com/docs/intro)|
-|**TanStack Query**|`@tanstack/react-query`|[https://tanstack.com/query/latest/docs/framework/react/overview](https://tanstack.com/query/latest/docs/framework/react/overview)|
-|**React Hook Form**|`react-hook-form`|[https://react-hook-form.com/](https://react-hook-form.com/)|
-|**Zod + Resolvers**|`zod`, `@hookform/resolvers`|[https://zod.dev/](https://zod.dev/) · [https://github.com/react-hook-form/resolvers](https://github.com/react-hook-form/resolvers)|
-|**Recharts**|`recharts`|[https://recharts.github.io/](https://recharts.github.io/)|
-|**Vite**|`vite`, `@vitejs/plugin-react`|[https://vite.dev/guide/](https://vite.dev/guide/)|
-|**TypeScript**|`typescript`|[https://www.typescriptlang.org/docs/](https://www.typescriptlang.org/docs/)|
-|**Vitest**|`vitest`, `jsdom`|[https://vitest.dev/guide/](https://vitest.dev/guide/)|
-|**Testing Library**|`@testing-library/react`, `user-event`, `jest-dom`|[https://testing-library.com/docs/react-testing-library/intro/](https://testing-library.com/docs/react-testing-library/intro/)|
-|**MSW**|`msw`|[https://mswjs.io/docs/](https://mswjs.io/docs/)|
+| **Dependencia**     | **Paquete npm**                                    | **Documentación oficial**                                                                                                           |
+| ------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **React**           | `react`, `react-dom`                               | [https://react.dev/reference/react](https://react.dev/reference/react)                                                              |
+| **React Router**    | `react-router`                                     | [https://reactrouter.com/](https://reactrouter.com/)                                                                                |
+| **Tailwind CSS v4** | `tailwindcss`, `@tailwindcss/vite`                 | [https://tailwindcss.com/docs](https://tailwindcss.com/docs)                                                                        |
+| **shadcn/ui**       | CLI (`npx shadcn`)                                 | [https://ui.shadcn.com/docs](https://ui.shadcn.com/docs)                                                                            |
+| **Base UI**         | `@base-ui/react`                                   | [https://base-ui.com/](https://base-ui.com/)                                                                                        |
+| **Lucide React**    | `lucide-react`                                     | [https://lucide.dev/guide/react/](https://lucide.dev/guide/react/)                                                                  |
+| **Sonner**          | `sonner`                                           | [https://sonner.emilkowal.ski/](https://sonner.emilkowal.ski/)                                                                      |
+| **Axios**           | `axios`                                            | [https://axios-http.com/docs/intro](https://axios-http.com/docs/intro)                                                              |
+| **TanStack Query**  | `@tanstack/react-query`                            | [https://tanstack.com/query/latest/docs/framework/react/overview](https://tanstack.com/query/latest/docs/framework/react/overview)  |
+| **React Hook Form** | `react-hook-form`                                  | [https://react-hook-form.com/](https://react-hook-form.com/)                                                                        |
+| **Zod + Resolvers** | `zod`, `@hookform/resolvers`                       | [https://zod.dev/](https://zod.dev/) · [https://github.com/react-hook-form/resolvers](https://github.com/react-hook-form/resolvers) |
+| **Recharts**        | `recharts`                                         | [https://recharts.github.io/](https://recharts.github.io/)                                                                          |
+| **Vite**            | `vite`, `@vitejs/plugin-react`                     | [https://vite.dev/guide/](https://vite.dev/guide/)                                                                                  |
+| **TypeScript**      | `typescript`                                       | [https://www.typescriptlang.org/docs/](https://www.typescriptlang.org/docs/)                                                        |
+| **Vitest**          | `vitest`, `jsdom`                                  | [https://vitest.dev/guide/](https://vitest.dev/guide/)                                                                              |
+| **Testing Library** | `@testing-library/react`, `user-event`, `jest-dom` | [https://testing-library.com/docs/react-testing-library/intro/](https://testing-library.com/docs/react-testing-library/intro/)      |
+| **MSW**             | `msw`                                              | [https://mswjs.io/docs/](https://mswjs.io/docs/)                                                                                    |

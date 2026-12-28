@@ -56,16 +56,16 @@ Estas dependencias se agregan manualmente luego de inicializar el proyecto:
 
 ---
 
-|**Dependencia**|**Artefacto Maven**|**Documentación oficial**|
-|---|---|---|
-|**Spring Boot (Web, Validation, Actuator, Test)**|`spring-boot-starter-*`|[https://docs.spring.io/spring-boot/reference/](https://docs.spring.io/spring-boot/reference/)|
-|**Spring Data JPA**|`spring-boot-starter-data-jpa`|[https://docs.spring.io/spring-data/jpa/reference/](https://docs.spring.io/spring-data/jpa/reference/)|
-|**Spring Security**|`spring-boot-starter-security`|[https://docs.spring.io/spring-security/reference/](https://docs.spring.io/spring-security/reference/)|
-|**PostgreSQL JDBC**|`org.postgresql:postgresql`|[https://jdbc.postgresql.org/documentation/](https://jdbc.postgresql.org/documentation/)|
-|**Flyway**|`flyway-core`, `flyway-database-postgresql`|[https://documentation.red-gate.com/fd/redgate-flyway-documentation-138346877.html](https://documentation.red-gate.com/fd/redgate-flyway-documentation-138346877.html)|
-|**Hibernate Validator**|`spring-boot-starter-validation`|[https://hibernate.org/validator/documentation/](https://hibernate.org/validator/documentation/)|
-|**Lombok**|`org.projectlombok:lombok`|[https://projectlombok.org/features/](https://projectlombok.org/features/)|
-|**JJWT**|`io.jsonwebtoken:jjwt-*`|[https://github.com/jwtk/jjwt](https://github.com/jwtk/jjwt)|
-|**SpringDoc OpenAPI**|`springdoc-openapi-starter-webmvc-ui`|[https://springdoc.org/](https://springdoc.org/)|
-|**Apache POI (`.xlsx`)**|`org.apache.poi:poi-ooxml`|[https://poi.apache.org/components/spreadsheet/](https://poi.apache.org/components/spreadsheet/)|
-|**JUnit / Mockito**|`spring-boot-starter-test`|[https://junit.org/junit5/docs/current/user-guide/](https://junit.org/junit5/docs/current/user-guide/) · [https://site.mockito.org/](https://site.mockito.org/)|
+| **Dependencia**                                   | **Artefacto Maven**                         | **Documentación oficial**                                                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spring Boot (Web, Validation, Actuator, Test)** | `spring-boot-starter-*`                     | [https://docs.spring.io/spring-boot/reference/](https://docs.spring.io/spring-boot/reference/)                                                                         |
+| **Spring Data JPA**                               | `spring-boot-starter-data-jpa`              | [https://docs.spring.io/spring-data/jpa/reference/](https://docs.spring.io/spring-data/jpa/reference/)                                                                 |
+| **Spring Security**                               | `spring-boot-starter-security`              | [https://docs.spring.io/spring-security/reference/](https://docs.spring.io/spring-security/reference/)                                                                 |
+| **PostgreSQL JDBC**                               | `org.postgresql:postgresql`                 | [https://jdbc.postgresql.org/documentation/](https://jdbc.postgresql.org/documentation/)                                                                               |
+| **Flyway**                                        | `flyway-core`, `flyway-database-postgresql` | [https://documentation.red-gate.com/fd/redgate-flyway-documentation-138346877.html](https://documentation.red-gate.com/fd/redgate-flyway-documentation-138346877.html) |
+| **Hibernate Validator**                           | `spring-boot-starter-validation`            | [https://hibernate.org/validator/documentation/](https://hibernate.org/validator/documentation/)                                                                       |
+| **Lombok**                                        | `org.projectlombok:lombok`                  | [https://projectlombok.org/features/](https://projectlombok.org/features/)                                                                                             |
+| **JJWT**                                          | `io.jsonwebtoken:jjwt-*`                    | [https://github.com/jwtk/jjwt](https://github.com/jwtk/jjwt)                                                                                                           |
+| **SpringDoc OpenAPI**                             | `springdoc-openapi-starter-webmvc-ui`       | [https://springdoc.org/](https://springdoc.org/)                                                                                                                       |
+| **Apache POI (`.xlsx`)**                          | `org.apache.poi:poi-ooxml`                  | [https://poi.apache.org/components/spreadsheet/](https://poi.apache.org/components/spreadsheet/)                                                                       |
+| **JUnit / Mockito**                               | `spring-boot-starter-test`                  | [https://junit.org/junit5/docs/current/user-guide/](https://junit.org/junit5/docs/current/user-guide/) · [https://site.mockito.org/](https://site.mockito.org/)        |
