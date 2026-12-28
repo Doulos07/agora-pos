@@ -14,7 +14,6 @@ Guía operativa y reglas del repositorio `agora-pos`. Mantener este archivo brev
 Reglas generales:
 - **Fuente de verdad:** ante cualquier diferencia entre `docs/` y el código real de `backend/`, mandar el contrato real del backend y señalar la discrepancia.
 - **Alcance de cambios:** al trabajar en `frontend/`, no modificar `backend/` salvo pedido explícito.
-- **Pendiente conocido en backend:** `CajaListResponse` y `CajaDetailResponse` actualmente no devuelven `cuentaFondoId` ni `saldoActual` (necesarios para apertura de sesión y `PUT /api/cajas/{cajaId}`).
 
 ---
 

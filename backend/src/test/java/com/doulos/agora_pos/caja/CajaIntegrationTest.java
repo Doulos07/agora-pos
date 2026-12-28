@@ -85,6 +85,8 @@ class CajaIntegrationTest {
                                 """.formatted(fondoId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nombre").value("Caja Integración 1"))
+                .andExpect(jsonPath("$.cuentaFondoId").value(fondoId))
+                .andExpect(jsonPath("$.saldoActual").value(0))
                 .andReturn();
         Number cajaIdNum = JsonPath.read(cajaRes.getResponse().getContentAsString(), "$.id");
         Long cajaId = cajaIdNum.longValue();

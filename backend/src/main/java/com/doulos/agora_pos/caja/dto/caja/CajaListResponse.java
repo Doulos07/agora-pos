@@ -2,11 +2,15 @@ package com.doulos.agora_pos.caja.dto.caja;
 
 import com.doulos.agora_pos.caja.entity.Caja;
 
+import java.math.BigDecimal;
+
 public record CajaListResponse(
         Long id,
         String nombre,
         String ubicacion,
-        boolean activo
+        boolean activo,
+        Long cuentaFondoId,
+        BigDecimal saldoActual
 ) {
 
     public static CajaListResponse fromEntity (Caja caja) {
@@ -14,7 +18,9 @@ public record CajaListResponse(
                 caja.getId(),
                 caja.getNombre(),
                 caja.getUbicacion(),
-                caja.isActivo()
+                caja.isActivo(),
+                caja.getCuentaFondo().getId(),
+                caja.getCuentaFondo().getSaldoActual()
         );
     }
 }

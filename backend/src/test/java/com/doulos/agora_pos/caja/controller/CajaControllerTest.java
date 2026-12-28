@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -45,19 +46,26 @@ class CajaControllerTest {
     @Test
     @DisplayName("GET /api/cajas y /{id}: responde 200 y 404")
     void listarYBuscar_codigosHttp() throws Exception {
-        when(service.listarCajas()).thenReturn(List.of(new CajaListResponse(1L, "Caja 1", "Salón", true)));
+        when(service.listarCajas()).thenReturn(List.of(
+                new CajaListResponse(1L, "Caja 1", "Salón", true, 10L, new BigDecimal("500.00"))
+        ));
         when(service.buscarCaja(1L)).thenReturn(new CajaDetailResponse(
-                1L, "Caja 1", "Salón", true, OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
+                1L, "Caja 1", "Salón", true, 10L, new BigDecimal("500.00"),
+                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
         ));
         when(service.buscarCaja(99L)).thenThrow(new EntityNotFoundException("No encontrada"));
 
         mockMvc.perform(get("/api/cajas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].nombre").value("Caja 1"));
+                .andExpect(jsonPath("$[0].nombre").value("Caja 1"))
+                .andExpect(jsonPath("$[0].cuentaFondoId").value(10))
+                .andExpect(jsonPath("$[0].saldoActual").value(500.00));
 
         mockMvc.perform(get("/api/cajas/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1));
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.cuentaFondoId").value(10))
+                .andExpect(jsonPath("$.saldoActual").value(500.00));
 
         mockMvc.perform(get("/api/cajas/99"))
                 .andExpect(status().isNotFound());
@@ -69,7 +77,8 @@ class CajaControllerTest {
         String nombre100 = "C".repeat(100);
         String ubicacion255 = "U".repeat(255);
         when(service.crearCaja(any(CrearCajaRequest.class))).thenReturn(new CajaDetailResponse(
-                1L, nombre100, ubicacion255, true, OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
+                1L, nombre100, ubicacion255, true, 10L, BigDecimal.ZERO,
+                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
         ));
 
         mockMvc.perform(post("/api/cajas")
@@ -103,7 +112,8 @@ class CajaControllerTest {
     @DisplayName("PUT y PATCH activar/desactivar: devuelven 200, 204 y 409 ante conflicto")
     void editarActivarDesactivar_codigosHttp() throws Exception {
         when(service.editarCaja(eq(1L), any(CrearCajaRequest.class))).thenReturn(new CajaDetailResponse(
-                1L, "Caja 1 Edit", "Salón", true, OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
+                1L, "Caja 1 Edit", "Salón", true, 10L, BigDecimal.ZERO,
+                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
         ));
 
         mockMvc.perform(put("/api/cajas/1")

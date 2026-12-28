@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -72,6 +73,8 @@ class CajaServiceTest {
         assertEquals("Caja 1", res.nombre());
         assertEquals("Salón", res.ubicacion());
         assertTrue(res.activo());
+        assertEquals(10L, res.cuentaFondoId());
+        assertEquals(0, BigDecimal.ZERO.compareTo(res.saldoActual()));
     }
 
     @Test
@@ -175,7 +178,10 @@ class CajaServiceTest {
     @DisplayName("listarCajas y editarCaja: mapea CajaListResponse y normaliza ubicación en blanco a null")
     void listarYEditarConUbicacionBlanca() {
         when(cajaRepository.findAll()).thenReturn(List.of(caja));
-        assertEquals(1, service.listarCajas().size());
+        var lista = service.listarCajas();
+        assertEquals(1, lista.size());
+        assertEquals(10L, lista.get(0).cuentaFondoId());
+        assertEquals(0, BigDecimal.ZERO.compareTo(lista.get(0).saldoActual()));
 
         CrearCajaRequest dto = new CrearCajaRequest("  Caja 1  ", "   ", 10L);
         when(cajaRepository.findById(1L)).thenReturn(Optional.of(caja));
