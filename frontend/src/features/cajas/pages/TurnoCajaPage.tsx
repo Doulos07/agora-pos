@@ -1,0 +1,224 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Lock, Unlock } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { handleFormApiError } from "@/shared/api/apiError";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { SchemaFields } from "@/shared/components/form/SchemaFields";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
+import { Input, Label, Select } from "@/shared/components/ui/input";
+import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
+import {
+  useAbrirSesionMutation,
+  useCajasQuery,
+  useCerrarSesionMutation,
+  useMiSesionActivaQuery,
+} from "../hooks/useCajas";
+import {
+  abrirSesionSchema,
+  cerrarSesionSchema,
+  type AbrirSesionFormValues,
+  type CerrarSesionFormValues,
+} from "../schemas/cajas.schema";
+
+/**
+ * Pantalla operativa de turno de caja:
+ * - Apertura (RN-CAJ-08): precarga `montoInicial` con `saldoActual` de la caja elegida.
+ * - Cierre con arqueo ciego (RN-CAJ-03): solicita ÚNICAMENTE `efectivoDeclarado`.
+ *   Nunca muestra efectivo esperado ni diferencia.
+ */
+export const TurnoCajaPage = () => {
+  const { data: sesionActiva, isLoading: loadingSesion } =
+    useMiSesionActivaQuery(true);
+  const { data: cajas = [] } = useCajasQuery();
+  const abrirMutation = useAbrirSesionMutation();
+  const cerrarMutation = useCerrarSesionMutation();
+
+  const cajasActivas = cajas.filter((c) => c.activo);
+
+  const abrirForm = useForm<AbrirSesionFormValues>({
+    resolver: zodResolver(abrirSesionSchema),
+    defaultValues: { cajaId: "", montoInicial: 0 },
+  });
+
+  const cerrarForm = useForm<CerrarSesionFormValues>({
+    resolver: zodResolver(cerrarSesionSchema),
+    defaultValues: { efectivoDeclarado: 0 },
+  });
+
+  const handleCajaChange = (cajaIdStr: string) => {
+    abrirForm.setValue("cajaId", cajaIdStr, { shouldValidate: true });
+    const selected = cajasActivas.find((c) => String(c.id) === cajaIdStr);
+    if (selected) {
+      abrirForm.setValue("montoInicial", selected.saldoActual, {
+        shouldValidate: true,
+      });
+    }
+  };
+
+  const onAbrir = (values: AbrirSesionFormValues) => {
+    abrirMutation.mutate(
+      { cajaId: Number(values.cajaId), montoInicial: values.montoInicial },
+      {
+        onSuccess: (sesion) => {
+          toast.success(`Turno abierto en ${sesion.cajaNombre}`);
+          abrirForm.reset();
+        },
+        onError: (error) => {
+          handleFormApiError(error, abrirForm, {
+            fields: Object.keys(abrirSesionSchema.shape),
+          });
+        },
+      },
+    );
+  };
+
+  const onCerrar = (values: CerrarSesionFormValues) => {
+    if (!sesionActiva) return;
+    cerrarMutation.mutate(
+      {
+        sesionId: sesionActiva.id,
+        payload: { efectivoDeclarado: values.efectivoDeclarado },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Turno cerrado correctamente");
+          cerrarForm.reset();
+        },
+        onError: (error) => {
+          handleFormApiError(error, cerrarForm, {
+            fields: Object.keys(cerrarSesionSchema.shape),
+          });
+        },
+      },
+    );
+  };
+
+  if (loadingSesion) {
+    return (
+      <p className="text-sm text-muted-foreground">Verificando turno...</p>
+    );
+  }
+
+  return (
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      <PageHeader
+        title="Turno de caja"
+        description={
+          sesionActiva
+            ? "Tenés una sesión abierta. Realizá el arqueo ciego para cerrar tu turno."
+            : "Abrí un turno de caja para habilitar ventas y cobros en efectivo."
+        }
+      />
+
+      {!sesionActiva ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Unlock className="size-4" />
+              Abrir sesión de caja
+            </CardTitle>
+            <CardDescription>
+              Al elegir la caja se precarga el saldo contable actual del fondo (RN-CAJ-08).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={abrirForm.handleSubmit(onAbrir)}
+              noValidate
+              autoComplete="off"
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="turno-caja">Caja física</Label>
+                <Select
+                  id="turno-caja"
+                  {...abrirForm.register("cajaId")}
+                  onChange={(event) => handleCajaChange(event.target.value)}
+                >
+                  <option value="">Seleccionar caja...</option>
+                  {cajasActivas.map((caja) => (
+                    <option key={caja.id} value={caja.id}>
+                      {caja.nombre} (Saldo: {formatCurrency(caja.saldoActual)})
+                    </option>
+                  ))}
+                </Select>
+                {abrirForm.formState.errors.cajaId?.message && (
+                  <p className="text-xs text-destructive">
+                    {abrirForm.formState.errors.cajaId.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="turno-monto-inicial">Monto inicial</Label>
+                <Input
+                  id="turno-monto-inicial"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  {...abrirForm.register("montoInicial", {
+                    valueAsNumber: true,
+                  })}
+                />
+                {abrirForm.formState.errors.montoInicial?.message && (
+                  <p className="text-xs text-destructive">
+                    {abrirForm.formState.errors.montoInicial.message}
+                  </p>
+                )}
+              </div>
+
+              <Button type="submit" disabled={abrirMutation.isPending}>
+                {abrirMutation.isPending ? "Abriendo..." : "Abrir turno"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <Lock className="size-4" />
+                {sesionActiva.cajaNombre}
+              </CardTitle>
+              <Badge variant="success">ABIERTA</Badge>
+            </div>
+            <CardDescription>
+              Apertura: {formatDateTime(sesionActiva.fechaApertura)} · Monto
+              inicial: {formatCurrency(sesionActiva.montoInicial)}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={cerrarForm.handleSubmit(onCerrar)}
+              noValidate
+              autoComplete="off"
+              className="flex flex-col gap-4"
+            >
+              <SchemaFields schema={cerrarSesionSchema} form={cerrarForm} />
+
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={cerrarMutation.isPending}
+              >
+                {cerrarMutation.isPending
+                  ? "Cerrando turno..."
+                  : "Cerrar turno de caja"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  );
+};

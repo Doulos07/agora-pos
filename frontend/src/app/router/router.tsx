@@ -2,6 +2,13 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { AuditoriaPage } from "@/features/auditoria";
 import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
 import {
+  CajasPage,
+  MediosPagoPage,
+  MovimientosFondoPage,
+  SesionesAdminPage,
+  TurnoCajaPage,
+} from "@/features/cajas";
+import {
   CategoriasRubrosPage,
   ProductosExcelPage,
   ProductosPage,
@@ -46,6 +53,10 @@ export const router = createBrowserRouter([
             index: true,
             element: <HomePlaceholder />,
           },
+          {
+            element: <RequirePermission permission="cajas:operar" fallbackPath="/pos" />,
+            children: [{ path: "turno", element: <TurnoCajaPage /> }],
+          },
         ],
       },
       {
@@ -70,6 +81,48 @@ export const router = createBrowserRouter([
           {
             element: <RequirePermission permission="auditoria:ver" fallbackPath="/admin" />,
             children: [{ path: "auditoria", element: <AuditoriaPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={["cajas:operar", "cajas:gestionar"]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "cajas", element: <CajasPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="cajas:auditar"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "sesiones", element: <SesionesAdminPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={["cajas:gestionar", "cajas:operar", "ventas:crear"]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "medios-pago", element: <MediosPagoPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={[
+                  "cajas:operar",
+                  "cajas:gestionar",
+                  "contabilidad:gestionar",
+                ]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              { path: "movimientos-fondo", element: <MovimientosFondoPage /> },
+            ],
           },
           {
             element: <RequirePermission permission="productos:ver" fallbackPath="/admin" />,

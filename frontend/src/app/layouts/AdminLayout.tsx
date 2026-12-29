@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { cn } from "cn";
 import {
+  ArrowLeftRight,
   BookOpen,
   ClipboardList,
+  Clock,
+  CreditCard,
   FilePlus2,
   FileSpreadsheet,
   FolderTree,
@@ -19,6 +22,7 @@ import {
   Sliders,
   Tag,
   Users,
+  Wallet,
   Warehouse,
   X,
   type LucideIcon,
@@ -52,6 +56,39 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Inicio",
         icon: Home,
         end: true,
+      },
+    ],
+  },
+  {
+    label: "Cajas y Tesorería",
+    items: [
+      {
+        to: "/admin/cajas",
+        label: "Cajas",
+        icon: Wallet,
+        anyPermission: ["cajas:operar", "cajas:gestionar"],
+      },
+      {
+        to: "/admin/sesiones",
+        label: "Sesiones de caja",
+        icon: Clock,
+        permission: "cajas:auditar",
+      },
+      {
+        to: "/admin/medios-pago",
+        label: "Medios de pago",
+        icon: CreditCard,
+        anyPermission: ["cajas:gestionar", "cajas:operar", "ventas:crear"],
+      },
+      {
+        to: "/admin/movimientos-fondo",
+        label: "Mov. de fondo",
+        icon: ArrowLeftRight,
+        anyPermission: [
+          "cajas:operar",
+          "cajas:gestionar",
+          "contabilidad:gestionar",
+        ],
       },
     ],
   },
