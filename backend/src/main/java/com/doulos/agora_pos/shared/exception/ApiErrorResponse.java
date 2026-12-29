@@ -1,6 +1,7 @@
     package com.doulos.agora_pos.shared.exception;
 
     import com.fasterxml.jackson.annotation.JsonInclude;
+    import io.swagger.v3.oas.annotations.media.Schema;
 
     import java.time.OffsetDateTime;
     import java.time.ZoneOffset;
@@ -23,13 +24,20 @@
      * @param fieldErrors mapa opcional con errores por campo en validaciones {@code @Valid};
      *                    se omite del JSON si es {@code null}
      */
+    @Schema(description = "Estructura JSON estándar para todas las respuestas de error HTTP de Ágora POS")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ApiErrorResponse(
+            @Schema(description = "Instante exacto en UTC en el que ocurrió el error", example = "2026-12-29T13:42:05.701Z")
             OffsetDateTime timestamp,
+            @Schema(description = "Código de estado HTTP numérico", example = "400")
             int status,
+            @Schema(description = "Descripción estándar del estado HTTP", example = "Bad Request")
             String error,
+            @Schema(description = "Mensaje legible explicando la causa del fallo", example = "Error de validación en los datos enviados")
             String message,
+            @Schema(description = "Ruta de la petición que originó el error", example = "/api/cajas")
             String path,
+            @Schema(description = "Mapa opcional de errores por campo en validaciones @Valid (omitido si es null)", example = "{\"cuentaFondoId\": \"La cuenta de fondo es obligatoria\"}")
             Map<String, String> fieldErrors
     ) {
 
