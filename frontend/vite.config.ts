@@ -18,9 +18,14 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    environmentOptions: {
+      jsdom: {
+        url: "http://localhost:3000",
+      },
+    },
     setupFiles: "./src/test/setup.ts",
     env: {
-      VITE_API_BASE_URL: "http://localhost/api",
+      VITE_API_BASE_URL: "http://localhost:3000/api",
     },
   },
 });

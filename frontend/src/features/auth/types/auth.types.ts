@@ -1,6 +1,6 @@
 import type { AuthTokens } from "@/shared/types/api.types";
 
-// ========== Request ==========
+// ========== Auth Request ==========
 export interface LoginRequest {
   email: string;
   password: string;
@@ -10,7 +10,7 @@ export interface RefreshTokenRequest {
   refreshToken: string;
 }
 
-// ========== Response ==========
+// ========== Auth Response ==========
 interface DatosCompartidos {
   nombreCompleto: string;
   email: string;
@@ -26,4 +26,53 @@ export interface UsuarioActualResponse extends DatosCompartidos {
   id: number;
   activo: boolean;
   permisos: string[];
+}
+
+// ========== Usuarios ==========
+export interface UsuarioResponse {
+  id: number;
+  nombreCompleto: string;
+  email: string;
+  activo: boolean;
+  creadoEn: string;
+  actualizadoEn: string;
+  roles: string[];
+}
+
+export interface CrearUsuarioRequest {
+  nombreCompleto: string;
+  email: string;
+  password: string;
+  rolIds: number[];
+}
+
+export interface ActualizarUsuarioRequest {
+  nombreCompleto: string;
+  email: string;
+  rolIds: number[];
+}
+
+export interface CambiarPasswordRequest {
+  nuevaPassword: string;
+}
+
+// ========== Roles y Permisos ==========
+export interface PermisoResponse {
+  id: number;
+  codigo: string;
+  modulo: string;
+  descripcion: string | null;
+}
+
+export interface RolResponse {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  permisos: PermisoResponse[];
+}
+
+export interface RolRequest {
+  nombre: string;
+  descripcion: string | null;
+  permisoIds: number[];
 }

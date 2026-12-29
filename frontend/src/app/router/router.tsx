@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router";
-import { LoginPage } from "@/features/auth";
+import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
 import { ConfiguracionPage } from "@/features/configuracion";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
@@ -7,6 +7,7 @@ import { PosLayout } from "../layouts/PosLayout";
 import { queryClient } from "../providers/queryClient";
 import { HomePlaceholder } from "./HomePlaceholder";
 import { RequireAuth } from "./RequireAuth";
+import { RequirePermission } from "./RequirePermission";
 import { RoleHomeRedirect } from "./RoleHomeRedirect";
 
 export const router = createBrowserRouter([
@@ -42,6 +43,13 @@ export const router = createBrowserRouter([
           {
             path: "configuracion",
             element: <ConfiguracionPage />,
+          },
+          {
+            element: <RequirePermission permission="usuarios:gestionar" fallbackPath="/admin" />,
+            children: [
+              { path: "usuarios", element: <UsuariosPage /> },
+              { path: "roles", element: <RolesPage /> },
+            ],
           },
         ],
       },

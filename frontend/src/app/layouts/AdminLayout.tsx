@@ -5,7 +5,9 @@ import {
   LogOut,
   Menu,
   Settings,
+  Shield,
   ShoppingCart,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +40,23 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Inicio",
         icon: Home,
         end: true,
+      },
+    ],
+  },
+  {
+    label: "Sistema",
+    items: [
+      {
+        to: "/admin/usuarios",
+        label: "Usuarios",
+        icon: Users,
+        permission: "usuarios:gestionar",
+      },
+      {
+        to: "/admin/roles",
+        label: "Roles y permisos",
+        icon: Shield,
+        permission: "usuarios:gestionar",
       },
       {
         to: "/admin/configuracion",
