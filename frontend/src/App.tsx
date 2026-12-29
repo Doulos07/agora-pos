@@ -1,9 +1,13 @@
-function App() {
+import { RouterProvider } from "react-router";
+import { AppProviders } from "./app/providers/AppProviders";
+import { router } from "./app/router/router";
+
+const App = () => {
   return (
-    <>
-      <h1>hola mundo</h1>
-    </>
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>
   );
-}
+};
 
 export default App;
