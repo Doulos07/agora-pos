@@ -26,7 +26,7 @@ export const RequirePermission = ({
         <p className="text-sm text-muted-foreground">
           No tenés autorización para acceder a esta sección (403 Forbidden).
         </p>
-        <Button render={<Link to={fallbackPath} />} variant="outline" size="sm">
+        <Button render={<Link to={fallbackPath} />} nativeButton={false} variant="outline" size="sm">
           Volver al inicio
         </Button>
       </section>

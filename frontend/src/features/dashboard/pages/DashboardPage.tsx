@@ -39,7 +39,7 @@ export const DashboardPage = () => {
         description="Resumen operativo de Ágora POS según tus permisos asignados."
         actions={
           <Can permission="ventas:crear">
-            <Button render={<Link to="/pos" />}>
+            <Button render={<Link to="/pos" />} nativeButton={false}>
               <ShoppingCart />
               Abrir Mostrador POS
             </Button>
@@ -60,34 +60,34 @@ export const DashboardPage = () => {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Can permission="ventas:crear">
-            <Button render={<Link to="/pos" />} variant="outline" size="sm">
+            <Button render={<Link to="/pos" />} nativeButton={false} variant="outline" size="sm">
               <ShoppingCart />
               Mostrador POS
             </Button>
           </Can>
           <Can permission="cajas:operar">
-            <Button render={<Link to="/pos/turno" />} variant="outline" size="sm">
+            <Button render={<Link to="/pos/turno" />} nativeButton={false} variant="outline" size="sm">
               Turno de caja
             </Button>
           </Can>
           <Can permission="productos:ver">
-            <Button render={<Link to="/admin/productos" />} variant="outline" size="sm">
+            <Button render={<Link to="/admin/productos" />} nativeButton={false} variant="outline" size="sm">
               <Package />
               Productos
             </Button>
           </Can>
           <Can anyPermission={["clientes:cobrar", "clientes:gestionar"]}>
-            <Button render={<Link to="/pos/cobros" />} variant="outline" size="sm">
+            <Button render={<Link to="/pos/cobros" />} nativeButton={false} variant="outline" size="sm">
               Cobros cuenta corriente
             </Button>
           </Can>
           <Can permission="compras:gestionar">
-            <Button render={<Link to="/admin/compras/nueva" />} variant="outline" size="sm">
+            <Button render={<Link to="/admin/compras/nueva" />} nativeButton={false} variant="outline" size="sm">
               Nueva compra
             </Button>
           </Can>
           <Can permission="contabilidad:gestionar">
-            <Button render={<Link to="/admin/contabilidad/libros" />} variant="outline" size="sm">
+            <Button render={<Link to="/admin/contabilidad/libros" />} nativeButton={false} variant="outline" size="sm">
               Libros contables
             </Button>
           </Can>

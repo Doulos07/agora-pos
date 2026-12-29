@@ -161,7 +161,7 @@ export const ClientesPage = () => {
         actions={
           <>
             <Can anyPermission={["clientes:cobrar", "clientes:gestionar"]}>
-              <Button render={<Link to="/pos/cobros" />} variant="outline">
+              <Button render={<Link to="/pos/cobros" />} nativeButton={false} variant="outline">
                 <Banknote />
                 Registrar cobro
               </Button>

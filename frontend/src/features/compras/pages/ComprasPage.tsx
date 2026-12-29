@@ -125,7 +125,7 @@ export const ComprasPage = () => {
         title="Compras"
         description="Ingreso de mercadería por bulto, pagos a proveedores y anulaciones."
         actions={
-          <Button render={<Link to="/admin/compras/nueva" />}>
+          <Button render={<Link to="/admin/compras/nueva" />} nativeButton={false}>
             <Plus />
             Nueva compra
           </Button>

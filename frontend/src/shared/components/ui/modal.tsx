@@ -33,15 +33,15 @@ export const Modal = ({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px]" />
+        <DialogPrimitive.Backdrop className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px]" />
         <DialogPrimitive.Popup
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl outline-none",
+            "modal-print-popup fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl outline-none",
             sizeClasses[size],
             className,
           )}
         >
-          <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="modal-print-header mb-4 flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <DialogPrimitive.Title className="text-lg font-semibold tracking-tight text-foreground">
                 {title}

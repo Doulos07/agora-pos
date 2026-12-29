@@ -78,7 +78,7 @@ export const NuevaCompraPage = () => {
         title="Nueva compra"
         description="Carga de mercadería por bulto con actualización de costo y stock (idempotencia RN-SEG-07)."
         actions={
-          <Button render={<Link to="/admin/compras" />} variant="outline">
+          <Button render={<Link to="/admin/compras" />} nativeButton={false} variant="outline">
             Volver a compras
           </Button>
         }

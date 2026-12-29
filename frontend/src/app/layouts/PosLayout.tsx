@@ -80,6 +80,7 @@ export const PosLayout = () => {
         <div className="ml-auto flex items-center gap-3">
           <Button
             render={<NavLink to="/admin" />}
+            nativeButton={false}
             variant="outline"
             size="sm"
           >

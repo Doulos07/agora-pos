@@ -18,7 +18,11 @@ export const TicketImprimible = ({
 }: TicketImprimibleProps) => {
   return (
     <article
-      className="ticket-print-area mx-auto rounded-lg border border-dashed border-border bg-white p-4 font-mono text-xs text-black"
+      className={
+        widthMm === 58
+          ? "ticket-print-area mx-auto rounded-lg border border-dashed border-border bg-white p-3 font-mono text-[11px] leading-snug text-black break-words"
+          : "ticket-print-area mx-auto rounded-lg border border-dashed border-border bg-white p-4 font-mono text-xs leading-snug text-black break-words"
+      }
       style={
         {
           width: `${widthMm}mm`,

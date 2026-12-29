@@ -32,8 +32,8 @@ export const DetalleVentaModal = ({
       {isLoading || !venta ? (
         <p className="text-sm text-muted-foreground">Cargando venta...</p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:block">
+          <div className="no-print flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <StatusBadge
                 active={venta.estado === "CONFIRMADA"}

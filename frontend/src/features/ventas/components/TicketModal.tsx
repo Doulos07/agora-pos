@@ -29,7 +29,7 @@ export const TicketModal = ({
       size="sm"
     >
       {venta && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 print:block print:gap-0">
           <div className="no-print flex items-center justify-between gap-2">
             <div className="flex gap-1">
               <Button

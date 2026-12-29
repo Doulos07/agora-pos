@@ -19,7 +19,7 @@ export const ReposicionWidget = () => {
       }
       value={reposicion.length}
       footer={
-        <Button render={<Link to="/admin/stock" />} variant="link" size="xs" className="px-0">
+        <Button render={<Link to="/admin/stock" />} nativeButton={false} variant="link" size="xs" className="px-0">
           Ver stock y kardex
           <ArrowRight />
         </Button>
@@ -43,6 +43,7 @@ export const FondosWidget = () => {
       footer={
         <Button
           render={<Link to="/admin/contabilidad/fondos" />}
+          nativeButton={false}
           variant="link"
           size="xs"
           className="px-0"
@@ -75,6 +76,7 @@ export const VentasMesWidget = () => {
       footer={
         <Button
           render={<Link to="/admin/reportes/liquidacion-rubros" />}
+          nativeButton={false}
           variant="link"
           size="xs"
           className="px-0"
