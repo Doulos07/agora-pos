@@ -14,6 +14,7 @@ import {
   ProductosPage,
   PromocionesPage,
 } from "@/features/catalogo";
+import { ClientesPage, CobrosClientePage } from "@/features/clientes";
 import { ConfiguracionPage } from "@/features/configuracion";
 import {
   AsientosManualesPage,
@@ -56,6 +57,15 @@ export const router = createBrowserRouter([
           {
             element: <RequirePermission permission="cajas:operar" fallbackPath="/pos" />,
             children: [{ path: "turno", element: <TurnoCajaPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={["clientes:cobrar", "clientes:gestionar"]}
+                fallbackPath="/pos"
+              />
+            ),
+            children: [{ path: "cobros", element: <CobrosClientePage /> }],
           },
         ],
       },
@@ -143,6 +153,19 @@ export const router = createBrowserRouter([
             children: [
               { path: "productos/excel", element: <ProductosExcelPage /> },
             ],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={[
+                  "clientes:gestionar",
+                  "clientes:cobrar",
+                  "ventas:crear",
+                ]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "clientes", element: <ClientesPage /> }],
           },
           {
             element: (

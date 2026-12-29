@@ -21,6 +21,7 @@ import {
   ShoppingCart,
   Sliders,
   Tag,
+  UserRound,
   Users,
   Wallet,
   Warehouse,
@@ -125,6 +126,21 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Stock y kardex",
         icon: Warehouse,
         permission: "productos:ver",
+      },
+    ],
+  },
+  {
+    label: "Clientes y Compras",
+    items: [
+      {
+        to: "/admin/clientes",
+        label: "Clientes",
+        icon: UserRound,
+        anyPermission: [
+          "clientes:gestionar",
+          "clientes:cobrar",
+          "ventas:crear",
+        ],
       },
     ],
   },

@@ -1,0 +1,249 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
+import { useCuentasFondoQuery } from "@/features/contabilidad";
+import { handleFormApiError } from "@/shared/api/apiError";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
+import { Input, Label, Select, Textarea } from "@/shared/components/ui/input";
+import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import { formatCurrency } from "@/shared/utils/formatters";
+import {
+  useClientesQuery,
+  useRegistrarCobroClienteMutation,
+} from "../hooks/useClientes";
+import {
+  cobroClienteSchema,
+  type CobroClienteFormValues,
+} from "../schemas/clientes.schema";
+
+export const CobrosClientePage = () => {
+  const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
+  const [confirmExcessValues, setConfirmExcessValues] =
+    useState<CobroClienteFormValues | null>(null);
+
+  const { data: clientes = [] } = useClientesQuery({ soloActivos: true });
+  const { data: fondos = [] } = useCuentasFondoQuery(true);
+  const registrarMutation = useRegistrarCobroClienteMutation();
+
+  const form = useForm<CobroClienteFormValues>({
+    resolver: zodResolver(cobroClienteSchema),
+    defaultValues: {
+      clienteId: "",
+      cuentaFondoId: "",
+      formaPago: "EFECTIVO",
+      monto: 0,
+      comprobantePago: "",
+      observacion: "",
+    },
+  });
+
+  const selectedClienteId = useWatch({
+    control: form.control,
+    name: "clienteId",
+  });
+  const watchedMonto = useWatch({ control: form.control, name: "monto" });
+  const clienteSeleccionado = clientes.find(
+    (c) => String(c.id) === selectedClienteId,
+  );
+  const generaSaldoAFavor =
+    clienteSeleccionado !== undefined &&
+    Number.isFinite(watchedMonto) &&
+    watchedMonto > clienteSeleccionado.saldo;
+
+  const ejecutarCobro = (values: CobroClienteFormValues) => {
+    registrarMutation.mutate(
+      {
+        idempotencyKey,
+        clienteId: Number(values.clienteId),
+        cuentaFondoId: Number(values.cuentaFondoId),
+        formaPago: values.formaPago,
+        monto: values.monto,
+        comprobantePago: values.comprobantePago || null,
+        observacion: values.observacion || null,
+      },
+      {
+        onSuccess: (res) => {
+          toast.success(
+            `Cobro #${res.id} registrado. Saldo resultante: ${formatCurrency(res.saldoClienteResultante)}`,
+          );
+          rotateKey();
+          setConfirmExcessValues(null);
+          form.reset({
+            clienteId: "",
+            cuentaFondoId: values.cuentaFondoId,
+            formaPago: values.formaPago,
+            monto: 0,
+            comprobantePago: "",
+            observacion: "",
+          });
+        },
+        onError: (error) => {
+          setConfirmExcessValues(null);
+          handleFormApiError(error, form);
+        },
+      },
+    );
+  };
+
+  const onSubmit = (values: CobroClienteFormValues) => {
+    // RN-FIA-03: advertir antes de confirmar si el pago supera la deuda actual
+    if (clienteSeleccionado && values.monto > clienteSeleccionado.saldo) {
+      setConfirmExcessValues(values);
+      return;
+    }
+    ejecutarCobro(values);
+  };
+
+  return (
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      <PageHeader
+        title="Cobro de cuenta corriente"
+        description="Registrá pagos de fiado (inmutables con idempotencia RN-SEG-07)."
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Registrar cobro</CardTitle>
+          <CardDescription>
+            Si el cobro es en efectivo, requiere tu sesión de caja abierta (RN-FIA-04).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            noValidate
+            autoComplete="off"
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="cobro-cliente">Cliente</Label>
+              <Select id="cobro-cliente" {...form.register("clienteId")}>
+                <option value="">Seleccionar cliente...</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombreCompleto} — Saldo: {formatCurrency(c.saldo)}
+                  </option>
+                ))}
+              </Select>
+              {form.formState.errors.clienteId?.message && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.clienteId.message}
+                </p>
+              )}
+            </div>
+
+            {clienteSeleccionado && (
+              <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+                Saldo actual:{" "}
+                <span className="font-mono font-semibold">
+                  {formatCurrency(clienteSeleccionado.saldo)}
+                </span>{" "}
+                · Límite:{" "}
+                <span className="font-mono">
+                  {formatCurrency(clienteSeleccionado.limiteCredito)}
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="cobro-forma">Forma de pago</Label>
+                <Select id="cobro-forma" {...form.register("formaPago")}>
+                  {FORMAS_PAGO_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="cobro-fondo">Cuenta de fondo destino</Label>
+                <Select id="cobro-fondo" {...form.register("cuentaFondoId")}>
+                  <option value="">Seleccionar fondo...</option>
+                  {fondos.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.nombre} ({f.tipo})
+                    </option>
+                  ))}
+                </Select>
+                {form.formState.errors.cuentaFondoId?.message && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.cuentaFondoId.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="cobro-monto">Monto a cobrar</Label>
+              <Input
+                id="cobro-monto"
+                type="number"
+                step="0.01"
+                min="0.01"
+                {...form.register("monto", { valueAsNumber: true })}
+              />
+              {form.formState.errors.monto?.message && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.monto.message}
+                </p>
+              )}
+              {generaSaldoAFavor && (
+                <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  El monto supera la deuda actual: quedará saldo a favor del cliente.
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="cobro-comp">Nro. comprobante (opcional)</Label>
+              <Input id="cobro-comp" {...form.register("comprobantePago")} />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="cobro-obs">Observación (opcional)</Label>
+              <Textarea id="cobro-obs" {...form.register("observacion")} />
+            </div>
+
+            <Button type="submit" disabled={registrarMutation.isPending}>
+              {registrarMutation.isPending
+                ? "Registrando..."
+                : "Registrar cobro"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={Boolean(confirmExcessValues)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmExcessValues(null);
+        }}
+        title="Saldo a favor del cliente"
+        description={
+          clienteSeleccionado && confirmExcessValues
+            ? `El monto (${formatCurrency(confirmExcessValues.monto)}) supera la deuda actual (${formatCurrency(clienteSeleccionado.saldo)}). El cliente quedará con saldo a favor de ${formatCurrency(confirmExcessValues.monto - clienteSeleccionado.saldo)}. ¿Confirmás el cobro?`
+            : ""
+        }
+        confirmLabel="Confirmar cobro"
+        loading={registrarMutation.isPending}
+        onConfirm={() => {
+          if (confirmExcessValues) ejecutarCobro(confirmExcessValues);
+        }}
+      />
+    </section>
+  );
+};
