@@ -27,6 +27,11 @@ import {
   ReconciliacionPage,
 } from "@/features/contabilidad";
 import { StockPage } from "@/features/stock";
+import {
+  LiquidacionRubrosPage,
+  PosPage,
+  VentasHistorialPage,
+} from "@/features/ventas";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
@@ -53,8 +58,13 @@ export const router = createBrowserRouter([
         element: <PosLayout />,
         children: [
           {
-            index: true,
-            element: <HomePlaceholder />,
+            element: (
+              <RequirePermission
+                permission="ventas:crear"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ index: true, element: <PosPage /> }],
           },
           {
             element: <RequirePermission permission="cajas:operar" fallbackPath="/pos" />,
@@ -78,6 +88,29 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <HomePlaceholder />,
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="ventas:ver"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "ventas", element: <VentasHistorialPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={["contabilidad:gestionar", "cajas:auditar"]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              {
+                path: "reportes/liquidacion-rubros",
+                element: <LiquidacionRubrosPage />,
+              },
+            ],
           },
           {
             path: "configuracion",
