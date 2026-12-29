@@ -1,6 +1,12 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AuditoriaPage } from "@/features/auditoria";
 import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
+import {
+  CategoriasRubrosPage,
+  ProductosExcelPage,
+  ProductosPage,
+  PromocionesPage,
+} from "@/features/catalogo";
 import { ConfiguracionPage } from "@/features/configuracion";
 import {
   AsientosManualesPage,
@@ -63,6 +69,25 @@ export const router = createBrowserRouter([
           {
             element: <RequirePermission permission="auditoria:ver" fallbackPath="/admin" />,
             children: [{ path: "auditoria", element: <AuditoriaPage /> }],
+          },
+          {
+            element: <RequirePermission permission="productos:ver" fallbackPath="/admin" />,
+            children: [
+              { path: "productos", element: <ProductosPage /> },
+              { path: "categorias-rubros", element: <CategoriasRubrosPage /> },
+              { path: "promociones", element: <PromocionesPage /> },
+            ],
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="productos:gestionar"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              { path: "productos/excel", element: <ProductosExcelPage /> },
+            ],
           },
           {
             element: (
