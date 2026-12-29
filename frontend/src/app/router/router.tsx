@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router";
+import { AuditoriaPage } from "@/features/auditoria";
 import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
 import { ConfiguracionPage } from "@/features/configuracion";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
@@ -50,6 +51,10 @@ export const router = createBrowserRouter([
               { path: "usuarios", element: <UsuariosPage /> },
               { path: "roles", element: <RolesPage /> },
             ],
+          },
+          {
+            element: <RequirePermission permission="auditoria:ver" fallbackPath="/admin" />,
+            children: [{ path: "auditoria", element: <AuditoriaPage /> }],
           },
         ],
       },

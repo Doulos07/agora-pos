@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cn } from "cn";
 import {
+  ClipboardList,
   Home,
   LogOut,
   Menu,
@@ -57,6 +58,12 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Roles y permisos",
         icon: Shield,
         permission: "usuarios:gestionar",
+      },
+      {
+        to: "/admin/auditoria",
+        label: "Auditoría",
+        icon: ClipboardList,
+        permission: "auditoria:ver",
       },
       {
         to: "/admin/configuracion",
