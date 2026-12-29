@@ -71,6 +71,8 @@ const setupBaseHandlers = () => {
         productoId: 20,
         productoNombre: "Yerba Mate 1kg",
         rubroId: 2,
+        categoriaNombre: "Almacén",
+        imagenUrl: null,
         unidadMedida: "UNIDAD",
         codigo: "07790001",
         unidadesPorBulto: 1,
@@ -147,6 +149,9 @@ describe("PosPage (CU-VEN-04 simulación, vuelto y conservación ante 409)", () 
     const codeInput = await screen.findByLabelText("Código de barras");
     await user.type(codeInput, "07790001{Enter}");
 
+    expect(
+      await screen.findByText(/dígito verificador no coincide con un EAN-8/i),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Yerba Mate 1kg")).toBeInTheDocument();
     expect(await screen.findByText(/Promo 20%/)).toBeInTheDocument();
 

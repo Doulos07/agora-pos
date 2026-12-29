@@ -18,6 +18,7 @@ import { useBarcodeScanner } from "@/shared/hooks/useBarcodeScanner";
 import { CarritoPosTable } from "../components/CarritoPosTable";
 import { ItemLibreModal } from "../components/ItemLibreModal";
 import { PanelCobroModal } from "../components/PanelCobroModal";
+import { PosPluRapidos } from "../components/PosPluRapidos";
 import { PosResumenCard } from "../components/PosResumenCard";
 import { PosSearchBar } from "../components/PosSearchBar";
 import { TicketModal } from "../components/TicketModal";
@@ -126,7 +127,7 @@ export const PosPage = () => {
             Para operar el mostrador POS necesitás abrir una sesión de caja
             activa (RN-CAJ-02).
           </p>
-          <Button render={<Link to="/pos/turno" />}>Ir a abrir turno</Button>
+          <Button render={<Link to="/pos/turno" />} nativeButton={false}>Ir a abrir turno</Button>
         </CardContent>
       </Card>
     );
@@ -141,6 +142,13 @@ export const PosPage = () => {
           onScanSubmit={pos.addProductCode}
           onSelectProducto={pos.addProductoManual}
           onOpenLibre={() => setLibreOpen(true)}
+        />
+        <PosPluRapidos
+          productos={productos}
+          onSelect={(producto) => {
+            pos.addProductoManual(producto);
+            scanInputRef.current?.focus();
+          }}
         />
         <CarritoPosTable
           cart={pos.cart}

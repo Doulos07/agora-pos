@@ -1,4 +1,5 @@
 import { RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
+import { ProductoThumb } from "@/features/catalogo";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -68,15 +69,24 @@ export const CarritoPosTable = ({
                 return (
                   <tr key={line.uid}>
                     <td className="px-4 py-2.5">
-                      <div className="font-medium">
-                        {simItem?.descripcion ?? line.descripcion}
+                      <div className="flex items-center gap-2.5">
+                        <ProductoThumb
+                          nombre={simItem?.descripcion ?? line.descripcion}
+                          imagenUrl={line.imagenUrl}
+                          categoriaNombre={line.categoriaNombre}
+                        />
+                        <div className="min-w-0">
+                          <div className="font-medium">
+                            {simItem?.descripcion ?? line.descripcion}
+                          </div>
+                          {simItem?.promocionNombre && (
+                            <Badge variant="success" className="mt-1">
+                              Promo: {simItem.promocionNombre} (-
+                              {formatCurrency(simItem.descuentoMonto)})
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                      {simItem?.promocionNombre && (
-                        <Badge variant="success" className="mt-1">
-                          Promo: {simItem.promocionNombre} (-
-                          {formatCurrency(simItem.descuentoMonto)})
-                        </Badge>
-                      )}
                     </td>
                     <td className="px-4 py-2.5">
                       <Input

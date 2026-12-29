@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { MedioPagoResponse } from "@/features/cajas";
-import { catalogoApi } from "@/features/catalogo";
+import { catalogoApi, type ProductoResponse } from "@/features/catalogo";
 import { toastApiError } from "@/shared/api/apiError";
 import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import { validarCodigoBarrasEan } from "@/shared/utils/barcode";
 import { useSimularVentaMutation } from "./useVentas";
 import type {
   CrearVentaItemRequest,
@@ -17,6 +18,8 @@ export interface CartLine {
   productoCodigoId: number | null;
   descripcion: string;
   rubroId: number | null;
+  categoriaNombre?: string | null;
+  imagenUrl?: string | null;
   cantidad: number;
   precioUnitario: number | null;
 }
@@ -106,6 +109,11 @@ export const usePosCarrito = ({
       const codigo = rawCode.trim();
       if (!codigo) return false;
 
+      const validacionEan = validarCodigoBarrasEan(codigo);
+      if (validacionEan.advertencia) {
+        toast.warning(`Código "${codigo}": ${validacionEan.advertencia}`);
+      }
+
       try {
         const pc = await catalogoApi.buscarPorCodigo(codigo);
         setCart((prev) => {
@@ -129,6 +137,8 @@ export const usePosCarrito = ({
               productoCodigoId: pc.id,
               descripcion: pc.productoNombre,
               rubroId: pc.rubroId,
+              categoriaNombre: pc.categoriaNombre,
+              imagenUrl: pc.imagenUrl,
               cantidad: 1,
               precioUnitario: null,
             },
@@ -144,15 +154,11 @@ export const usePosCarrito = ({
     [rotateKey],
   );
 
-  const addProductoManual = (
-    productoId: number,
-    nombre: string,
-    rubroId: number,
-  ) => {
+  const addProductoManual = (producto: ProductoResponse) => {
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (line) =>
-          line.productoId === productoId && line.productoCodigoId === null,
+          line.productoId === producto.id && line.productoCodigoId === null,
       );
       if (existingIndex >= 0) {
         return prev.map((line, idx) =>
@@ -165,10 +171,12 @@ export const usePosCarrito = ({
         ...prev,
         {
           uid: getUid(),
-          productoId,
+          productoId: producto.id,
           productoCodigoId: null,
-          descripcion: nombre,
-          rubroId,
+          descripcion: producto.nombre,
+          rubroId: producto.rubroId,
+          categoriaNombre: producto.categoriaNombre,
+          imagenUrl: producto.imagenUrl,
           cantidad: 1,
           precioUnitario: null,
         },

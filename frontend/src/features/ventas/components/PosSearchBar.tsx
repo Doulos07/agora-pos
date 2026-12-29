@@ -1,6 +1,6 @@
 import { Plus, ScanBarcode } from "lucide-react";
 import { useMemo, useState, type RefObject } from "react";
-import type { ProductoResponse } from "@/features/catalogo";
+import { ProductoThumb, type ProductoResponse } from "@/features/catalogo";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
@@ -10,7 +10,7 @@ interface PosSearchBarProps {
   scanInputRef: RefObject<HTMLInputElement | null>;
   productos: readonly ProductoResponse[];
   onScanSubmit: (code: string) => Promise<boolean>;
-  onSelectProducto: (productoId: number, nombre: string, rubroId: number) => void;
+  onSelectProducto: (producto: ProductoResponse) => void;
   onOpenLibre: () => void;
 }
 
@@ -80,14 +80,21 @@ export const PosSearchBar = ({
                   key={p.id}
                   type="button"
                   onClick={() => {
-                    onSelectProducto(p.id, p.nombre, p.rubroId);
+                    onSelectProducto(p);
                     setBusqueda("");
                     scanInputRef.current?.focus();
                   }}
-                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
                 >
-                  <span>{p.nombre}</span>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ProductoThumb
+                      nombre={p.nombre}
+                      imagenUrl={p.imagenUrl}
+                      categoriaNombre={p.categoriaNombre}
+                    />
+                    <span className="truncate">{p.nombre}</span>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
                     {formatCurrency(p.precioVenta)}
                   </span>
                 </button>
