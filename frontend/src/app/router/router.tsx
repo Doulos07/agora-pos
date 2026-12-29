@@ -15,6 +15,7 @@ import {
   PromocionesPage,
 } from "@/features/catalogo";
 import { ClientesPage, CobrosClientePage } from "@/features/clientes";
+import { ComprasPage, NuevaCompraPage } from "@/features/compras";
 import { ConfiguracionPage } from "@/features/configuracion";
 import { ProveedoresPage } from "@/features/proveedores";
 import {
@@ -176,6 +177,18 @@ export const router = createBrowserRouter([
               />
             ),
             children: [{ path: "proveedores", element: <ProveedoresPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="compras:gestionar"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              { path: "compras", element: <ComprasPage /> },
+              { path: "compras/nueva", element: <NuevaCompraPage /> },
+            ],
           },
           {
             element: (
