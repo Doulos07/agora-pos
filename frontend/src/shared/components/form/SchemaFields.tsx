@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { cn } from "cn";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   formFieldRegistry,
   type SelectOption,
@@ -37,6 +37,23 @@ const getErrorMessage = (
   return typeof fieldError?.message === "string"
     ? fieldError.message
     : undefined;
+};
+
+/**
+ * Determina si un schema Zod espera un `number` (desenvuelve optional/nullable/default).
+ * Evita pasar `valueAsNumber: true` a campos opcionales declarados como `z.string()`
+ * (ej. PLU o precio especial), que de otro modo entregaban `NaN` o `number` a Zod.
+ */
+const expectsNumberSchema = (fieldSchema: z.ZodType): boolean => {
+  let current: z.ZodType = fieldSchema;
+  while (
+    current instanceof z.ZodOptional ||
+    current instanceof z.ZodNullable ||
+    current instanceof z.ZodDefault
+  ) {
+    current = current.unwrap() as z.ZodType;
+  }
+  return current instanceof z.ZodNumber;
 };
 
 /**
@@ -84,14 +101,17 @@ export const SchemaFields = <TSchema extends z.ZodObject<z.ZodRawShape>>({
         const describedBy =
           [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
-        // En inputs numéricos convertimos el value a number para que Zod reciba el tipo correcto.
+        // Solo convertimos a number cuando el schema Zod realmente espera un number;
+        // los campos opcionales modelados como z.string() conservan "" o texto numérico.
         const isNumberInput =
           meta.control === "input" && meta.inputType === "number";
+        const useValueAsNumber =
+          isNumberInput && expectsNumberSchema(fieldSchema);
 
         // `register(name)` inyecta `name`, `ref`, `onChange` y `onBlur` de React Hook Form.
         const fieldProps = form.register(
           name,
-          isNumberInput ? { valueAsNumber: true } : undefined,
+          useValueAsNumber ? { valueAsNumber: true } : undefined,
         );
 
         // Los controles booleanos ponen el checkbox/switch al lado de su etiqueta.
@@ -193,6 +213,7 @@ export const SchemaFields = <TSchema extends z.ZodObject<z.ZodRawShape>>({
               <input
                 id={fieldId}
                 type={meta.inputType ?? "text"}
+                step={isNumberInput ? "any" : undefined}
                 placeholder={meta.placeholder}
                 autoComplete={meta.autoComplete}
                 aria-invalid={Boolean(error)}
