@@ -9,9 +9,17 @@ import {
   YAxis,
 } from "recharts";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
+import { FilterBar } from "@/shared/components/FilterBar";
+import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
-import { Input, Label } from "@/shared/components/ui/input";
+import { StatCard } from "@/shared/components/StatCard";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
 import { formatCurrency } from "@/shared/utils/formatters";
 import { useLiquidacionRubrosQuery } from "../hooks/useVentas";
 import type { LiquidacionRubroItemResponse } from "../types/ventas.types";
@@ -77,44 +85,46 @@ export const LiquidacionRubrosPage = () => {
         description="Ventas netas, devoluciones, CMV y margen bruto por rubro."
       />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="liq-desde">Desde</Label>
+      <FilterBar>
+        <FormField htmlFor="liq-desde" label="Desde">
           <Input
             id="liq-desde"
             type="date"
             value={desde}
             onChange={(event) => setDesde(event.target.value)}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="liq-hasta">Hasta</Label>
+        </FormField>
+        <FormField htmlFor="liq-hasta" label="Hasta">
           <Input
             id="liq-hasta"
             type="date"
             value={hasta}
             onChange={(event) => setHasta(event.target.value)}
           />
-        </div>
-      </div>
+        </FormField>
+      </FilterBar>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {[
-          ["Ventas brutas", data?.totalVentasBrutas ?? 0],
-          ["Devoluciones", data?.totalDevoluciones ?? 0],
-          ["Ventas netas", data?.totalVentasNetas ?? 0],
-          ["CMV neto", data?.totalCmvNeto ?? 0],
-          ["Margen bruto", data?.totalMargenBruto ?? 0],
-        ].map(([label, amount]) => (
-          <Card key={String(label)}>
-            <CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="font-mono text-lg font-semibold tabular-nums">
-                {formatCurrency(Number(amount))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        <StatCard
+          label="Ventas brutas"
+          value={formatCurrency(data?.totalVentasBrutas ?? 0)}
+        />
+        <StatCard
+          label="Devoluciones"
+          value={formatCurrency(data?.totalDevoluciones ?? 0)}
+        />
+        <StatCard
+          label="Ventas netas"
+          value={formatCurrency(data?.totalVentasNetas ?? 0)}
+        />
+        <StatCard
+          label="CMV neto"
+          value={formatCurrency(data?.totalCmvNeto ?? 0)}
+        />
+        <StatCard
+          label="Margen bruto"
+          value={formatCurrency(data?.totalMargenBruto ?? 0)}
+        />
       </div>
 
       <DataTable
@@ -141,16 +151,8 @@ export const LiquidacionRubrosPage = () => {
                     formatCurrency(typeof value === "number" ? value : 0)
                   }
                 />
-                <Bar
-                  dataKey="ventasNetas"
-                  name="Ventas netas"
-                  fill="var(--color-chart-2)"
-                />
-                <Bar
-                  dataKey="margenBruto"
-                  name="Margen bruto"
-                  fill="var(--color-chart-4)"
-                />
+                <Bar dataKey="ventasNetas" name="Ventas netas" fill="var(--color-chart-2)" />
+                <Bar dataKey="margenBruto" name="Margen bruto" fill="var(--color-chart-4)" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
