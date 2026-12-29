@@ -1,16 +1,6 @@
-import {
-  AlertTriangle,
-  ArrowRight,
-  Landmark,
-  Package,
-  ShoppingCart,
-  TrendingUp,
-} from "lucide-react";
+import { Package, ShoppingCart } from "lucide-react";
 import { Link } from "react-router";
 import { Can, useMeQuery, usePermission } from "@/features/auth";
-import { useReposicionQuery } from "@/features/catalogo";
-import { useCuentasFondoQuery } from "@/features/contabilidad";
-import { useLiquidacionRubrosQuery } from "@/features/ventas";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -20,91 +10,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { formatCurrency } from "@/shared/utils/formatters";
-
-const ReposicionWidget = () => {
-  const { data: reposicion = [] } = useReposicionQuery();
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription className="flex items-center gap-1.5">
-          <AlertTriangle className="size-4 text-amber-600" />
-          Productos en reposición
-        </CardDescription>
-        <CardTitle className="font-mono text-2xl">{reposicion.length}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Button render={<Link to="/admin/stock" />} variant="link" size="xs" className="px-0">
-          Ver stock y kardex
-          <ArrowRight />
-        </Button>
-      </CardContent>
-    </Card>
-  );
-};
-
-const FondosWidget = () => {
-  const { data: fondos = [] } = useCuentasFondoQuery(true);
-  const total = fondos.reduce((sum, f) => sum + f.saldoActual, 0);
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription className="flex items-center gap-1.5">
-          <Landmark className="size-4 text-primary" />
-          Total en fondos activos
-        </CardDescription>
-        <CardTitle className="font-mono text-2xl">
-          {formatCurrency(total)}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Button
-          render={<Link to="/admin/contabilidad/fondos" />}
-          variant="link"
-          size="xs"
-          className="px-0"
-        >
-          Ver cuentas de fondo
-          <ArrowRight />
-        </Button>
-      </CardContent>
-    </Card>
-  );
-};
-
-const VentasMesWidget = () => {
-  const today = new Date();
-  const desde = new Date(today.getFullYear(), today.getMonth(), 1)
-    .toISOString()
-    .slice(0, 10);
-  const hasta = today.toISOString().slice(0, 10);
-  const { data } = useLiquidacionRubrosQuery(desde, hasta);
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription className="flex items-center gap-1.5">
-          <TrendingUp className="size-4 text-emerald-600" />
-          Ventas netas del mes
-        </CardDescription>
-        <CardTitle className="font-mono text-2xl">
-          {formatCurrency(data?.totalVentasNetas ?? 0)}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Button
-          render={<Link to="/admin/reportes/liquidacion-rubros" />}
-          variant="link"
-          size="xs"
-          className="px-0"
-        >
-          Ver liquidación por rubros
-          <ArrowRight />
-        </Button>
-      </CardContent>
-    </Card>
-  );
-};
+import {
+  FondosWidget,
+  ReposicionWidget,
+  VentasMesWidget,
+} from "../components/DashboardWidgets";
 
 export const DashboardPage = () => {
   const { data: usuario } = useMeQuery();
@@ -138,7 +48,7 @@ export const DashboardPage = () => {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {canSeeVentasMes(canSeeLiquidacion)}
+        {canSeeLiquidacion && <VentasMesWidget />}
         {canSeeReposicion && <ReposicionWidget />}
         {canSeeFondos && <FondosWidget />}
       </div>
@@ -146,9 +56,7 @@ export const DashboardPage = () => {
       <Card>
         <CardHeader>
           <CardTitle>Accesos rápidos</CardTitle>
-          <CardDescription>
-            Operaciones frecuentes del comercio.
-          </CardDescription>
+          <CardDescription>Operaciones frecuentes del comercio.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Can permission="ventas:crear">
@@ -188,5 +96,3 @@ export const DashboardPage = () => {
     </section>
   );
 };
-
-const canSeeVentasMes = (allowed: boolean) => (allowed ? <VentasMesWidget /> : null);
