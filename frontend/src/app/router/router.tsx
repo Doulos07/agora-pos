@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { LoginPage } from "@/features/auth";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
+import { AppLayout } from "../layouts/AppLayout";
 import { queryClient } from "../providers/queryClient";
 import { HomePlaceholder } from "./HomePlaceholder";
 import { RequireAuth } from "./RequireAuth";
@@ -14,8 +15,13 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       {
-        path: "/",
-        element: <HomePlaceholder />,
+        element: <AppLayout />,
+        children: [
+          {
+            path: "/",
+            element: <HomePlaceholder />,
+          },
+        ],
       },
     ],
   },
