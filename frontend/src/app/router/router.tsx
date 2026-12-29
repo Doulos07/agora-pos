@@ -2,6 +2,14 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { AuditoriaPage } from "@/features/auditoria";
 import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
 import { ConfiguracionPage } from "@/features/configuracion";
+import {
+  AsientosManualesPage,
+  CuentasAutomaticasPage,
+  CuentasFondoPage,
+  LibrosContablesPage,
+  PlanCuentasPage,
+  ReconciliacionPage,
+} from "@/features/contabilidad";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
@@ -55,6 +63,61 @@ export const router = createBrowserRouter([
           {
             element: <RequirePermission permission="auditoria:ver" fallbackPath="/admin" />,
             children: [{ path: "auditoria", element: <AuditoriaPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="contabilidad:gestionar"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              {
+                path: "contabilidad/plan-cuentas",
+                element: <PlanCuentasPage />,
+              },
+              {
+                path: "contabilidad/cuentas-automaticas",
+                element: <CuentasAutomaticasPage />,
+              },
+              {
+                path: "contabilidad/asientos",
+                element: <AsientosManualesPage />,
+              },
+              {
+                path: "contabilidad/libros",
+                element: <LibrosContablesPage />,
+              },
+            ],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={[
+                  "contabilidad:gestionar",
+                  "cajas:operar",
+                  "cajas:gestionar",
+                  "compras:gestionar",
+                  "clientes:cobrar",
+                ]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              {
+                path: "contabilidad/fondos",
+                element: <CuentasFondoPage />,
+              },
+            ],
+          },
+          {
+            element: <RequirePermission role="SUPERADMIN" fallbackPath="/admin" />,
+            children: [
+              {
+                path: "contabilidad/reconciliacion",
+                element: <ReconciliacionPage />,
+              },
+            ],
           },
         ],
       },

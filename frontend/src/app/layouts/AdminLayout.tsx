@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { cn } from "cn";
 import {
+  BookOpen,
   ClipboardList,
+  FilePlus2,
   Home,
+  Landmark,
+  Layers,
   LogOut,
   Menu,
+  RefreshCw,
   Settings,
   Shield,
   ShoppingCart,
+  Sliders,
   Users,
   X,
   type LucideIcon,
@@ -41,6 +47,53 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Inicio",
         icon: Home,
         end: true,
+      },
+    ],
+  },
+  {
+    label: "Contabilidad",
+    items: [
+      {
+        to: "/admin/contabilidad/plan-cuentas",
+        label: "Plan de cuentas",
+        icon: Layers,
+        permission: "contabilidad:gestionar",
+      },
+      {
+        to: "/admin/contabilidad/cuentas-automaticas",
+        label: "Cuentas automáticas",
+        icon: Sliders,
+        permission: "contabilidad:gestionar",
+      },
+      {
+        to: "/admin/contabilidad/fondos",
+        label: "Cuentas de fondo",
+        icon: Landmark,
+        anyPermission: [
+          "contabilidad:gestionar",
+          "cajas:operar",
+          "cajas:gestionar",
+          "compras:gestionar",
+          "clientes:cobrar",
+        ],
+      },
+      {
+        to: "/admin/contabilidad/asientos",
+        label: "Asientos manuales",
+        icon: FilePlus2,
+        permission: "contabilidad:gestionar",
+      },
+      {
+        to: "/admin/contabilidad/libros",
+        label: "Libros y balance",
+        icon: BookOpen,
+        permission: "contabilidad:gestionar",
+      },
+      {
+        to: "/admin/contabilidad/reconciliacion",
+        label: "Reconciliación",
+        icon: RefreshCw,
+        role: "SUPERADMIN",
       },
     ],
   },
