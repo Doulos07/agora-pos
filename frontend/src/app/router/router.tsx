@@ -17,6 +17,7 @@ import {
 import { ClientesPage, CobrosClientePage } from "@/features/clientes";
 import { ComprasPage, NuevaCompraPage } from "@/features/compras";
 import { ConfiguracionPage } from "@/features/configuracion";
+import { DashboardPage } from "@/features/dashboard";
 import { ProveedoresPage } from "@/features/proveedores";
 import {
   AsientosManualesPage,
@@ -36,7 +37,6 @@ import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
 import { queryClient } from "../providers/queryClient";
-import { HomePlaceholder } from "./HomePlaceholder";
 import { RequireAuth } from "./RequireAuth";
 import { RequirePermission } from "./RequirePermission";
 import { RoleHomeRedirect } from "./RoleHomeRedirect";
@@ -87,7 +87,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <HomePlaceholder />,
+            element: <DashboardPage />,
           },
           {
             element: (
