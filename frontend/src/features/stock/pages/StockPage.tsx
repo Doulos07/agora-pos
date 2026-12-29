@@ -1,217 +1,23 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, MinusCircle, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { useState } from "react";
 import { Can } from "@/features/auth";
 import {
   useProductosQuery,
   useReposicionQuery,
   type ProductoResponse,
 } from "@/features/catalogo";
-import { handleFormApiError } from "@/shared/api/apiError";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
+import { FilterBar } from "@/shared/components/FilterBar";
+import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { SchemaFields } from "@/shared/components/form/SchemaFields";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Label, Select } from "@/shared/components/ui/input";
-import { Modal } from "@/shared/components/ui/modal";
+import { Select } from "@/shared/components/ui/input";
 import { formatDateTime } from "@/shared/utils/formatters";
-import {
-  useKardexQuery,
-  useRegistrarAjusteMutation,
-  useRegistrarMermaMutation,
-} from "../hooks/useStock";
-import {
-  ajusteStockSchema,
-  mermaSchema,
-  type AjusteStockFormValues,
-  type MermaFormValues,
-} from "../schemas/stock.schema";
+import { AjusteModal } from "../components/AjusteModal";
+import { MermaModal } from "../components/MermaModal";
+import { useKardexQuery } from "../hooks/useStock";
 import type { MovimientoStockResponse } from "../types/stock.types";
-
-const MermaModal = ({
-  open,
-  onOpenChange,
-  defaultProductoId,
-  productos,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  defaultProductoId: number | null;
-  productos: readonly ProductoResponse[];
-}) => {
-  const mermaMutation = useRegistrarMermaMutation();
-  const options = useMemo(
-    () =>
-      productos
-        .filter((p) => p.controlaStock)
-        .map((p) => ({
-          label: `${p.nombre} (Stock: ${p.stockActual} ${p.unidadMedida})`,
-          value: String(p.id),
-        })),
-    [productos],
-  );
-
-  const form = useForm<MermaFormValues>({
-    resolver: zodResolver(mermaSchema),
-    values: {
-      productoId: defaultProductoId ? String(defaultProductoId) : "",
-      cantidad: 1,
-      motivo: "",
-    },
-  });
-
-  const onSubmit = (values: MermaFormValues) => {
-    mermaMutation.mutate(
-      {
-        productoId: Number(values.productoId),
-        cantidad: values.cantidad,
-        motivo: values.motivo,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Merma registrada correctamente");
-          onOpenChange(false);
-        },
-        onError: (error) => {
-          handleFormApiError(error, form, {
-            fields: Object.keys(mermaSchema.shape),
-          });
-        },
-      },
-    );
-  };
-
-  return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Registrar merma"
-      description="Registra una salida inmutable de stock con motivo obligatorio (RN-STK-06)."
-    >
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        noValidate
-        autoComplete="off"
-        className="flex flex-col gap-4"
-      >
-        <SchemaFields
-          schema={mermaSchema}
-          form={form}
-          dynamicOptions={{ productoId: options }}
-        />
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            variant="destructive"
-            disabled={mermaMutation.isPending}
-          >
-            {mermaMutation.isPending ? "Registrando..." : "Registrar merma"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
-
-const AjusteModal = ({
-  open,
-  onOpenChange,
-  defaultProductoId,
-  productos,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  defaultProductoId: number | null;
-  productos: readonly ProductoResponse[];
-}) => {
-  const ajusteMutation = useRegistrarAjusteMutation();
-  const options = useMemo(
-    () =>
-      productos
-        .filter((p) => p.controlaStock)
-        .map((p) => ({
-          label: `${p.nombre} (Stock: ${p.stockActual} ${p.unidadMedida})`,
-          value: String(p.id),
-        })),
-    [productos],
-  );
-
-  const form = useForm<AjusteStockFormValues>({
-    resolver: zodResolver(ajusteStockSchema),
-    values: {
-      productoId: defaultProductoId ? String(defaultProductoId) : "",
-      direccion: "ENTRADA",
-      cantidad: 1,
-      motivo: "",
-    },
-  });
-
-  const onSubmit = (values: AjusteStockFormValues) => {
-    ajusteMutation.mutate(
-      {
-        productoId: Number(values.productoId),
-        direccion: values.direccion,
-        cantidad: values.cantidad,
-        motivo: values.motivo,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Ajuste de stock registrado correctamente");
-          onOpenChange(false);
-        },
-        onError: (error) => {
-          handleFormApiError(error, form, {
-            fields: Object.keys(ajusteStockSchema.shape),
-          });
-        },
-      },
-    );
-  };
-
-  return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Registrar ajuste de stock"
-      description="Los movimientos son inmutables; cada corrección genera un nuevo ajuste con motivo."
-    >
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        noValidate
-        autoComplete="off"
-        className="flex flex-col gap-4"
-      >
-        <SchemaFields
-          schema={ajusteStockSchema}
-          form={form}
-          dynamicOptions={{ productoId: options }}
-        />
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={ajusteMutation.isPending}>
-            {ajusteMutation.isPending ? "Registrando..." : "Registrar ajuste"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
 
 export const StockPage = () => {
   const [tab, setTab] = useState<"kardex" | "reposicion">("kardex");
@@ -220,10 +26,8 @@ export const StockPage = () => {
   const [ajusteOpen, setAjusteOpen] = useState(false);
 
   const { data: productos = [] } = useProductosQuery({ soloActivos: true });
-  const { data: kardex = [], isLoading: loadingKardex } =
-    useKardexQuery(productoId);
-  const { data: reposicion = [], isLoading: loadingReposicion } =
-    useReposicionQuery();
+  const { data: kardex = [], isLoading: loadingKardex } = useKardexQuery(productoId);
+  const { data: reposicion = [], isLoading: loadingReposicion } = useReposicionQuery();
 
   const kardexColumns: readonly ColumnDef<MovimientoStockResponse>[] = [
     {
@@ -235,18 +39,12 @@ export const StockPage = () => {
         </span>
       ),
     },
-    {
-      key: "tipo",
-      header: "Tipo",
-      cell: (row) => <Badge variant="outline">{row.tipo}</Badge>,
-    },
+    { key: "tipo", header: "Tipo", cell: (row) => <Badge variant="outline">{row.tipo}</Badge> },
     {
       key: "direccion",
       header: "Dirección",
       cell: (row) => (
-        <Badge
-          variant={row.direccion === "ENTRADA" ? "success" : "destructive"}
-        >
+        <Badge variant={row.direccion === "ENTRADA" ? "success" : "destructive"}>
           {row.direccion}
         </Badge>
       ),
@@ -262,16 +60,10 @@ export const StockPage = () => {
       key: "motivo",
       header: "Motivo",
       cell: (row) => (
-        <span className="text-xs text-muted-foreground">
-          {row.motivo ?? "—"}
-        </span>
+        <span className="text-xs text-muted-foreground">{row.motivo ?? "—"}</span>
       ),
     },
-    {
-      key: "usuario",
-      header: "Usuario",
-      cell: (row) => row.usuarioNombre,
-    },
+    { key: "usuario", header: "Usuario", cell: (row) => row.usuarioNombre },
   ];
 
   const reposicionColumns: readonly ColumnDef<ProductoResponse>[] = [
@@ -326,7 +118,7 @@ export const StockPage = () => {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
+      <FilterBar>
         <div className="flex gap-1 rounded-lg bg-muted p-1">
           <Button
             type="button"
@@ -348,15 +140,12 @@ export const StockPage = () => {
         </div>
 
         {tab === "kardex" && (
-          <div className="flex min-w-72 flex-col gap-1">
-            <Label htmlFor="kardex-producto">Producto</Label>
+          <FormField htmlFor="kardex-producto" label="Producto" className="min-w-72">
             <Select
               id="kardex-producto"
               value={productoId ?? ""}
               onChange={(event) =>
-                setProductoId(
-                  event.target.value ? Number(event.target.value) : null,
-                )
+                setProductoId(event.target.value ? Number(event.target.value) : null)
               }
             >
               <option value="">Seleccionar producto...</option>
@@ -366,9 +155,9 @@ export const StockPage = () => {
                 </option>
               ))}
             </Select>
-          </div>
+          </FormField>
         )}
-      </div>
+      </FilterBar>
 
       {tab === "kardex" ? (
         !productoId ? (
