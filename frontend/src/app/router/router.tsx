@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { LoginPage } from "@/features/auth";
+import { ConfiguracionPage } from "@/features/configuracion";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AppLayout } from "../layouts/AppLayout";
 import { queryClient } from "../providers/queryClient";
@@ -20,6 +21,10 @@ export const router = createBrowserRouter([
           {
             path: "/",
             element: <HomePlaceholder />,
+          },
+          {
+            path: "/configuracion",
+            element: <ConfiguracionPage />,
           },
         ],
       },

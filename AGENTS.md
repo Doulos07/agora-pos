@@ -28,7 +28,7 @@ Reglas generales:
   - *Server state* exclusivamente en **TanStack Query**, invalidando solo las `queryKey` afectadas tras cada mutación.
   - *Client/UI state* (carrito POS en curso, filtros, modales, vuelto local) en estado/hooks locales de React.
 - **TypeScript estricto:** `strict: true`, `noUncheckedIndexedAccess: true` y prohibido `any` (`@typescript-eslint/no-explicit-any: "error"`).
-- **Estilo de funciones:** preferir arrow functions (`const fn = (...) => { ... }`) en lugar de declaraciones `function`, tanto para helpers como para funciones exportadas.
+- **Estilo de funciones:** declarar funciones con `const fn = (...) => { ... }` (no usar `function`), y en módulos `*Api.ts` declarar cada función arriba con `const` y exportarlas agrupadas al final (`export const <modulo>Api = { fn1, fn2, ... }`).
 - **Stack cerrado:** React 19, React Router, Tailwind CSS v4, shadcn/ui (Base UI), Lucide React, Sonner, Axios, TanStack Query, React Hook Form + Zod, Recharts. No incorporar librerías redundantes.
 
 ---

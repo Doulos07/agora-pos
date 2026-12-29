@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "cn";
-import { Home, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { Home, LogOut, Menu, Settings, X, type LucideIcon } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { Can, useLogoutMutation, useMeQuery } from "@/features/auth";
 import { Button } from "@/shared/components/ui/button";
@@ -19,6 +19,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     to: "/",
     label: "Inicio",
     icon: Home,
+    end: true,
+  },
+  {
+    to: "/configuracion",
+    label: "Configuracion",
+    icon: Settings,
     end: true,
   },
 ];
@@ -68,7 +74,10 @@ export const AppLayout = () => {
           </Button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Navegación principal">
+        <nav
+          className="flex flex-1 flex-col gap-1 p-3"
+          aria-label="Navegación principal"
+        >
           {NAV_ITEMS.map(({ to, label, icon: Icon, permission, role, end }) => (
             <Can key={to} permission={permission} role={role}>
               <NavLink
@@ -101,7 +110,9 @@ export const AppLayout = () => {
           >
             <LogOut />
             <span>
-              {logoutMutation.isPending ? "Cerrando sesión..." : "Cerrar sesión"}
+              {logoutMutation.isPending
+                ? "Cerrando sesión..."
+                : "Cerrar sesión"}
             </span>
           </Button>
         </div>
