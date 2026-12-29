@@ -1,16 +1,13 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Power, PowerOff } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Can, usePermission } from "@/features/auth";
-import { handleFormApiError, toastApiError } from "@/shared/api/apiError";
+import { toastApiError } from "@/shared/api/apiError";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { SchemaFields } from "@/shared/components/form/SchemaFields";
-import { Badge } from "@/shared/components/ui/badge";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Button } from "@/shared/components/ui/button";
-import { Modal } from "@/shared/components/ui/modal";
+import { NombreSimpleModal } from "../components/NombreSimpleModal";
 import {
   useCategoriasQuery,
   useCrearCategoriaMutation,
@@ -21,67 +18,9 @@ import {
   useToggleCategoriaMutation,
   useToggleRubroMutation,
 } from "../hooks/useCatalogo";
-import {
-  nombreSimpleSchema,
-  type NombreSimpleFormValues,
-} from "../schemas/catalogo.schema";
 import type { CategoriaResponse, RubroResponse } from "../types/catalogo.types";
 
 type SimpleEntity = CategoriaResponse | RubroResponse;
-
-const NombreModal = ({
-  open,
-  onOpenChange,
-  title,
-  entity,
-  loading,
-  onSave,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  entity: SimpleEntity | null;
-  loading: boolean;
-  onSave: (nombre: string, onError: (error: unknown) => void) => void;
-}) => {
-  const form = useForm<NombreSimpleFormValues>({
-    resolver: zodResolver(nombreSimpleSchema),
-    values: { nombre: entity?.nombre ?? "" },
-  });
-
-  const onSubmit = (values: NombreSimpleFormValues) => {
-    onSave(values.nombre, (error) => {
-      handleFormApiError(error, form, {
-        fields: Object.keys(nombreSimpleSchema.shape),
-      });
-    });
-  };
-
-  return (
-    <Modal open={open} onOpenChange={onOpenChange} title={title} size="sm">
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        noValidate
-        autoComplete="off"
-        className="flex flex-col gap-4"
-      >
-        <SchemaFields schema={nombreSimpleSchema} form={form} />
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Guardando..." : "Guardar"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
 
 export const CategoriasRubrosPage = () => {
   const canManage = usePermission({ permission: "productos:gestionar" });
@@ -90,8 +29,7 @@ export const CategoriasRubrosPage = () => {
   const [rubroModalOpen, setRubroModalOpen] = useState(false);
   const [editingRubro, setEditingRubro] = useState<RubroResponse | null>(null);
 
-  const { data: categorias = [], isLoading: loadingCats } =
-    useCategoriasQuery(false);
+  const { data: categorias = [], isLoading: loadingCats } = useCategoriasQuery(false);
   const { data: rubros = [], isLoading: loadingRubros } = useRubrosQuery(false);
 
   const crearCat = useCrearCategoriaMutation();
@@ -113,11 +51,7 @@ export const CategoriasRubrosPage = () => {
     {
       key: "activo",
       header: "Estado",
-      cell: (row) => (
-        <Badge variant={row.activo ? "success" : "destructive"}>
-          {row.activo ? "Activo" : "Inactivo"}
-        </Badge>
-      ),
+      cell: (row) => <StatusBadge active={row.activo} />,
     },
     ...(canManage
       ? [
@@ -139,11 +73,7 @@ export const CategoriasRubrosPage = () => {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={
-                    row.activo
-                      ? `Desactivar ${row.nombre}`
-                      : `Activar ${row.nombre}`
-                  }
+                  aria-label={row.activo ? `Desactivar ${row.nombre}` : `Activar ${row.nombre}`}
                   onClick={() => onToggle(row)}
                 >
                   {row.activo ? <PowerOff /> : <Power />}
@@ -248,7 +178,7 @@ export const CategoriasRubrosPage = () => {
         </div>
       </div>
 
-      <NombreModal
+      <NombreSimpleModal
         open={catModalOpen}
         onOpenChange={setCatModalOpen}
         title={editingCat ? "Editar categoría" : "Nueva categoría"}
@@ -257,9 +187,7 @@ export const CategoriasRubrosPage = () => {
         onSave={(nombre, onError) => {
           const opts = {
             onSuccess: () => {
-              toast.success(
-                editingCat ? "Categoría actualizada" : "Categoría creada",
-              );
+              toast.success(editingCat ? "Categoría actualizada" : "Categoría creada");
               setCatModalOpen(false);
             },
             onError,
@@ -272,7 +200,7 @@ export const CategoriasRubrosPage = () => {
         }}
       />
 
-      <NombreModal
+      <NombreSimpleModal
         open={rubroModalOpen}
         onOpenChange={setRubroModalOpen}
         title={editingRubro ? "Editar rubro" : "Nuevo rubro"}
@@ -287,10 +215,7 @@ export const CategoriasRubrosPage = () => {
             onError,
           };
           if (editingRubro) {
-            editarRubro.mutate(
-              { id: editingRubro.id, payload: { nombre } },
-              opts,
-            );
+            editarRubro.mutate({ id: editingRubro.id, payload: { nombre } }, opts);
           } else {
             crearRubro.mutate({ nombre }, opts);
           }
