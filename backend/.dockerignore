@@ -1,7 +1,12 @@
 target/
+src/test/
 .env
 .env.*
 .git/
 .idea/
 *.iml
 *.md
+*.log
+mvnw.cmd
+Dockerfile
+.dockerignore

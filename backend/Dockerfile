@@ -6,8 +6,8 @@ COPY mvnw pom.xml ./
 COPY .mvn .mvn
 RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
 
-COPY src src
-RUN ./mvnw clean package -DskipTests -B
+COPY src/main src/main
+RUN ./mvnw clean package -Dmaven.test.skip=true -B
 
 # --- Etapa 2: ejecución liviana ---
 FROM eclipse-temurin:21-jre-alpine

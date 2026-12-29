@@ -38,6 +38,11 @@ services:
       RECONCILIACION_CRON: ${RECONCILIACION_CRON:-0 0 3 * * *}
       RECONCILIACION_ZONE: ${RECONCILIACION_ZONE:-America/Argentina/Buenos_Aires}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      # Usar "prod" en el servidor del local para desactivar Swagger UI / /v3/api-docs
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      # Carga datos iniciales de demostración (siempre false en perfil prod)
+      APP_SEED_DEMO: ${APP_SEED_DEMO:-true}
       JAVA_TOOL_OPTIONS: "-Xms128m -Xmx512m -Djava.awt.headless=true -Duser.timezone=UTC"
     healthcheck:
       test: ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health || exit 1"]
