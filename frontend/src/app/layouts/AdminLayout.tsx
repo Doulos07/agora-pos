@@ -19,6 +19,7 @@ import {
   Sliders,
   Tag,
   Users,
+  Warehouse,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -80,6 +81,12 @@ const NAV_GROUPS: readonly AdminNavGroup[] = [
         to: "/admin/promociones",
         label: "Promociones",
         icon: Tag,
+        permission: "productos:ver",
+      },
+      {
+        to: "/admin/stock",
+        label: "Stock y kardex",
+        icon: Warehouse,
         permission: "productos:ver",
       },
     ],

@@ -16,6 +16,7 @@ import {
   PlanCuentasPage,
   ReconciliacionPage,
 } from "@/features/contabilidad";
+import { StockPage } from "@/features/stock";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
               { path: "productos", element: <ProductosPage /> },
               { path: "categorias-rubros", element: <CategoriasRubrosPage /> },
               { path: "promociones", element: <PromocionesPage /> },
+              { path: "stock", element: <StockPage /> },
             ],
           },
           {
