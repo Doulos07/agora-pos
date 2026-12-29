@@ -6,6 +6,14 @@ import com.doulos.agora_pos.auth.dto.auth.RefreshTokenRequest;
 import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
+import com.doulos.agora_pos.shared.exception.ApiErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Tag(name = "Autenticación")
 public class AuthController {
 
     private final AuthService authService;
@@ -39,6 +48,16 @@ public class AuthController {
      * @param httpRequest petición HTTP para extraer {@code User-Agent} e IP de auditoría
      * @return tokens de acceso/renovación y datos básicos del usuario
      */
+    @Operation(
+            summary = "Iniciar sesión",
+            description = "Autentica al usuario con email y contraseña y emite un par Access Token + Refresh Token."
+    )
+    @SecurityRequirements
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Autenticación exitosa"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciales inválidas o usuario inactivo", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request,
@@ -60,6 +79,16 @@ public class AuthController {
      * @param httpRequest petición HTTP para registrar {@code User-Agent} e IP en la nueva sesión
      * @return nuevo par de tokens
      */
+    @Operation(
+            summary = "Renovar tokens",
+            description = "Emite un nuevo par Access Token + Refresh Token rotando el Refresh Token actual. Si detecta reutilización, revoca las sesiones asociadas."
+    )
+    @SecurityRequirements
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tokens renovados"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Refresh token inválido, reutilizado, revocado o expirado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(
             @Valid @RequestBody RefreshTokenRequest request,
@@ -79,6 +108,15 @@ public class AuthController {
      * @param request solicitud con el Refresh Token a invalidar
      * @return respuesta vacía con estado {@code 204}
      */
+    @Operation(
+            summary = "Cerrar sesión",
+            description = "Revoca en base de datos el Refresh Token actual de forma idempotente."
+    )
+    @SecurityRequirements
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sesión revocada (o ya estaba cerrada)"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
         authService.logout(request);
@@ -91,6 +129,11 @@ public class AuthController {
      * @param usuario entidad {@link Usuario} inyectada desde el contexto de seguridad
      * @return perfil actualizado y permisos vigentes en {@code 200 OK}
      */
+    @Operation(
+            summary = "Obtener perfil actual",
+            description = "Devuelve identidad, roles (sin prefijo ROLE_) y permisos efectivos del usuario autenticado."
+    )
+    @ApiResponse(responseCode = "200", description = "Perfil actual del usuario")
     @GetMapping("/me")
     public ResponseEntity<UsuarioActualResponse> me(@AuthenticationPrincipal Usuario usuario) {
         return ResponseEntity.ok(authService.obtenerPerfilActual(usuario));

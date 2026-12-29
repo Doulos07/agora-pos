@@ -4,6 +4,14 @@ import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.catalogo.dto.producto.*;
 import com.doulos.agora_pos.catalogo.service.ProductoExcelService;
 import com.doulos.agora_pos.catalogo.service.ProductoService;
+import com.doulos.agora_pos.shared.exception.ApiErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -20,15 +28,18 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/productos")
 @RequiredArgsConstructor
+@Tag(name = "Productos")
 public class ProductoController {
 
     private final ProductoService productoService;
     private final ProductoExcelService productoExcelService;
 
+    @Operation(summary = "Buscar productos", description = "Filtra por texto, categoría, rubro y estado. Requiere `productos:ver`.")
+    @ApiResponse(responseCode = "200", description = "Listado de productos")
     @GetMapping
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<List<ProductoResponse>> buscar(
-            @RequestParam(required = false) String texto,
+            @Parameter(description = "Texto libre para filtrar por nombre o código") @RequestParam(required = false) String texto,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Long rubroId,
             @RequestParam(defaultValue = "false") boolean soloActivos
@@ -36,36 +47,69 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.buscar(texto, categoriaId, rubroId, soloActivos));
     }
 
+    @Operation(summary = "Listar productos para reposición", description = "Devuelve productos con stock igual o inferior al mínimo. Requiere `productos:ver`.")
+    @ApiResponse(responseCode = "200", description = "Productos a reponer")
     @GetMapping("/reposicion")
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<List<ProductoResponse>> listarReposicion() {
         return ResponseEntity.ok(productoService.listarReposicion());
     }
 
+    @Operation(summary = "Buscar producto por código de barras", description = "Tratar `codigo` como texto para preservar ceros iniciales. Requiere `productos:ver`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Código encontrado"),
+            @ApiResponse(responseCode = "404", description = "Código no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/codigo/{codigo}")
     @PreAuthorize("hasAuthority('productos:ver')")
-    public ResponseEntity<ProductoCodigoResponse> buscarPorCodigo(@PathVariable String codigo) {
+    public ResponseEntity<ProductoCodigoResponse> buscarPorCodigo(
+            @Parameter(description = "Código de barras (texto, preserva ceros iniciales)", example = "07790895000123")
+            @PathVariable String codigo
+    ) {
         return ResponseEntity.ok(productoService.buscarPorCodigo(codigo));
     }
 
+    @Operation(summary = "Buscar producto por PLU", description = "Requiere `productos:ver`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Producto encontrado"),
+            @ApiResponse(responseCode = "404", description = "PLU no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/plu/{plu}")
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<ProductoResponse> buscarPorPlu(@PathVariable Integer plu) {
         return ResponseEntity.ok(productoService.buscarPorPlu(plu));
     }
 
+    @Operation(summary = "Obtener producto por ID", description = "Requiere `productos:ver`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Producto encontrado"),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<ProductoResponse> obtener(@PathVariable Long id) {
         return ResponseEntity.ok(productoService.obtenerDetalle(id));
     }
 
+    @Operation(summary = "Crear producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Producto creado"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Código o PLU duplicado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody CrearProductoRequest dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productoService.crear(dto));
     }
 
+    @Operation(summary = "Editar producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Producto actualizado"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Conflicto de integridad o regla de negocio", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<ProductoResponse> editar(
@@ -75,6 +119,12 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.editar(id, dto));
     }
 
+    @Operation(summary = "Actualizar precios de un producto", description = "Registra el cambio en el historial de precios. Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Precios actualizados"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PatchMapping("/{id}/precios")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<ProductoResponse> cambiarPrecios(
@@ -85,12 +135,22 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.cambiarPrecios(id, dto, usuario));
     }
 
+    @Operation(summary = "Listar historial de precios", description = "Requiere `productos:ver`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Historial de precios del producto"),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/{id}/historial-precios")
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<List<HistorialPrecioResponse>> listarHistorial(@PathVariable Long id) {
         return ResponseEntity.ok(productoService.listarHistorialPrecios(id));
     }
 
+    @Operation(summary = "Activar producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Producto activado"),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PatchMapping("/{id}/activar")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<Void> activar(@PathVariable Long id) {
@@ -98,6 +158,11 @@ public class ProductoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Desactivar producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Producto desactivado"),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<Void> desactivar(@PathVariable Long id) {
@@ -105,12 +170,24 @@ public class ProductoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Listar códigos de barras del producto", description = "Requiere `productos:ver`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de códigos"),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/{id}/codigos")
     @PreAuthorize("hasAuthority('productos:ver')")
     public ResponseEntity<List<ProductoCodigoResponse>> listarCodigos(@PathVariable Long id) {
         return ResponseEntity.ok(productoService.listarCodigos(id));
     }
 
+    @Operation(summary = "Agregar código de barras al producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Código agregado"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Código ya registrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping("/{id}/codigos")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<ProductoCodigoResponse> agregarCodigo(
@@ -120,6 +197,11 @@ public class ProductoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(productoService.agregarCodigo(id, dto));
     }
 
+    @Operation(summary = "Eliminar código de barras del producto", description = "Requiere `productos:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Código eliminado"),
+            @ApiResponse(responseCode = "404", description = "Producto o código no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @DeleteMapping("/{id}/codigos/{codigoId}")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<Void> eliminarCodigo(@PathVariable Long id, @PathVariable Long codigoId) {
@@ -127,6 +209,12 @@ public class ProductoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Exportar catálogo a Excel (.xlsx)", description = "Descarga el archivo `productos.xlsx` según filtros. Requiere `productos:gestionar`.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Archivo Excel generado",
+            content = @Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", schema = @Schema(type = "string", format = "binary"))
+    )
     @GetMapping("/excel")
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<byte[]> exportarExcel(
@@ -141,11 +229,19 @@ public class ProductoController {
                 .body(archivo);
     }
 
+    @Operation(
+            summary = "Importar productos desde Excel (.xlsx)",
+            description = "Validación atómica: si hay errores devuelve `422` con el detalle de filas. Usar `soloValidar=true` para vista previa sin persistir. Requiere `productos:gestionar`."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Archivo válido (e importado si `soloValidar=false`)"),
+            @ApiResponse(responseCode = "422", description = "El archivo contiene errores de validación")
+    })
     @PostMapping(value = "/excel/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<ImportacionExcelResponse> importarExcel(
-            @RequestPart("archivo") MultipartFile archivo,
-            @RequestParam(defaultValue = "false") boolean soloValidar,
+            @Parameter(description = "Archivo .xlsx con productos a validar/importar") @RequestPart("archivo") MultipartFile archivo,
+            @Parameter(description = "Si es true, solo valida sin guardar cambios") @RequestParam(defaultValue = "false") boolean soloValidar,
             @AuthenticationPrincipal Usuario usuario
     ) {
         ImportacionExcelResponse res = productoExcelService.importarExcel(archivo, soloValidar, usuario);
