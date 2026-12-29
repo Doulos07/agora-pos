@@ -273,7 +273,7 @@ class ProductoControllerTest {
     private ProductoResponse crearRespuestaProducto(BigDecimal precioCompra, BigDecimal precioVenta) {
         return new ProductoResponse(
                 1L, "SKU-1", "Agua", 1L, "Bebidas", 2L, "Almacén", 1,
-                UnidadMedida.UNIDAD, precioCompra, precioVenta, true, BigDecimal.ZERO, BigDecimal.ZERO, true
+                UnidadMedida.UNIDAD, precioCompra, precioVenta, true, BigDecimal.ZERO, BigDecimal.ZERO, null, true
         );
     }
 }

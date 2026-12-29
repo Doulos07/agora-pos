@@ -80,7 +80,7 @@ class ComprasIntegrationTest {
         Long rubId = rubroService.crear(new RubroRequest("Rubro Compras Test")).id();
         Long prodId = productoService.crear(new CrearProductoRequest(
                 "SKU-COMP-1", "Aceite 900ml", catId, rubId, null, UnidadMedida.UNIDAD,
-                new BigDecimal("400.00"), new BigDecimal("700.00"), true, BigDecimal.ONE
+                new BigDecimal("400.00"), new BigDecimal("700.00"), true, BigDecimal.ONE, null
         )).id();
 
         // 1. Crea proveedor vía HTTP

@@ -115,7 +115,7 @@ class VentasIntegrationTest {
         Long rubId = rubroService.crear(new RubroRequest("Rubro Ventas Test")).id();
         Long prodId = productoService.crear(new CrearProductoRequest(
                 "SKU-VEN-01", "Café 500g", catId, rubId, null, UnidadMedida.UNIDAD,
-                new BigDecimal("600.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE
+                new BigDecimal("600.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE, null
         )).id();
         movimientoStockService.registrarAjuste(
                 new RegistrarAjusteStockRequest(prodId, DireccionMovimientoStock.ENTRADA, new BigDecimal("10"), "Stock inicial"), admin
@@ -252,7 +252,7 @@ class VentasIntegrationTest {
         Long rubId = rubroService.crear(new RubroRequest("Rubro Promo Test")).id();
         Long prodId = productoService.crear(new CrearProductoRequest(
                 "SKU-PRM-01", "Gaseosa Promo", catId, rubId, null, UnidadMedida.UNIDAD,
-                new BigDecimal("500.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE
+                new BigDecimal("500.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE, null
         )).id();
         movimientoStockService.registrarAjuste(
                 new RegistrarAjusteStockRequest(prodId, DireccionMovimientoStock.ENTRADA, new BigDecimal("20"), "Stock inicial"), admin
@@ -345,7 +345,7 @@ class VentasIntegrationTest {
 
         Long prodAlmacenId = productoService.crear(new CrearProductoRequest(
                 "SKU-REP-01", "Arroz Rep", catId, rubAlmacenId, null, UnidadMedida.UNIDAD,
-                new BigDecimal("600.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE
+                new BigDecimal("600.00"), new BigDecimal("1000.00"), true, BigDecimal.ONE, null
         )).id();
         movimientoStockService.registrarAjuste(
                 new RegistrarAjusteStockRequest(prodAlmacenId, DireccionMovimientoStock.ENTRADA, new BigDecimal("10"), "Inicial"), admin

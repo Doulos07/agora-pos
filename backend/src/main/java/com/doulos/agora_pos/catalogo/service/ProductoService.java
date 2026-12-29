@@ -88,6 +88,7 @@ public class ProductoService {
                 .precioVenta(dto.precioVenta().setScale(2, RoundingMode.HALF_UP))
                 .controlaStock(dto.controlaStock())
                 .stockMinimo(stockMinimo)
+                .imagenUrl(normalizarOpcional(dto.imagenUrl()))
                 .build();
 
         return ProductoResponse.fromEntity(productoRepository.save(producto));
@@ -107,6 +108,7 @@ public class ProductoService {
         producto.setUnidadMedida(dto.unidadMedida());
         producto.setControlaStock(dto.controlaStock());
         producto.setStockMinimo(dto.stockMinimo().setScale(3, RoundingMode.HALF_UP));
+        producto.setImagenUrl(normalizarOpcional(dto.imagenUrl()));
 
         return ProductoResponse.fromEntity(producto);
     }

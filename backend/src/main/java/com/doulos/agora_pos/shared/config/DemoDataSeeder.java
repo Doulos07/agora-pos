@@ -346,34 +346,34 @@ public class DemoDataSeeder implements ApplicationRunner {
         Long auto = rubros.get("Autoservicio");
         Long carn = rubros.get("Carnicería");
 
-        Long coca = ensureProducto(porSku, new CrearProductoRequest("BEB-001", "Coca-Cola 2.25L", categorias.get("Bebidas"), auto, null, UnidadMedida.UNIDAD, bd("1800.00"), bd("2800.00"), true, bd("12")), bd("48"), admin);
+        Long coca = ensureProducto(porSku, new CrearProductoRequest("BEB-001", "Coca-Cola 2.25L", categorias.get("Bebidas"), auto, null, UnidadMedida.UNIDAD, bd("1800.00"), bd("2800.00"), true, bd("12"), null), bd("48"), admin);
         ensureCodigo(coca, "07790895000997", 1, null);
         ensureCodigo(coca, "17790895000994", 6, bd("15600.00"));
 
-        Long agua = ensureProducto(porSku, new CrearProductoRequest("BEB-002", "Agua Villavicencio 1.5L", categorias.get("Bebidas"), auto, null, UnidadMedida.UNIDAD, bd("700.00"), bd("1200.00"), true, bd("12")), bd("36"), admin);
-        ensureCodigo(agua, "07790315000123", 1, null);
+        Long agua = ensureProducto(porSku, new CrearProductoRequest("BEB-002", "Agua Villavicencio 1.5L", categorias.get("Bebidas"), auto, null, UnidadMedida.UNIDAD, bd("700.00"), bd("1200.00"), true, bd("12"), null), bd("36"), admin);
+        ensureCodigo(agua, "07790315000125", 1, null);
 
-        Long leche = ensureProducto(porSku, new CrearProductoRequest("LAC-001", "Leche La Serenísima 1L", categorias.get("Lácteos"), auto, null, UnidadMedida.UNIDAD, bd("1100.00"), bd("1650.00"), true, bd("10")), bd("24"), admin);
-        ensureCodigo(leche, "7790742000109", 1, null);
+        Long leche = ensureProducto(porSku, new CrearProductoRequest("LAC-001", "Leche La Serenísima 1L", categorias.get("Lácteos"), auto, null, UnidadMedida.UNIDAD, bd("1100.00"), bd("1650.00"), true, bd("10"), null), bd("24"), admin);
+        ensureCodigo(leche, "7790742000101", 1, null);
 
         // Stock inicial por debajo del mínimo para mostrar la alerta de reposición
-        Long yogur = ensureProducto(porSku, new CrearProductoRequest("LAC-002", "Yogur bebible 1L", categorias.get("Lácteos"), auto, null, UnidadMedida.UNIDAD, bd("1300.00"), bd("1950.00"), true, bd("8")), bd("5"), admin);
-        ensureCodigo(yogur, "7790742000208", 1, null);
+        Long yogur = ensureProducto(porSku, new CrearProductoRequest("LAC-002", "Yogur bebible 1L", categorias.get("Lácteos"), auto, null, UnidadMedida.UNIDAD, bd("1300.00"), bd("1950.00"), true, bd("8"), null), bd("5"), admin);
+        ensureCodigo(yogur, "7790742000200", 1, null);
 
-        Long fideos = ensureProducto(porSku, new CrearProductoRequest("ALM-001", "Fideos Tallarín 500g", categorias.get("Almacén"), auto, null, UnidadMedida.UNIDAD, bd("650.00"), bd("1150.00"), true, bd("15")), bd("40"), admin);
+        Long fideos = ensureProducto(porSku, new CrearProductoRequest("ALM-001", "Fideos Tallarín 500g", categorias.get("Almacén"), auto, null, UnidadMedida.UNIDAD, bd("650.00"), bd("1150.00"), true, bd("15"), null), bd("40"), admin);
         ensureCodigo(fideos, "7790070411112", 1, null);
 
-        Long yerba = ensureProducto(porSku, new CrearProductoRequest("ALM-002", "Yerba Playadito 1kg", categorias.get("Almacén"), auto, null, UnidadMedida.UNIDAD, bd("2900.00"), bd("4200.00"), true, bd("10")), bd("25"), admin);
+        Long yerba = ensureProducto(porSku, new CrearProductoRequest("ALM-002", "Yerba Playadito 1kg", categorias.get("Almacén"), auto, null, UnidadMedida.UNIDAD, bd("2900.00"), bd("4200.00"), true, bd("10"), null), bd("25"), admin);
         ensureCodigo(yerba, "7793704000904", 1, null);
 
-        ensureProducto(porSku, new CrearProductoRequest("PAN-001", "Pan Francés", categorias.get("Panadería"), auto, 101, UnidadMedida.KG, bd("1200.00"), bd("2400.00"), true, bd("5")), bd("12.500"), admin);
-        ensureProducto(porSku, new CrearProductoRequest("CAR-001", "Asado de tira", categorias.get("Almacén"), carn, 201, UnidadMedida.KG, bd("6200.00"), bd("9500.00"), true, bd("5")), bd("18.000"), admin);
+        ensureProducto(porSku, new CrearProductoRequest("PAN-001", "Pan Francés", categorias.get("Panadería"), auto, 101, UnidadMedida.KG, bd("1200.00"), bd("2400.00"), true, bd("5"), null), bd("12.500"), admin);
+        ensureProducto(porSku, new CrearProductoRequest("CAR-001", "Asado de tira", categorias.get("Almacén"), carn, 201, UnidadMedida.KG, bd("6200.00"), bd("9500.00"), true, bd("5"), null), bd("18.000"), admin);
 
-        Long detergente = ensureProducto(porSku, new CrearProductoRequest("LIM-001", "Detergente Magistral 500ml", categorias.get("Limpieza"), auto, null, UnidadMedida.UNIDAD, bd("1350.00"), bd("2200.00"), true, bd("6")), bd("15"), admin);
-        ensureCodigo(detergente, "7500435123456", 1, null);
+        Long detergente = ensureProducto(porSku, new CrearProductoRequest("LIM-001", "Detergente Magistral 500ml", categorias.get("Limpieza"), auto, null, UnidadMedida.UNIDAD, bd("1350.00"), bd("2200.00"), true, bd("6"), null), bd("15"), admin);
+        ensureCodigo(detergente, "7500435123457", 1, null);
 
-        Long alfajor = ensureProducto(porSku, new CrearProductoRequest("GOL-001", "Alfajor Havanna", categorias.get("Golosinas"), auto, null, UnidadMedida.UNIDAD, bd("950.00"), bd("1600.00"), true, bd("12")), bd("30"), admin);
-        ensureCodigo(alfajor, "7791293012345", 1, null);
+        Long alfajor = ensureProducto(porSku, new CrearProductoRequest("GOL-001", "Alfajor Havanna", categorias.get("Golosinas"), auto, null, UnidadMedida.UNIDAD, bd("950.00"), bd("1600.00"), true, bd("12"), null), bd("30"), admin);
+        ensureCodigo(alfajor, "7791293012346", 1, null);
 
         return porSku;
     }

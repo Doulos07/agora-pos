@@ -21,6 +21,7 @@ public record ProductoResponse(
         boolean controlaStock,
         BigDecimal stockActual,
         BigDecimal stockMinimo,
+        String imagenUrl,
         boolean activo
 ) {
     public static ProductoResponse fromEntity(Producto p) {
@@ -39,6 +40,7 @@ public record ProductoResponse(
                 p.isControlaStock(),
                 p.getStockActual(),
                 p.getStockMinimo(),
+                p.getImagenUrl(),
                 p.isActivo()
         );
     }

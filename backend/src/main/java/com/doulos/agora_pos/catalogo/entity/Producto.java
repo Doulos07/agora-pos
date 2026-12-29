@@ -69,6 +69,9 @@ public class Producto {
     @Column(name = "stock_minimo", nullable = false, precision = 14, scale = 3)
     private BigDecimal stockMinimo = BigDecimal.ZERO;
 
+    @Column(name = "imagen_url", length = 500)
+    private String imagenUrl;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean activo = true;

@@ -150,7 +150,7 @@ class StockIntegrationTest {
         Long rubId = rubroService.crear(new RubroRequest("Rubro " + sku)).id();
         return productoService.crear(new CrearProductoRequest(
                 sku, "Producto " + sku, catId, rubId, null, UnidadMedida.UNIDAD,
-                new BigDecimal("500.00"), new BigDecimal("800.00"), true, BigDecimal.ONE
+                new BigDecimal("500.00"), new BigDecimal("800.00"), true, BigDecimal.ONE, null
         )).id();
     }
 

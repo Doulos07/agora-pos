@@ -29,5 +29,12 @@ public record ActualizarProductoRequest(
         @NotNull(message = "El stock mínimo es obligatorio")
         @PositiveOrZero(message = "El stock mínimo no puede ser negativo")
         @Digits(integer = 11, fraction = 3)
-        BigDecimal stockMinimo
+        BigDecimal stockMinimo,
+
+        @Size(max = 500, message = "La URL de imagen no puede superar los 500 caracteres")
+        @Pattern(
+                regexp = "^(https?://|/[^/]).*$",
+                message = "La URL de imagen debe comenzar con http://, https:// o /"
+        )
+        String imagenUrl
 ) {}

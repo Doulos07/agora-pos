@@ -59,7 +59,7 @@ class ProductoServiceTest {
     void crear_validoYDuplicados() {
         CrearProductoRequest dto = new CrearProductoRequest(
                 "  SKU-NEW  ", "  Agua 1L  ", 1L, 2L, 200, UnidadMedida.UNIDAD,
-                new BigDecimal("100.00"), new BigDecimal("200.00"), true, null
+                new BigDecimal("100.00"), new BigDecimal("200.00"), true, null, "  https://cdn.example.com/agua.png  "
         );
         when(productoRepository.existsBySkuIgnoreCase("SKU-NEW")).thenReturn(false);
         when(productoRepository.existsByPlu(200)).thenReturn(false);
@@ -74,6 +74,7 @@ class ProductoServiceTest {
         ProductoResponse res = service.crear(dto);
         assertEquals(11L, res.id());
         assertEquals("SKU-NEW", res.sku());
+        assertEquals("https://cdn.example.com/agua.png", res.imagenUrl());
         assertEquals(new BigDecimal("0.000"), res.stockMinimo());
 
         when(productoRepository.existsBySkuIgnoreCase("SKU-NEW")).thenReturn(true);
