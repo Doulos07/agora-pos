@@ -2,10 +2,12 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { LoginPage } from "@/features/auth";
 import { ConfiguracionPage } from "@/features/configuracion";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
-import { AppLayout } from "../layouts/AppLayout";
+import { AdminLayout } from "../layouts/AdminLayout";
+import { PosLayout } from "../layouts/PosLayout";
 import { queryClient } from "../providers/queryClient";
 import { HomePlaceholder } from "./HomePlaceholder";
 import { RequireAuth } from "./RequireAuth";
+import { RoleHomeRedirect } from "./RoleHomeRedirect";
 
 export const router = createBrowserRouter([
   {
@@ -16,17 +18,36 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       {
-        element: <AppLayout />,
+        path: "/",
+        element: <RoleHomeRedirect />,
+      },
+      {
+        path: "/pos",
+        element: <PosLayout />,
         children: [
           {
-            path: "/",
+            index: true,
+            element: <HomePlaceholder />,
+          },
+        ],
+      },
+      {
+        path: "/admin",
+        element: <AdminLayout />,
+        children: [
+          {
+            index: true,
             element: <HomePlaceholder />,
           },
           {
-            path: "/configuracion",
+            path: "configuracion",
             element: <ConfiguracionPage />,
           },
         ],
+      },
+      {
+        path: "/configuracion",
+        element: <Navigate to="/admin/configuracion" replace />,
       },
     ],
   },

@@ -8,10 +8,12 @@ interface CanProps extends PermissionCheck {
 
 export const Can = ({
   permission,
+  anyPermission,
   role,
+  anyRole,
   fallback = null,
   children,
 }: CanProps) => {
-  const allowed = usePermission({ permission, role });
+  const allowed = usePermission({ permission, anyPermission, role, anyRole });
   return allowed ? <>{children}</> : <>{fallback}</>;
 };

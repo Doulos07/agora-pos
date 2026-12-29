@@ -1,0 +1,86 @@
+import { cn } from "cn";
+import { LayoutDashboard, LogOut, ShoppingCart } from "lucide-react";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { Can, useLogoutMutation, useMeQuery } from "@/features/auth";
+import { Button } from "@/shared/components/ui/button";
+
+export const PosLayout = () => {
+  const navigate = useNavigate();
+  const { data: usuario } = useMeQuery();
+  const logoutMutation = useLogoutMutation();
+
+  const handleLogout = () => {
+    logoutMutation.mutate(undefined, {
+      onSettled: () => {
+        navigate("/login", { replace: true });
+      },
+    });
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-muted/30 text-foreground">
+      <header className="no-print flex h-13 items-center gap-4 border-b border-border bg-background px-4">
+        <div className="flex items-center gap-2 font-semibold tracking-tight">
+          <ShoppingCart className="size-4 text-primary" />
+          <span>Ágora POS</span>
+        </div>
+
+        <nav
+          className="flex items-center gap-1"
+          aria-label="Navegación mostrador"
+        >
+          <Can permission="ventas:crear">
+            <NavLink
+              to="/pos"
+              end
+              className={({ isActive }) =>
+                cn(
+                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )
+              }
+            >
+              Mostrador
+            </NavLink>
+          </Can>
+        </nav>
+
+        <div className="ml-auto flex items-center gap-3">
+          <Button
+            render={<NavLink to="/admin" />}
+            variant="outline"
+            size="sm"
+          >
+            <LayoutDashboard />
+            <span>Backoffice</span>
+          </Button>
+          <div className="hidden text-right leading-tight sm:block">
+            <div className="text-sm font-medium text-foreground">
+              {usuario?.nombreCompleto ?? usuario?.email}
+            </div>
+            {usuario?.roles && usuario.roles.length > 0 && (
+              <div className="text-xs text-muted-foreground">
+                {usuario.roles.join(", ")}
+              </div>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Cerrar sesión"
+            disabled={logoutMutation.isPending}
+            onClick={handleLogout}
+          >
+            <LogOut />
+          </Button>
+        </div>
+      </header>
+
+      <main className="flex-1 p-3 md:p-4">
+        <Outlet />
+      </main>
+    </div>
+  );
+};
