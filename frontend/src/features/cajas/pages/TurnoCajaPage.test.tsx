@@ -66,4 +66,65 @@ describe("TurnoCajaPage (RN-CAJ-03 arqueo ciego y RN-CAJ-08 apertura)", () => {
     expect(screen.queryByText(/efectivo esperado/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/diferencia/i)).not.toBeInTheDocument();
   });
+
+  it("exige ingresar el conteo y pide confirmación especial al declarar 0 (sin romper arqueo ciego)", async () => {
+    const user = userEvent.setup();
+    let sentBody: unknown = null;
+
+    server.use(
+      http.get(`${API}/sesiones-caja/activa`, () =>
+        HttpResponse.json({
+          id: 99,
+          cajaId: 1,
+          cajaNombre: "Caja 1",
+          usuarioApertura: "Cajero",
+          montoInicial: 10000,
+          efectivoDeclarado: null,
+          estado: "ABIERTA",
+          fechaApertura: "2026-12-29T12:00:00Z",
+          fechaCierre: null,
+        }),
+      ),
+      http.get(`${API}/cajas`, () => HttpResponse.json([])),
+      http.post(`${API}/sesiones-caja/99/cerrar`, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json({
+          id: 99,
+          cajaId: 1,
+          cajaNombre: "Caja 1",
+          usuarioApertura: "Cajero",
+          montoInicial: 10000,
+          efectivoDeclarado: 0,
+          estado: "CERRADA",
+          fechaApertura: "2026-12-29T12:00:00Z",
+          fechaCierre: "2026-12-29T18:00:00Z",
+        });
+      }),
+    );
+
+    renderWithProviders(<TurnoCajaPage />, { route: "/pos/turno" });
+
+    const input = await screen.findByLabelText("Efectivo declarado en caja");
+    expect(input).toHaveValue(null);
+
+    await user.click(screen.getByRole("button", { name: "Cerrar turno de caja" }));
+    expect(
+      await screen.findByText(/Ingresá el efectivo contado en caja/i),
+    ).toBeInTheDocument();
+    expect(sentBody).toBeNull();
+
+    await user.type(input, "0");
+    await user.click(screen.getByRole("button", { name: "Cerrar turno de caja" }));
+
+    expect(
+      await screen.findByText(/Verificá que no haya billetes ni monedas en caja/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/efectivo esperado/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/diferencia/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sí, cerrar turno" }));
+    await waitFor(() => {
+      expect(sentBody).toEqual({ efectivoDeclarado: 0 });
+    });
+  });
 });

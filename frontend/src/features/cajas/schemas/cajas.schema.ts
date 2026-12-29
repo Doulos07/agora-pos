@@ -121,13 +121,21 @@ export const abrirSesionSchema = z.object({
 
 export const cerrarSesionSchema = z.object({
   efectivoDeclarado: z
-    .number({ error: "El efectivo declarado es obligatorio" })
-    .finite()
-    .min(0, "El efectivo declarado no puede ser negativo")
+    .string()
+    .trim()
+    .min(1, "Ingresá el efectivo contado en caja (podés escribir 0 si quedó vacía)")
+    .refine(
+      (val) => {
+        const num = Number(val);
+        return Number.isFinite(num) && num >= 0;
+      },
+      "El efectivo declarado no puede ser negativo",
+    )
     .register(formFieldRegistry, {
       control: "input",
       inputType: "number",
       label: "Efectivo declarado en caja",
+      placeholder: "Contá billetes y monedas (0 si quedó vacía)",
       description:
         "Ingresá el conteo físico real de billetes y monedas (arqueo ciego).",
     }),

@@ -1,8 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Unlock } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { SchemaFields } from "@/shared/components/form/SchemaFields";
 import { Badge } from "@/shared/components/ui/badge";
@@ -49,9 +51,13 @@ export const TurnoCajaPage = () => {
     defaultValues: { cajaId: "", montoInicial: 0 },
   });
 
+  const [pendingCierreMonto, setPendingCierreMonto] = useState<number | null>(
+    null,
+  );
+
   const cerrarForm = useForm<CerrarSesionFormValues>({
     resolver: zodResolver(cerrarSesionSchema),
-    defaultValues: { efectivoDeclarado: 0 },
+    defaultValues: { efectivoDeclarado: "" },
   });
 
   const handleCajaChange = (cajaIdStr: string) => {
@@ -83,17 +89,24 @@ export const TurnoCajaPage = () => {
 
   const onCerrar = (values: CerrarSesionFormValues) => {
     if (!sesionActiva) return;
+    setPendingCierreMonto(Number(values.efectivoDeclarado));
+  };
+
+  const confirmarCierre = () => {
+    if (!sesionActiva || pendingCierreMonto === null) return;
     cerrarMutation.mutate(
       {
         sesionId: sesionActiva.id,
-        payload: { efectivoDeclarado: values.efectivoDeclarado },
+        payload: { efectivoDeclarado: pendingCierreMonto },
       },
       {
         onSuccess: () => {
           toast.success("Turno cerrado correctamente");
-          cerrarForm.reset();
+          setPendingCierreMonto(null);
+          cerrarForm.reset({ efectivoDeclarado: "" });
         },
         onError: (error) => {
+          setPendingCierreMonto(null);
           handleFormApiError(error, cerrarForm, {
             fields: Object.keys(cerrarSesionSchema.shape),
           });
@@ -219,6 +232,23 @@ export const TurnoCajaPage = () => {
           </CardContent>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={pendingCierreMonto !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingCierreMonto(null);
+        }}
+        title="Confirmar cierre de turno"
+        description={
+          pendingCierreMonto === 0
+            ? `Vas a cerrar el turno declarando ${formatCurrency(0)}. Verificá que no haya billetes ni monedas en caja antes de confirmar.`
+            : `Vas a cerrar el turno declarando ${formatCurrency(pendingCierreMonto ?? 0)}. Esta acción no se puede deshacer.`
+        }
+        confirmLabel="Sí, cerrar turno"
+        destructive
+        loading={cerrarMutation.isPending}
+        onConfirm={confirmarCierre}
+      />
     </section>
   );
 };
