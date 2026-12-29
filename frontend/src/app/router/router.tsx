@@ -16,6 +16,7 @@ import {
 } from "@/features/catalogo";
 import { ClientesPage, CobrosClientePage } from "@/features/clientes";
 import { ConfiguracionPage } from "@/features/configuracion";
+import { ProveedoresPage } from "@/features/proveedores";
 import {
   AsientosManualesPage,
   CuentasAutomaticasPage,
@@ -166,6 +167,15 @@ export const router = createBrowserRouter([
               />
             ),
             children: [{ path: "clientes", element: <ClientesPage /> }],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={["proveedores:gestionar", "compras:gestionar"]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "proveedores", element: <ProveedoresPage /> }],
           },
           {
             element: (
