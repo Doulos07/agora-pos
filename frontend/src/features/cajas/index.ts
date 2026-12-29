@@ -21,6 +21,10 @@ export { MovimientosFondoPage } from "./pages/MovimientosFondoPage";
 export { SesionesAdminPage } from "./pages/SesionesAdminPage";
 export { TurnoCajaPage } from "./pages/TurnoCajaPage";
 
+export {
+  FORMAS_PAGO_OPTIONS,
+} from "./schemas/cajas.schema";
+
 export type {
   CajaDetailResponse,
   CajaListResponse,
