@@ -26,6 +26,7 @@ import { CodigosModal } from "../components/CodigosModal";
 import { CrearProductoModal } from "../components/CrearProductoModal";
 import { EditarProductoModal } from "../components/EditarProductoModal";
 import { HistorialPreciosModal } from "../components/HistorialPreciosModal";
+import { ProductoThumb } from "../components/ProductoThumb";
 import {
   useCategoriasQuery,
   useProductosQuery,
@@ -63,13 +64,20 @@ export const ProductosPage = () => {
       key: "nombre",
       header: "Producto",
       cell: (row) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{row.nombre}</span>
-          <span className="text-xs text-muted-foreground">
-            {row.categoriaNombre} · {row.rubroNombre}
-            {row.plu ? ` · PLU ${row.plu}` : ""}
-            {row.sku ? ` · SKU ${row.sku}` : ""}
-          </span>
+        <div className="flex items-center gap-3">
+          <ProductoThumb
+            nombre={row.nombre}
+            imagenUrl={row.imagenUrl}
+            categoriaNombre={row.categoriaNombre}
+          />
+          <div className="flex flex-col">
+            <span className="font-medium">{row.nombre}</span>
+            <span className="text-xs text-muted-foreground">
+              {row.categoriaNombre} · {row.rubroNombre}
+              {row.plu ? ` · PLU ${row.plu}` : ""}
+              {row.sku ? ` · SKU ${row.sku}` : ""}
+            </span>
+          </div>
         </div>
       ),
     },

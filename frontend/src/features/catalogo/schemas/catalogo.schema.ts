@@ -65,6 +65,10 @@ export const crearProductoSchema = z.object({
   plu: z
     .string()
     .trim()
+    .refine(
+      (val) => val === "" || (/^\d+$/.test(val) && Number(val) > 0),
+      "El PLU debe ser un entero positivo",
+    )
     .register(formFieldRegistry, {
       control: "input",
       inputType: "number",
@@ -104,6 +108,19 @@ export const crearProductoSchema = z.object({
       control: "input",
       inputType: "number",
       label: "Stock mínimo",
+    }),
+  imagenUrl: z
+    .string()
+    .trim()
+    .max(500, "Máximo 500 caracteres")
+    .refine(
+      (val) => val === "" || /^(https?:\/\/|\/[^/]).*$/.test(val),
+      "La URL debe comenzar con http://, https:// o /",
+    )
+    .register(formFieldRegistry, {
+      control: "input",
+      label: "URL de imagen (opcional)",
+      placeholder: "https://... o /imagenes/producto.jpg",
     }),
   controlaStock: z.boolean().register(formFieldRegistry, {
     control: "switch",
@@ -157,6 +174,10 @@ export const productoCodigoSchema = z.object({
   precioEspecial: z
     .string()
     .trim()
+    .refine(
+      (val) => val === "" || (Number.isFinite(Number(val)) && Number(val) > 0),
+      "El precio especial debe ser mayor a cero",
+    )
     .register(formFieldRegistry, {
       control: "input",
       inputType: "number",

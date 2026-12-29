@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { handleFormApiError, toastApiError } from "@/shared/api/apiError";
 import { SchemaFields } from "@/shared/components/form/SchemaFields";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
+import { validarCodigoBarrasEan } from "@/shared/utils/barcode";
 import { formatCurrency } from "@/shared/utils/formatters";
 import {
   useAgregarCodigoMutation,
@@ -39,6 +40,8 @@ export const CodigosModal = ({
     resolver: zodResolver(productoCodigoSchema),
     defaultValues: { codigo: "", unidadesPorBulto: 1, precioEspecial: "" },
   });
+  const codigoActual = useWatch({ control: form.control, name: "codigo" }) ?? "";
+  const validacionEan = validarCodigoBarrasEan(codigoActual);
 
   const onSubmit = (values: ProductoCodigoFormValues) => {
     if (!producto) return;
@@ -158,6 +161,18 @@ export const CodigosModal = ({
               form={form}
               className="grid grid-cols-1 gap-3 md:grid-cols-3"
             />
+            {validacionEan.advertencia && (
+              <p
+                role="status"
+                className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+              >
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {validacionEan.advertencia} Si es un código interno o de
+                  balanza, podés guardarlo igual.
+                </span>
+              </p>
+            )}
             <div className="flex justify-end">
               <Button
                 type="submit"

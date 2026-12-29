@@ -41,6 +41,7 @@ export interface ProductoResponse {
   controlaStock: boolean;
   stockActual: number;
   stockMinimo: number;
+  imagenUrl: string | null;
   activo: boolean;
 }
 
@@ -62,6 +63,7 @@ export interface CrearProductoRequest {
   precioVenta: number;
   controlaStock: boolean;
   stockMinimo: number;
+  imagenUrl: string | null;
 }
 
 export interface ActualizarProductoRequest {
@@ -73,6 +75,7 @@ export interface ActualizarProductoRequest {
   unidadMedida: UnidadMedida;
   controlaStock: boolean;
   stockMinimo: number;
+  imagenUrl: string | null;
 }
 
 export interface CambiarPreciosRequest {
@@ -91,6 +94,8 @@ export interface ProductoCodigoResponse {
   productoId: number;
   productoNombre: string;
   rubroId: number;
+  categoriaNombre: string;
+  imagenUrl: string | null;
   unidadMedida: UnidadMedida;
   codigo: string;
   unidadesPorBulto: number;

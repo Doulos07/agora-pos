@@ -26,6 +26,7 @@ export {
   useToggleRubroMutation,
 } from "./hooks/useCatalogo";
 
+export { ProductoThumb } from "./components/ProductoThumb";
 export { CategoriasRubrosPage } from "./pages/CategoriasRubrosPage";
 export { ProductosExcelPage } from "./pages/ProductosExcelPage";
 export { ProductosPage } from "./pages/ProductosPage";
