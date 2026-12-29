@@ -1,128 +1,24 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Power, PowerOff } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Can, usePermission } from "@/features/auth";
-import { handleFormApiError, toastApiError } from "@/shared/api/apiError";
+import { toastApiError } from "@/shared/api/apiError";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
+import { FilterBar } from "@/shared/components/FilterBar";
+import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { SchemaFields } from "@/shared/components/form/SchemaFields";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Input, Label } from "@/shared/components/ui/input";
-import { Modal } from "@/shared/components/ui/modal";
+import { Input } from "@/shared/components/ui/input";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatCurrency } from "@/shared/utils/formatters";
+import { ProveedorModal } from "../components/ProveedorModal";
 import {
-  useCrearProveedorMutation,
-  useEditarProveedorMutation,
   useProveedoresQuery,
   useToggleProveedorMutation,
 } from "../hooks/useProveedores";
-import {
-  proveedorSchema,
-  type ProveedorFormValues,
-} from "../schemas/proveedores.schema";
 import type { ProveedorResponse } from "../types/proveedores.types";
-
-const ProveedorModal = ({
-  open,
-  onOpenChange,
-  proveedor,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  proveedor: ProveedorResponse | null;
-}) => {
-  const crearMutation = useCrearProveedorMutation();
-  const editarMutation = useEditarProveedorMutation();
-  const isEditing = Boolean(proveedor);
-
-  const form = useForm<ProveedorFormValues>({
-    resolver: zodResolver(proveedorSchema),
-    values: proveedor
-      ? {
-          razonSocial: proveedor.razonSocial,
-          nombreFantasia: proveedor.nombreFantasia ?? "",
-          cuit: proveedor.cuit ?? "",
-          telefono: proveedor.telefono,
-          telefonoOpcional: proveedor.telefonoOpcional ?? "",
-        }
-      : {
-          razonSocial: "",
-          nombreFantasia: "",
-          cuit: "",
-          telefono: "",
-          telefonoOpcional: "",
-        },
-  });
-
-  const onSubmit = (values: ProveedorFormValues) => {
-    const payload = {
-      razonSocial: values.razonSocial,
-      nombreFantasia: values.nombreFantasia || null,
-      cuit: values.cuit || null,
-      telefono: values.telefono,
-      telefonoOpcional: values.telefonoOpcional || null,
-    };
-
-    const opts = {
-      onSuccess: () => {
-        toast.success(
-          isEditing ? "Proveedor actualizado" : "Proveedor creado",
-        );
-        onOpenChange(false);
-      },
-      onError: (error: unknown) => {
-        handleFormApiError(error, form, {
-          fields: Object.keys(proveedorSchema.shape),
-        });
-      },
-    };
-
-    if (proveedor) {
-      editarMutation.mutate({ id: proveedor.id, payload }, opts);
-    } else {
-      crearMutation.mutate(payload, opts);
-    }
-  };
-
-  const pending = crearMutation.isPending || editarMutation.isPending;
-
-  return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title={isEditing ? "Editar proveedor" : "Nuevo proveedor"}
-    >
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        noValidate
-        autoComplete="off"
-        className="flex flex-col gap-4"
-      >
-        <SchemaFields schema={proveedorSchema} form={form} />
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={pending}>
-            {pending
-              ? "Guardando..."
-              : isEditing
-                ? "Guardar cambios"
-                : "Crear proveedor"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
 
 export const ProveedoresPage = () => {
   const canManage = usePermission({ permission: "proveedores:gestionar" });
@@ -169,11 +65,7 @@ export const ProveedoresPage = () => {
     {
       key: "activo",
       header: "Estado",
-      cell: (row) => (
-        <Badge variant={row.activo ? "success" : "destructive"}>
-          {row.activo ? "Activo" : "Inactivo"}
-        </Badge>
-      ),
+      cell: (row) => <StatusBadge active={row.activo} />,
     },
     ...(canManage
       ? [
@@ -247,16 +139,15 @@ export const ProveedoresPage = () => {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border bg-card p-4">
-        <div className="flex min-w-64 flex-1 flex-col gap-1">
-          <Label htmlFor="prov-buscar">Buscar</Label>
+      <FilterBar>
+        <FormField htmlFor="prov-buscar" label="Buscar" className="min-w-64 flex-1">
           <Input
             id="prov-buscar"
             placeholder="Razón social, fantasía o CUIT..."
             value={texto}
             onChange={(event) => setTexto(event.target.value)}
           />
-        </div>
+        </FormField>
         <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-muted-foreground">
           <input
             type="checkbox"
@@ -275,7 +166,7 @@ export const ProveedoresPage = () => {
           />
           Solo con deuda
         </label>
-      </div>
+      </FilterBar>
 
       <DataTable
         data={proveedores}
