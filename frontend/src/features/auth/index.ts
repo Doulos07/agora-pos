@@ -29,8 +29,6 @@ export {
 } from "./hooks/useUsuarios";
 
 export { LoginPage } from "./pages/LoginPage";
-export { RolesPage } from "./pages/RolesPage";
-export { UsuariosPage } from "./pages/UsuariosPage";
 
 export { loginSchema, type LoginFormValues } from "./schemas/login.schema";
 

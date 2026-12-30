@@ -1,45 +1,161 @@
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
-import { AuditoriaPage } from "@/features/auditoria";
-import { LoginPage, RolesPage, UsuariosPage } from "@/features/auth";
-import {
-  CajasPage,
-  MediosPagoPage,
-  MovimientosFondoPage,
-  SesionesAdminPage,
-  TurnoCajaPage,
-} from "@/features/cajas";
-import {
-  CategoriasRubrosPage,
-  ProductosExcelPage,
-  ProductosPage,
-  PromocionesPage,
-} from "@/features/catalogo";
-import { ClientesPage, CobrosClientePage } from "@/features/clientes";
-import { ComprasPage, NuevaCompraPage } from "@/features/compras";
-import { ConfiguracionPage } from "@/features/configuracion";
-import { DashboardPage } from "@/features/dashboard";
-import { ProveedoresPage } from "@/features/proveedores";
-import {
-  AsientosManualesPage,
-  CuentasAutomaticasPage,
-  CuentasFondoPage,
-  LibrosContablesPage,
-  PlanCuentasPage,
-  ReconciliacionPage,
-} from "@/features/contabilidad";
-import { StockPage } from "@/features/stock";
-import {
-  LiquidacionRubrosPage,
-  PosPage,
-  VentasHistorialPage,
-} from "@/features/ventas";
+import { LoginPage } from "@/features/auth";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
 import { queryClient } from "../providers/queryClient";
+import { PageFallback } from "./PageFallback";
 import { RequireAuth } from "./RequireAuth";
 import { RequirePermission } from "./RequirePermission";
 import { RoleHomeRedirect } from "./RoleHomeRedirect";
+
+const withSuspense = (element: ReactNode) => (
+  <Suspense fallback={<PageFallback />}>{element}</Suspense>
+);
+
+const lazyNamed = <T extends Record<string, ComponentType>>(
+  loader: () => Promise<T>,
+  exportName: keyof T,
+) =>
+  lazy(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] as ComponentType };
+  });
+
+// POS (carga bajo demanda separada del backoffice pesado)
+const PosPage = lazyNamed(
+  () => import("@/features/ventas/pages/PosPage"),
+  "PosPage",
+);
+const TurnoCajaPage = lazyNamed(
+  () => import("@/features/cajas/pages/TurnoCajaPage"),
+  "TurnoCajaPage",
+);
+const CobrosClientePage = lazyNamed(
+  () => import("@/features/clientes/pages/CobrosClientePage"),
+  "CobrosClientePage",
+);
+
+// General y Ventas Admin
+const DashboardPage = lazyNamed(
+  () => import("@/features/dashboard/pages/DashboardPage"),
+  "DashboardPage",
+);
+const VentasHistorialPage = lazyNamed(
+  () => import("@/features/ventas/pages/VentasHistorialPage"),
+  "VentasHistorialPage",
+);
+const DevolucionesPage = lazyNamed(
+  () => import("@/features/ventas/pages/DevolucionesPage"),
+  "DevolucionesPage",
+);
+const LiquidacionRubrosPage = lazyNamed(
+  () => import("@/features/ventas/pages/LiquidacionRubrosPage"),
+  "LiquidacionRubrosPage",
+);
+
+// Sistema y Auth
+const ConfiguracionPage = lazyNamed(
+  () => import("@/features/configuracion/pages/ConfiguracionPage"),
+  "ConfiguracionPage",
+);
+const UsuariosPage = lazyNamed(
+  () => import("@/features/auth/pages/UsuariosPage"),
+  "UsuariosPage",
+);
+const RolesPage = lazyNamed(
+  () => import("@/features/auth/pages/RolesPage"),
+  "RolesPage",
+);
+const AuditoriaPage = lazyNamed(
+  () => import("@/features/auditoria/pages/AuditoriaPage"),
+  "AuditoriaPage",
+);
+
+// Cajas
+const CajasPage = lazyNamed(
+  () => import("@/features/cajas/pages/CajasPage"),
+  "CajasPage",
+);
+const SesionesAdminPage = lazyNamed(
+  () => import("@/features/cajas/pages/SesionesAdminPage"),
+  "SesionesAdminPage",
+);
+const MediosPagoPage = lazyNamed(
+  () => import("@/features/cajas/pages/MediosPagoPage"),
+  "MediosPagoPage",
+);
+const MovimientosFondoPage = lazyNamed(
+  () => import("@/features/cajas/pages/MovimientosFondoPage"),
+  "MovimientosFondoPage",
+);
+
+// Catálogo y Stock
+const ProductosPage = lazyNamed(
+  () => import("@/features/catalogo/pages/ProductosPage"),
+  "ProductosPage",
+);
+const ProductosExcelPage = lazyNamed(
+  () => import("@/features/catalogo/pages/ProductosExcelPage"),
+  "ProductosExcelPage",
+);
+const CategoriasRubrosPage = lazyNamed(
+  () => import("@/features/catalogo/pages/CategoriasRubrosPage"),
+  "CategoriasRubrosPage",
+);
+const PromocionesPage = lazyNamed(
+  () => import("@/features/catalogo/pages/PromocionesPage"),
+  "PromocionesPage",
+);
+const StockPage = lazyNamed(
+  () => import("@/features/stock/pages/StockPage"),
+  "StockPage",
+);
+
+// Clientes, Proveedores y Compras
+const ClientesPage = lazyNamed(
+  () => import("@/features/clientes/pages/ClientesPage"),
+  "ClientesPage",
+);
+const ProveedoresPage = lazyNamed(
+  () => import("@/features/proveedores/pages/ProveedoresPage"),
+  "ProveedoresPage",
+);
+const ComprasPage = lazyNamed(
+  () => import("@/features/compras/pages/ComprasPage"),
+  "ComprasPage",
+);
+const NuevaCompraPage = lazyNamed(
+  () => import("@/features/compras/pages/NuevaCompraPage"),
+  "NuevaCompraPage",
+);
+
+// Contabilidad
+const PlanCuentasPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/PlanCuentasPage"),
+  "PlanCuentasPage",
+);
+const CuentasAutomaticasPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/CuentasAutomaticasPage"),
+  "CuentasAutomaticasPage",
+);
+const AsientosManualesPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/AsientosManualesPage"),
+  "AsientosManualesPage",
+);
+const LibrosContablesPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/LibrosContablesPage"),
+  "LibrosContablesPage",
+);
+const CuentasFondoPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/CuentasFondoPage"),
+  "CuentasFondoPage",
+);
+const ReconciliacionPage = lazyNamed(
+  () => import("@/features/contabilidad/pages/ReconciliacionPage"),
+  "ReconciliacionPage",
+);
 
 export const router = createBrowserRouter([
   {
@@ -64,11 +180,13 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ index: true, element: <PosPage /> }],
+            children: [{ index: true, element: withSuspense(<PosPage />) }],
           },
           {
             element: <RequirePermission permission="cajas:operar" fallbackPath="/pos" />,
-            children: [{ path: "turno", element: <TurnoCajaPage /> }],
+            children: [
+              { path: "turno", element: withSuspense(<TurnoCajaPage />) },
+            ],
           },
           {
             element: (
@@ -77,7 +195,9 @@ export const router = createBrowserRouter([
                 fallbackPath="/pos"
               />
             ),
-            children: [{ path: "cobros", element: <CobrosClientePage /> }],
+            children: [
+              { path: "cobros", element: withSuspense(<CobrosClientePage />) },
+            ],
           },
         ],
       },
@@ -87,7 +207,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <DashboardPage />,
+            element: withSuspense(<DashboardPage />),
           },
           {
             element: (
@@ -96,7 +216,27 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "ventas", element: <VentasHistorialPage /> }],
+            children: [
+              { path: "ventas", element: withSuspense(<VentasHistorialPage />) },
+            ],
+          },
+          {
+            element: (
+              <RequirePermission
+                anyPermission={[
+                  "devoluciones:crear",
+                  "cajas:auditar",
+                  "contabilidad:gestionar",
+                ]}
+                fallbackPath="/admin"
+              />
+            ),
+            children: [
+              {
+                path: "devoluciones",
+                element: withSuspense(<DevolucionesPage />),
+              },
+            ],
           },
           {
             element: (
@@ -108,7 +248,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "reportes/liquidacion-rubros",
-                element: <LiquidacionRubrosPage />,
+                element: withSuspense(<LiquidacionRubrosPage />),
               },
             ],
           },
@@ -119,18 +259,25 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "configuracion", element: <ConfiguracionPage /> }],
+            children: [
+              {
+                path: "configuracion",
+                element: withSuspense(<ConfiguracionPage />),
+              },
+            ],
           },
           {
             element: <RequirePermission permission="usuarios:gestionar" fallbackPath="/admin" />,
             children: [
-              { path: "usuarios", element: <UsuariosPage /> },
-              { path: "roles", element: <RolesPage /> },
+              { path: "usuarios", element: withSuspense(<UsuariosPage />) },
+              { path: "roles", element: withSuspense(<RolesPage />) },
             ],
           },
           {
             element: <RequirePermission permission="auditoria:ver" fallbackPath="/admin" />,
-            children: [{ path: "auditoria", element: <AuditoriaPage /> }],
+            children: [
+              { path: "auditoria", element: withSuspense(<AuditoriaPage />) },
+            ],
           },
           {
             element: (
@@ -139,7 +286,9 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "cajas", element: <CajasPage /> }],
+            children: [
+              { path: "cajas", element: withSuspense(<CajasPage />) },
+            ],
           },
           {
             element: (
@@ -148,7 +297,9 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "sesiones", element: <SesionesAdminPage /> }],
+            children: [
+              { path: "sesiones", element: withSuspense(<SesionesAdminPage />) },
+            ],
           },
           {
             element: (
@@ -157,7 +308,9 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "medios-pago", element: <MediosPagoPage /> }],
+            children: [
+              { path: "medios-pago", element: withSuspense(<MediosPagoPage />) },
+            ],
           },
           {
             element: (
@@ -171,16 +324,25 @@ export const router = createBrowserRouter([
               />
             ),
             children: [
-              { path: "movimientos-fondo", element: <MovimientosFondoPage /> },
+              {
+                path: "movimientos-fondo",
+                element: withSuspense(<MovimientosFondoPage />),
+              },
             ],
           },
           {
             element: <RequirePermission permission="productos:ver" fallbackPath="/admin" />,
             children: [
-              { path: "productos", element: <ProductosPage /> },
-              { path: "categorias-rubros", element: <CategoriasRubrosPage /> },
-              { path: "promociones", element: <PromocionesPage /> },
-              { path: "stock", element: <StockPage /> },
+              { path: "productos", element: withSuspense(<ProductosPage />) },
+              {
+                path: "categorias-rubros",
+                element: withSuspense(<CategoriasRubrosPage />),
+              },
+              {
+                path: "promociones",
+                element: withSuspense(<PromocionesPage />),
+              },
+              { path: "stock", element: withSuspense(<StockPage />) },
             ],
           },
           {
@@ -191,7 +353,10 @@ export const router = createBrowserRouter([
               />
             ),
             children: [
-              { path: "productos/excel", element: <ProductosExcelPage /> },
+              {
+                path: "productos/excel",
+                element: withSuspense(<ProductosExcelPage />),
+              },
             ],
           },
           {
@@ -205,7 +370,9 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "clientes", element: <ClientesPage /> }],
+            children: [
+              { path: "clientes", element: withSuspense(<ClientesPage />) },
+            ],
           },
           {
             element: (
@@ -214,7 +381,12 @@ export const router = createBrowserRouter([
                 fallbackPath="/admin"
               />
             ),
-            children: [{ path: "proveedores", element: <ProveedoresPage /> }],
+            children: [
+              {
+                path: "proveedores",
+                element: withSuspense(<ProveedoresPage />),
+              },
+            ],
           },
           {
             element: (
@@ -224,8 +396,11 @@ export const router = createBrowserRouter([
               />
             ),
             children: [
-              { path: "compras", element: <ComprasPage /> },
-              { path: "compras/nueva", element: <NuevaCompraPage /> },
+              { path: "compras", element: withSuspense(<ComprasPage />) },
+              {
+                path: "compras/nueva",
+                element: withSuspense(<NuevaCompraPage />),
+              },
             ],
           },
           {
@@ -238,19 +413,19 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "contabilidad/plan-cuentas",
-                element: <PlanCuentasPage />,
+                element: withSuspense(<PlanCuentasPage />),
               },
               {
                 path: "contabilidad/cuentas-automaticas",
-                element: <CuentasAutomaticasPage />,
+                element: withSuspense(<CuentasAutomaticasPage />),
               },
               {
                 path: "contabilidad/asientos",
-                element: <AsientosManualesPage />,
+                element: withSuspense(<AsientosManualesPage />),
               },
               {
                 path: "contabilidad/libros",
-                element: <LibrosContablesPage />,
+                element: withSuspense(<LibrosContablesPage />),
               },
             ],
           },
@@ -269,7 +444,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "contabilidad/fondos",
-                element: <CuentasFondoPage />,
+                element: withSuspense(<CuentasFondoPage />),
               },
             ],
           },
@@ -278,7 +453,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "contabilidad/reconciliacion",
-                element: <ReconciliacionPage />,
+                element: withSuspense(<ReconciliacionPage />),
               },
             ],
           },

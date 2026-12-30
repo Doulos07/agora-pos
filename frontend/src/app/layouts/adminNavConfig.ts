@@ -20,6 +20,7 @@ import {
   Sliders,
   Tag,
   Truck,
+  Undo2,
   UserRound,
   Users,
   Wallet,
@@ -49,6 +50,12 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { to: "/admin", label: "Inicio", icon: Home, end: true },
       { to: "/admin/ventas", label: "Ventas", icon: Receipt, permission: "ventas:ver" },
+      {
+        to: "/admin/devoluciones",
+        label: "Devoluciones",
+        icon: Undo2,
+        anyPermission: ["devoluciones:crear", "cajas:auditar", "contabilidad:gestionar"],
+      },
       {
         to: "/admin/reportes/liquidacion-rubros",
         label: "Liquidación rubros",

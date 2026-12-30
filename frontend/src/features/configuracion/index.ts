@@ -3,7 +3,6 @@ export {
   useConfiguracionQuery,
   useUpdateConfiguracionMutation,
 } from "./hooks/useConfiguracion";
-export { ConfiguracionPage } from "./pages/ConfiguracionPage";
 export {
   configuracionSchema,
   type ConfiguracionFormValues,

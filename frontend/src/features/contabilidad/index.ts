@@ -18,13 +18,6 @@ export {
   useUltimaReconciliacionQuery,
 } from "./hooks/useContabilidad";
 
-export { AsientosManualesPage } from "./pages/AsientosManualesPage";
-export { CuentasAutomaticasPage } from "./pages/CuentasAutomaticasPage";
-export { CuentasFondoPage } from "./pages/CuentasFondoPage";
-export { LibrosContablesPage } from "./pages/LibrosContablesPage";
-export { PlanCuentasPage } from "./pages/PlanCuentasPage";
-export { ReconciliacionPage } from "./pages/ReconciliacionPage";
-
 export type {
   AsientoContableDetailResponse,
   BalanceSumasSaldosResponse,

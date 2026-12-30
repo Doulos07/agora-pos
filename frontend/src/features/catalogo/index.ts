@@ -28,10 +28,6 @@ export {
 } from "./hooks/useCatalogo";
 
 export { ProductoThumb } from "./components/ProductoThumb";
-export { CategoriasRubrosPage } from "./pages/CategoriasRubrosPage";
-export { ProductosExcelPage } from "./pages/ProductosExcelPage";
-export { ProductosPage } from "./pages/ProductosPage";
-export { PromocionesPage } from "./pages/PromocionesPage";
 
 export type {
   CategoriaResponse,
