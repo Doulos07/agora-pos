@@ -78,7 +78,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
         if (!open) onClose();
       }}
       title={venta ? `Devolución Venta #${venta.id}` : "Devolución"}
-      description="Indicá cantidades a devolver y si reingresan al stock (RN-VEN-04 / RN-STK-02)."
+      description="Indicá las cantidades a devolver y si reingresan al stock."
       size="lg"
     >
       {!venta ? (

@@ -55,7 +55,7 @@ export const AnularVentaModal = ({ venta, onClose }: AnularVentaModalProps) => {
         if (!open) onClose();
       }}
       title={venta ? `Anular venta #${venta.id}` : "Anular venta"}
-      description="Genera contra-asiento y reversa de stock/saldo (RN-VEN-03)."
+      description="Anula la venta y revierte stock y saldos asociados."
       size="sm"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -68,7 +68,7 @@ export const AnularVentaModal = ({ venta, onClose }: AnularVentaModalProps) => {
         </FormField>
         <FormField
           htmlFor="av-fondo"
-          label="Fondo de reversa alternativo (RN-VEN-12, opcional)"
+          label="Fondo de reversa alternativo (opcional)"
         >
           <Select
             id="av-fondo"

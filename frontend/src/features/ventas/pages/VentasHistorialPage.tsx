@@ -134,7 +134,7 @@ export const VentasHistorialPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Historial de ventas"
-        description="Consulta por rango ISO-8601, reimpresión de tickets, devoluciones y anulaciones."
+        description="Consultá ventas por fecha, reimprimí tickets y gestioná devoluciones o anulaciones."
       />
 
       <FilterBar>

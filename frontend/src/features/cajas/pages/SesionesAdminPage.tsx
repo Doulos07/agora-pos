@@ -109,7 +109,7 @@ export const SesionesAdminPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Auditoría de sesiones de caja"
-        description="Historial completo con efectivo esperado, declarado y diferencia (cajas:auditar)."
+        description="Historial de turnos con efectivo esperado, declarado y diferencia."
       />
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-4">

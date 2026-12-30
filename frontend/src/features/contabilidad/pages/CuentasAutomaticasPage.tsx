@@ -126,7 +126,7 @@ export const CuentasAutomaticasPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Cuentas automáticas"
-        description="Mapeo de conceptos obligatorios (RN-CON-07) utilizados al contabilizar ventas, compras, stock y caja."
+        description="Mapeo de cuentas utilizadas al contabilizar ventas, compras, stock y caja."
       />
 
       <DataTable

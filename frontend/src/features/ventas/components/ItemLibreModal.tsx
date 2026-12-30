@@ -56,7 +56,7 @@ export const ItemLibreModal = ({
       open={open}
       onOpenChange={onOpenChange}
       title="Agregar ítem libre"
-      description="No mueve stock ni aplica promociones por producto (RN-VEN-07)."
+      description="No descuenta stock ni aplica promociones por producto."
       size="sm"
     >
       <div className="flex flex-col gap-3">

@@ -68,7 +68,7 @@ export const ProductosExcelPage = () => {
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <PageHeader
         title="Importación y exportación Excel"
-        description="Carga masiva atómica (RN-STK-11) con previsualización previa obligatoria o aplicación directa."
+        description="Validá o importá masivamente el catálogo de productos desde un archivo .xlsx."
         actions={
           <Button
             variant="outline"

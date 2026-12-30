@@ -123,7 +123,7 @@ export const ProveedoresPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Proveedores"
-        description="Padrón de proveedores y control de saldos pendientes (RN-COM-07)."
+        description="Padrón de proveedores y saldos pendientes."
         actions={
           <Can permission="proveedores:gestionar">
             <Button

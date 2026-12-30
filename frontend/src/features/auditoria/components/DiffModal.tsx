@@ -43,7 +43,7 @@ export const DiffModal = ({ evento, onClose }: DiffModalProps) => {
           </div>
           {keys.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Este evento no registró snapshot de campos.
+              Este evento no registró cambios de campos.
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">

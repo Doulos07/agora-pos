@@ -50,7 +50,7 @@ export const AnularCompraModal = ({
         if (!open) onClose();
       }}
       title={compra ? `Anular compra #${compra.id}` : "Anular compra"}
-      description="Solo se pueden anular compras sin pagos (estado PENDIENTE, RN-COM-04)."
+      description="Solo se pueden anular compras sin pagos registrados."
       size="sm"
     >
       <form

@@ -165,7 +165,7 @@ export const PromocionesPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Promociones"
-        description="Reglas de descuento y combos evaluadas por el backend (con snapshot histórico en ventas)."
+        description="Reglas de descuento y combos vigentes para el punto de venta."
         actions={
           <>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">

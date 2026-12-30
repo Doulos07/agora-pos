@@ -78,7 +78,7 @@ export const AsientosManualesPage = () => {
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <PageHeader
         title="Nuevo asiento manual"
-        description="Registrá asientos de partida doble (inmutables). Podés consultarlos en el Libro Diario."
+        description="Registrá asientos de partida doble. Podés consultarlos en el Libro Diario."
       />
 
       <Card>

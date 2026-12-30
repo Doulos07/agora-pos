@@ -80,7 +80,7 @@ export const CajaModal = ({ open, onOpenChange, caja }: CajaModalProps) => {
       open={open}
       onOpenChange={onOpenChange}
       title={isEditing ? "Editar caja" : "Nueva caja"}
-      description="Cada caja requiere una cuenta de fondo exclusiva de tipo EFECTIVO (RN-CAJ-05)."
+      description="Cada caja requiere una cuenta de fondo exclusiva de efectivo."
     >
       <form
         onSubmit={form.handleSubmit(onSubmit)}

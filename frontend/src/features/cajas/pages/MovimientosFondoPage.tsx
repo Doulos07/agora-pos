@@ -102,7 +102,7 @@ export const MovimientosFondoPage = () => {
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageHeader
         title="Movimientos de fondo"
-        description="Registrá transferencias, aportes, ingresos, retiros o gastos menores (inmutables con idempotencia RN-SEG-07)."
+        description="Registrá transferencias, aportes, ingresos, retiros o gastos menores."
       />
 
       <Card>

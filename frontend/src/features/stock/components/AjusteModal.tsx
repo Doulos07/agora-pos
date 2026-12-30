@@ -75,7 +75,7 @@ export const AjusteModal = ({
       open={open}
       onOpenChange={onOpenChange}
       title="Registrar ajuste de stock"
-      description="Los movimientos son inmutables; cada corrección genera un nuevo ajuste con motivo."
+      description="Registrá un ajuste de stock con motivo obligatorio."
     >
       <form
         onSubmit={form.handleSubmit(onSubmit)}

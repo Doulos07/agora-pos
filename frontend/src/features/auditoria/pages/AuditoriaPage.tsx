@@ -100,7 +100,7 @@ export const AuditoriaPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Auditoría"
-        description="Registro inmutable de cambios y acciones críticas en el sistema."
+        description="Historial de cambios y acciones críticas en el sistema."
       />
 
       <FilterBar className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">

@@ -76,7 +76,7 @@ export const NuevaCompraPage = () => {
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Nueva compra"
-        description="Carga de mercadería por bulto con actualización de costo y stock (idempotencia RN-SEG-07)."
+        description="Carga de mercadería por bulto con actualización de costo y stock."
         actions={
           <Button render={<Link to="/admin/compras" />} nativeButton={false} variant="outline">
             Volver a compras

@@ -24,7 +24,7 @@ export const RequirePermission = ({
           Permisos insuficientes
         </h1>
         <p className="text-sm text-muted-foreground">
-          No tenés autorización para acceder a esta sección (403 Forbidden).
+          No tenés autorización para acceder a esta sección.
         </p>
         <Button render={<Link to={fallbackPath} />} nativeButton={false} variant="outline" size="sm">
           Volver al inicio

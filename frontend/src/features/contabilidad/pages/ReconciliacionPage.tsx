@@ -75,7 +75,7 @@ export const ReconciliacionPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Reconciliación de cachés"
-        description="Control de integridad (RN-CON-10) entre saldos cacheados y movimientos contables/stock (solo SUPERADMIN)."
+        description="Control de consistencia entre saldos guardados y movimientos registrados."
         actions={
           <Button
             disabled={ejecutarMutation.isPending}

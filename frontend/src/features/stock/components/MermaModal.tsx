@@ -70,7 +70,7 @@ export const MermaModal = ({
       open={open}
       onOpenChange={onOpenChange}
       title="Registrar merma"
-      description="Registra una salida inmutable de stock con motivo obligatorio (RN-STK-06)."
+      description="Registrá una salida de stock con motivo obligatorio."
     >
       <form
         onSubmit={form.handleSubmit(onSubmit)}

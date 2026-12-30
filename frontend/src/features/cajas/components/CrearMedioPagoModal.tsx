@@ -76,7 +76,7 @@ export const CrearMedioPagoModal = ({
       open={open}
       onOpenChange={onOpenChange}
       title="Nuevo medio de pago"
-      description="Recargo y descuento son mutuamente excluyentes (RN-PRO-02)."
+      description="Podés configurar un recargo o un descuento porcentual, pero no ambos."
     >
       <form
         onSubmit={form.handleSubmit(onSubmit)}

@@ -130,7 +130,7 @@ export const TurnoCajaPage = () => {
         title="Turno de caja"
         description={
           sesionActiva
-            ? "Tenés una sesión abierta. Realizá el arqueo ciego para cerrar tu turno."
+            ? "Tenés una sesión abierta. Contá el efectivo en caja para cerrar tu turno."
             : "Abrí un turno de caja para habilitar ventas y cobros en efectivo."
         }
       />
@@ -143,7 +143,7 @@ export const TurnoCajaPage = () => {
               Abrir sesión de caja
             </CardTitle>
             <CardDescription>
-              Al elegir la caja se precarga el saldo contable actual del fondo (RN-CAJ-08).
+              Al elegir la caja se precarga el saldo actual disponible.
             </CardDescription>
           </CardHeader>
           <CardContent>

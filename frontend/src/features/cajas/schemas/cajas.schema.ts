@@ -67,7 +67,7 @@ export const crearMedioPagoSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["descuentoPorcentaje"],
-        message: "No se puede aplicar recargo y descuento al mismo tiempo (RN-PRO-02)",
+        message: "No se puede aplicar recargo y descuento al mismo tiempo",
       });
     }
   });
@@ -106,7 +106,7 @@ export const editarMedioPagoSchema = z
   .refine(
     (data) => !(data.recargoPorcentaje > 0 && data.descuentoPorcentaje > 0),
     {
-      message: "No se puede aplicar recargo y descuento al mismo tiempo (RN-PRO-02)",
+      message: "No se puede aplicar recargo y descuento al mismo tiempo",
       path: ["descuentoPorcentaje"],
     },
   );
@@ -137,7 +137,7 @@ export const cerrarSesionSchema = z.object({
       label: "Efectivo declarado en caja",
       placeholder: "Contá billetes y monedas (0 si quedó vacía)",
       description:
-        "Ingresá el conteo físico real de billetes y monedas (arqueo ciego).",
+        "Ingresá el conteo físico real de billetes y monedas.",
     }),
 });
 

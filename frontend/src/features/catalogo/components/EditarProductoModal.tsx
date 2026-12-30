@@ -112,20 +112,16 @@ export const EditarProductoModal = ({
         autoComplete="off"
         className="flex flex-col gap-4"
       >
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/20 p-3">
+        <div className="flex items-center gap-3">
           <ProductoThumb
-            nombre={previewNombre || producto?.nombre || "Vista previa"}
+            nombre={previewNombre || producto?.nombre || "Producto"}
             imagenUrl={previewImagenUrl}
             categoriaNombre={previewCategoria ?? producto?.categoriaNombre}
             size="lg"
           />
-          <div className="text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Vista previa</p>
-            <p>
-              Si no indicás imagen o falla la carga, se muestra el ícono de la
-              categoría.
-            </p>
-          </div>
+          <span className="text-sm font-medium text-foreground">
+            {previewNombre || producto?.nombre}
+          </span>
         </div>
         <SchemaFields
           schema={editarProductoSchema}

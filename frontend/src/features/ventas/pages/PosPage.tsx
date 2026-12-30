@@ -124,8 +124,7 @@ export const PosPage = () => {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Para operar el mostrador POS necesitás abrir una sesión de caja
-            activa (RN-CAJ-02).
+            Para operar el mostrador POS necesitás abrir un turno de caja.
           </p>
           <Button render={<Link to="/pos/turno" />} nativeButton={false}>Ir a abrir turno</Button>
         </CardContent>

@@ -103,7 +103,7 @@ export const StockPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Stock y Kardex"
-        description="Kardex inmutable por producto, registro de mermas/ajustes y alertas de reposición (RN-STK-10)."
+        description="Movimientos por producto, registro de mermas y ajustes, y alertas de reposición."
         actions={
           <Can permission="productos:gestionar">
             <Button variant="outline" onClick={() => setMermaOpen(true)}>
