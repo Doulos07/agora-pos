@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,9 @@ public interface DevolucionRepository extends JpaRepository<Devolucion, Long> {
 
     @EntityGraph(attributePaths = {"venta", "sesionCaja", "usuario", "medioPago", "items", "items.ventaItem"})
     List<Devolucion> findByVentaIdOrderByFechaDesc(Long ventaId);
+
+    @EntityGraph(attributePaths = {"venta", "sesionCaja", "usuario", "medioPago", "items", "items.ventaItem"})
+    List<Devolucion> findByFechaBetweenOrderByFechaDesc(OffsetDateTime desde, OffsetDateTime hasta);
 
     // RN-VEN-04: suma la cantidad ya devuelta de un VentaItem
     @Query("SELECT COALESCE(SUM(di.cantidad), 0) FROM DevolucionItem di WHERE di.ventaItem.id = :ventaItemId")

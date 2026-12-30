@@ -9,6 +9,7 @@ import com.doulos.agora_pos.catalogo.entity.Producto;
 import com.doulos.agora_pos.catalogo.service.ProductoService;
 import com.doulos.agora_pos.clientes.entity.Cliente;
 import com.doulos.agora_pos.clientes.service.ClienteService;
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
@@ -29,6 +30,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,6 +50,22 @@ public class DevolucionService {
     private final CuentaFondoService cuentaFondoService;
     private final ClienteService clienteService;
     private final AsientoContableService asientoContableService;
+    private final ConfiguracionLocalService configuracionLocalService;
+
+    @Transactional(readOnly = true)
+    public List<DevolucionResponse> listarPorRango(LocalDate desde, LocalDate hasta) {
+        ZoneId zone = configuracionLocalService.obtenerZonaHoraria();
+        LocalDate fechaHasta = (hasta != null) ? hasta : LocalDate.now(zone);
+        LocalDate fechaDesde = (desde != null) ? desde : fechaHasta.minusDays(29);
+        if (fechaDesde.isAfter(fechaHasta)) {
+            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
+        OffsetDateTime desdeUtc = fechaDesde.atStartOfDay(zone).toOffsetDateTime();
+        OffsetDateTime hastaUtc = fechaHasta.plusDays(1).atStartOfDay(zone).minusNanos(1).toOffsetDateTime();
+        return devolucionRepository.findByFechaBetweenOrderByFechaDesc(desdeUtc, hastaUtc).stream()
+                .map(DevolucionResponse::fromEntity)
+                .toList();
+    }
 
     @Transactional(readOnly = true)
     public List<DevolucionResponse> listarPorVenta(Long ventaId) {

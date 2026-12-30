@@ -59,6 +59,16 @@ class DevolucionControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/devoluciones: lista por rango de fechas y responde 200")
+    void listarPorRango_devuelve200() throws Exception {
+        when(service.listarPorRango(any(), any())).thenReturn(List.of(crearRespuestaDevolucion(UUID.randomUUID())));
+
+        mockMvc.perform(get("/api/devoluciones").param("desde", "2026-12-01").param("hasta", "2026-12-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].motivo").value("Defectuoso"));
+    }
+
+    @Test
     @DisplayName("GET /api/devoluciones/venta/{ventaId}: devuelve las devoluciones de la venta")
     void listarPorVenta_devuelve200() throws Exception {
         when(service.listarPorVenta(10L)).thenReturn(List.of(crearRespuestaDevolucion(UUID.randomUUID())));

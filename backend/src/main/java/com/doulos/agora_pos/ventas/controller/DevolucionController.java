@@ -6,6 +6,7 @@ import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionRequest;
 import com.doulos.agora_pos.ventas.dto.devolucion.DevolucionResponse;
 import com.doulos.agora_pos.ventas.service.DevolucionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -13,12 +14,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -28,6 +31,20 @@ import java.util.List;
 public class DevolucionController {
 
     private final DevolucionService devolucionService;
+
+    @Operation(
+            summary = "Listar devoluciones por rango de fechas",
+            description = "Las fechas `desde`/`hasta` usan `LocalDate` (`YYYY-MM-DD`). Requiere `devoluciones:crear`, `cajas:auditar` o `contabilidad:gestionar`."
+    )
+    @ApiResponse(responseCode = "200", description = "Listado de devoluciones")
+    @GetMapping
+    @PreAuthorize("hasAnyAuthority('devoluciones:crear', 'cajas:auditar', 'contabilidad:gestionar')")
+    public ResponseEntity<List<DevolucionResponse>> listar(
+            @Parameter(description = "Fecha inicial inclusive (YYYY-MM-DD)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @Parameter(description = "Fecha final inclusive (YYYY-MM-DD)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta
+    ) {
+        return ResponseEntity.ok(devolucionService.listarPorRango(desde, hasta));
+    }
 
     @Operation(summary = "Listar devoluciones de una venta", description = "Requiere `ventas:ver`.")
     @ApiResponses({
