@@ -11,6 +11,36 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /node_modules[\\/](react|react-dom|react-router)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: "vendor-tanstack",
+              test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 15,
+            },
+            {
+              name: "vendor-forms",
+              test: /node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/,
+              priority: 15,
+            },
+            {
+              name: "vendor-ui",
+              test: /node_modules[\\/](@base-ui|lucide-react|sonner)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       "/api": "http://localhost:8080",
