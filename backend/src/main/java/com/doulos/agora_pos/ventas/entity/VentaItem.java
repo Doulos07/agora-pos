@@ -39,6 +39,9 @@ public class VentaItem {
     @JoinColumn(name = "promocion_id")
     private Promocion promocion;
 
+    @Column(name = "promocion_nombre")
+    private String promocionNombre;
+
     @Column(columnDefinition = "text")
     private String descripcion;
 
@@ -88,6 +91,7 @@ public class VentaItem {
         item.producto = producto;
         item.productoCodigo = productoCodigo;
         item.promocion = promocion;
+        item.promocionNombre = (promocion != null) ? promocion.getNombre() : null;
         item.descripcion = producto.getNombre();
         item.rubro = rubroSnapshot;
         item.cantidad = cant;

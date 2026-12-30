@@ -27,7 +27,9 @@ public record VentaItemResponse(
                 item.getProducto() != null ? item.getProducto().getId() : null,
                 item.getProductoCodigo() != null ? item.getProductoCodigo().getId() : null,
                 item.getPromocion() != null ? item.getPromocion().getId() : null,
-                item.getPromocion() != null ? item.getPromocion().getNombre() : null,
+                item.getPromocionNombre() != null
+                        ? item.getPromocionNombre()
+                        : (item.getPromocion() != null ? item.getPromocion().getNombre() : null),
                 item.getDescripcion(),
                 item.getRubro().getId(),
                 item.getRubro().getNombre(),
