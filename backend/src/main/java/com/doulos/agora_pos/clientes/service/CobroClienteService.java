@@ -11,6 +11,7 @@ import com.doulos.agora_pos.clientes.entity.Cliente;
 import com.doulos.agora_pos.clientes.entity.CobroCliente;
 import com.doulos.agora_pos.clientes.repository.CobroClienteRepository;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
@@ -51,6 +52,7 @@ public class CobroClienteService {
         // Orden global anti-deadlock: SesionCaja (FOR SHARE) -> CuentaFondo -> Cliente
         SesionCaja sesionCaja = resolverSesionSiEsCaja(dto.cuentaFondoId(), dto.formaPago());
         CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
+        validarCompatibilidadFormaPagoYFondo(dto.formaPago(), fondo);
         Cliente cliente = clienteService.obtenerYBloquear(dto.clienteId());
         cliente.validarActivo();
 
@@ -77,5 +79,18 @@ public class CobroClienteService {
                     return sesionCajaService.exigirSesionAbiertaPorCaja(caja);
                 })
                 .orElse(null);
+    }
+
+    private void validarCompatibilidadFormaPagoYFondo(FormaPago formaPago, CuentaFondo fondo) {
+        if (formaPago == FormaPago.EFECTIVO && fondo.getTipo() != TipoCuentaFondo.EFECTIVO) {
+            throw BusinessException.unprocessable(
+                    "Un cobro en EFECTIVO debe acreditarse en una cuenta de fondo de tipo EFECTIVO"
+            );
+        }
+        if (formaPago != FormaPago.EFECTIVO && fondo.getTipo() == TipoCuentaFondo.EFECTIVO) {
+            throw BusinessException.unprocessable(
+                    "Un cobro con " + formaPago + " debe acreditarse en un banco o billetera virtual"
+            );
+        }
     }
 }

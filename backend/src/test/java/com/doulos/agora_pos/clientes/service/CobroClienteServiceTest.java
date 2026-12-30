@@ -185,6 +185,32 @@ class CobroClienteServiceTest {
     }
 
     @Test
+    @DisplayName("registrarCobro: rechaza EFECTIVO en fondo bancario/billetera y TRANSFERENCIA en fondo efectivo con 422")
+    void registrarCobro_formaPagoIncompatibleConFondo_lanzaUnprocessable() {
+        UUID key1 = UUID.randomUUID();
+        when(cobroClienteRepository.findByIdempotencyKey(key1)).thenReturn(Optional.empty());
+        when(cajaService.buscarPorCuentaFondoId(20L)).thenReturn(Optional.empty());
+        when(cuentaFondoService.obtenerYBloquearActivo(20L)).thenReturn(fondoBanco);
+
+        BusinessException exEfectivoEnBanco = assertThrows(BusinessException.class, () -> service.registrarCobro(
+                new RegistrarCobroClienteRequest(key1, 5L, 20L, FormaPago.EFECTIVO, new BigDecimal("100.00"), null, null),
+                usuario
+        ));
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, exEfectivoEnBanco.getStatus());
+
+        UUID key2 = UUID.randomUUID();
+        when(cobroClienteRepository.findByIdempotencyKey(key2)).thenReturn(Optional.empty());
+        when(cajaService.buscarPorCuentaFondoId(10L)).thenReturn(Optional.empty());
+        when(cuentaFondoService.obtenerYBloquearActivo(10L)).thenReturn(fondoCaja);
+
+        BusinessException exTransferEnEfectivo = assertThrows(BusinessException.class, () -> service.registrarCobro(
+                new RegistrarCobroClienteRequest(key2, 5L, 10L, FormaPago.TRANSFERENCIA, new BigDecimal("100.00"), null, null),
+                usuario
+        ));
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, exTransferEnEfectivo.getStatus());
+    }
+
+    @Test
     @DisplayName("registrarCobro: bloquea cobro a cliente inactivo con 422")
     void registrarCobro_clienteInactivo_lanzaUnprocessable() {
         Cliente inactivo = Cliente.builder()

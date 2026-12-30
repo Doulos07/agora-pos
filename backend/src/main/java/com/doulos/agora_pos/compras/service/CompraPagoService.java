@@ -12,6 +12,7 @@ import com.doulos.agora_pos.compras.entity.CompraPago;
 import com.doulos.agora_pos.compras.repository.CompraPagoRepository;
 import com.doulos.agora_pos.compras.repository.CompraRepository;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
+import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.proveedores.entity.Proveedor;
@@ -68,6 +69,7 @@ public class CompraPagoService {
         // Orden global anti-deadlock: Compra -> SesionCaja -> CuentaFondo -> Proveedor
         SesionCaja sesionCaja = resolverSesionSiEsCaja(dto.cuentaFondoId(), dto.formaPago());
         CuentaFondo fondo = cuentaFondoService.obtenerYBloquearActivo(dto.cuentaFondoId());
+        validarCompatibilidadFormaPagoYFondo(dto.formaPago(), fondo);
         Proveedor proveedor = proveedorService.obtenerYBloquear(compra.getProveedor().getId());
 
         BigDecimal monto = dto.monto().setScale(2, RoundingMode.HALF_UP);
@@ -100,5 +102,18 @@ public class CompraPagoService {
                     return sesionCajaService.exigirSesionAbiertaPorCaja(caja);
                 })
                 .orElse(null);
+    }
+
+    private void validarCompatibilidadFormaPagoYFondo(FormaPago formaPago, CuentaFondo fondo) {
+        if (formaPago == FormaPago.EFECTIVO && fondo.getTipo() != TipoCuentaFondo.EFECTIVO) {
+            throw BusinessException.unprocessable(
+                    "Un pago en EFECTIVO debe debitarse de una cuenta de fondo de tipo EFECTIVO"
+            );
+        }
+        if (formaPago != FormaPago.EFECTIVO && fondo.getTipo() == TipoCuentaFondo.EFECTIVO) {
+            throw BusinessException.unprocessable(
+                    "Un pago con " + formaPago + " debe debitarse de un banco o billetera virtual"
+            );
+        }
     }
 }
