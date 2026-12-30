@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { tokenStorage } from "@/shared/api/tokenStorage";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/server";
@@ -10,48 +10,152 @@ import { AdminLayout } from "./AdminLayout";
 
 const API = "http://localhost:3000/api";
 
-describe("AdminLayout sidebar accordion", () => {
-  it("abre solo el grupo de la ruta activa y cierra el anterior al expandir otro", async () => {
+const setupBaseHandlers = () => {
+  server.use(
+    http.get(`${API}/auth/me`, () =>
+      HttpResponse.json({
+        id: 1,
+        nombreCompleto: "Admin Ágora",
+        email: "admin@agora.local",
+        activo: true,
+        roles: ["SUPERADMIN"],
+        permisos: [
+          "ventas:ver",
+          "ventas:crear",
+          "cajas:operar",
+          "productos:ver",
+          "productos:gestionar",
+          "contabilidad:gestionar",
+        ],
+      }),
+    ),
+    http.get(`${API}/configuracion`, () =>
+      HttpResponse.json({
+        id: 1,
+        nombreFantasia: "Mi Comercio",
+        razonSocial: null,
+        cuit: null,
+        direccion: null,
+        telefono: null,
+        zonaHoraria: "America/Argentina/Buenos_Aires",
+        limiteCreditoDefault: 10000,
+        permiteStockNegativo: false,
+      }),
+    ),
+    http.get(`${API}/sesiones-caja/activa`, () =>
+      HttpResponse.json({
+        id: 7,
+        cajaId: 1,
+        cajaNombre: "Caja 1",
+        usuarioApertura: "Admin Ágora",
+        montoInicial: 5000,
+        efectivoDeclarado: null,
+        estado: "ABIERTA",
+        fechaApertura: "2026-12-30T12:00:00Z",
+        fechaCierre: null,
+      }),
+    ),
+    http.get(`${API}/productos/reposicion`, () =>
+      HttpResponse.json([
+        { id: 1, nombre: "Yerba" },
+        { id: 2, nombre: "Azúcar" },
+      ]),
+    ),
+  );
+};
+
+describe("AdminLayout (sidebar, topbar y Ctrl+K)", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    document.documentElement.classList.remove("dark");
+  });
+
+  it("muestra marca, breadcrumb, turno activo, alerta de stock, acordeón y modo oscuro", async () => {
     const user = userEvent.setup();
     tokenStorage.setTokens("access-token", "refresh-token");
-
-    server.use(
-      http.get(`${API}/auth/me`, () =>
-        HttpResponse.json({
-          id: 1,
-          nombreCompleto: "Admin",
-          email: "admin@agora.local",
-          activo: true,
-          roles: ["SUPERADMIN"],
-          permisos: [
-            "ventas:ver",
-            "ventas:crear",
-            "productos:ver",
-            "productos:gestionar",
-            "contabilidad:gestionar",
-          ],
-        }),
-      ),
-    );
+    setupBaseHandlers();
 
     renderWithProviders(
       <Routes>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route path="productos" element={<div>Productos</div>} />
+          <Route path="productos" element={<div>Vista Productos</div>} />
+          <Route
+            path="contabilidad/plan-cuentas"
+            element={<div>Vista Plan</div>}
+          />
         </Route>
       </Routes>,
       { route: "/admin/productos" },
     );
 
-    expect(await screen.findByRole("link", { name: "Productos" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Plan de cuentas" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Mi Comercio")).toBeInTheDocument();
+    expect(await screen.findByText("Caja 1")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "2 productos en reposición" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Ubicación actual" }),
+    ).toHaveTextContent("Catálogo y Stock");
+
+    // Acordeón
+    expect(screen.getByRole("link", { name: "Productos" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Plan de cuentas" }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Contabilidad" }));
+    expect(
+      screen.getByRole("link", { name: "Plan de cuentas" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Productos" }),
+    ).not.toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: "Plan de cuentas" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Productos" })).not.toBeInTheDocument();
+    // Toggle tema oscuro
+    await user.click(
+      screen.getByRole("button", { name: "Cambiar a modo oscuro" }),
+    );
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(window.localStorage.getItem("agora-theme")).toBe("dark");
 
-    await user.click(screen.getByRole("button", { name: "Contabilidad" }));
-    expect(screen.queryByRole("link", { name: "Plan de cuentas" })).not.toBeInTheDocument();
+    // Paleta rápida Ctrl+K
+    await user.click(screen.getByRole("button", { name: "Buscar sección" }));
+    const searchInput = await screen.findByPlaceholderText(
+      "Buscar pantalla o módulo...",
+    );
+    await user.type(searchInput, "plan de cuentas");
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Vista Plan")).toBeInTheDocument();
+
+    // Menú de usuario
+    await user.click(screen.getByRole("button", { name: /Admin Ágora/i }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Cerrar sesión" }),
+    ).toBeInTheDocument();
+  });
+
+  it("permite contraer el sidebar en desktop y lo recuerda en localStorage", async () => {
+    const user = userEvent.setup();
+    tokenStorage.setTokens("access-token", "refresh-token");
+    setupBaseHandlers();
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="productos" element={<div>Vista Productos</div>} />
+        </Route>
+      </Routes>,
+      { route: "/admin/productos" },
+    );
+
+    await screen.findByText("Mi Comercio");
+    await user.click(
+      screen.getByRole("button", { name: "Contraer menú lateral" }),
+    );
+
+    expect(window.localStorage.getItem("agora-sidebar-collapsed")).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "Expandir menú lateral" }),
+    ).toBeInTheDocument();
   });
 });
