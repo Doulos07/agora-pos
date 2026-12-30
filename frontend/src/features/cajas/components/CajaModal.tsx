@@ -29,7 +29,10 @@ export const CajaModal = ({ open, onOpenChange, caja }: CajaModalProps) => {
       fondos
         .filter((f) => f.tipo === "EFECTIVO")
         .map((f) => ({
-          label: `${f.nombre} (${formatCurrency(f.saldoActual)})`,
+          label:
+            f.saldoActual !== null
+              ? `${f.nombre} (${formatCurrency(f.saldoActual)})`
+              : f.nombre,
           value: String(f.id),
         })),
     [fondos],

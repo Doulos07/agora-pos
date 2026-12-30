@@ -186,7 +186,7 @@ export const NuevaCompraPage = () => {
                                 if (prod) {
                                   form.setValue(
                                     `items.${index}.costoUnitario`,
-                                    prod.precioCompra,
+                                    prod.precioCompra ?? 0,
                                   );
                                 }
                               }}

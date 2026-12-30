@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { usePermission } from "@/features/auth";
 import {
   useCuentasContableQuery,
   useCuentasFondoQuery,
@@ -26,13 +27,20 @@ import {
 } from "../schemas/cajas.schema";
 
 export const MovimientosFondoPage = () => {
+  const canManageContabilidad = usePermission({
+    permission: "contabilidad:gestionar",
+  });
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
   const { data: fondos = [] } = useCuentasFondoQuery(true);
-  const { data: cuentasContable = [] } = useCuentasContableQuery({
-    imputable: true,
-    activo: true,
-  });
+  const { data: cuentasContable = [] } = useCuentasContableQuery(
+    { imputable: true, activo: true },
+    { enabled: canManageContabilidad },
+  );
   const registrarMutation = useRegistrarMovimientoFondoMutation();
+
+  const tiposDisponibles = canManageContabilidad
+    ? TIPOS_MOVIMIENTO_FONDO
+    : TIPOS_MOVIMIENTO_FONDO.filter((opt) => opt.value === "TRANSFERENCIA");
 
   const form = useForm<MovimientoFondoFormValues>({
     resolver: zodResolver(movimientoFondoSchema),
@@ -101,7 +109,9 @@ export const MovimientosFondoPage = () => {
         <CardHeader>
           <CardTitle>Nuevo movimiento</CardTitle>
           <CardDescription>
-            El historial de movimientos se consulta en el Libro Diario y Libro Mayor.
+            {canManageContabilidad
+              ? "El historial de movimientos se consulta en el Libro Diario y Libro Mayor."
+              : "Tu rol puede registrar transferencias vinculadas a una caja física abierta."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -114,7 +124,7 @@ export const MovimientosFondoPage = () => {
             <div className="flex flex-col gap-1">
               <Label htmlFor="mf-tipo">Tipo de movimiento</Label>
               <Select id="mf-tipo" {...form.register("tipo")}>
-                {TIPOS_MOVIMIENTO_FONDO.map((opt) => (
+                {tiposDisponibles.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -132,7 +142,10 @@ export const MovimientosFondoPage = () => {
                   <option value="">Seleccionar origen...</option>
                   {fondos.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.nombre} ({formatCurrency(f.saldoActual)})
+                      {f.nombre}
+                      {f.saldoActual !== null
+                        ? ` (${formatCurrency(f.saldoActual)})`
+                        : ""}
                     </option>
                   ))}
                 </Select>
@@ -154,7 +167,10 @@ export const MovimientosFondoPage = () => {
                   <option value="">Seleccionar destino...</option>
                   {fondos.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.nombre} ({formatCurrency(f.saldoActual)})
+                      {f.nombre}
+                      {f.saldoActual !== null
+                        ? ` (${formatCurrency(f.saldoActual)})`
+                        : ""}
                     </option>
                   ))}
                 </Select>

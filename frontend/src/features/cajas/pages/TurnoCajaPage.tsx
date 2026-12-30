@@ -65,7 +65,7 @@ export const TurnoCajaPage = () => {
   const handleCajaChange = (cajaIdStr: string) => {
     abrirForm.setValue("cajaId", cajaIdStr, { shouldValidate: true });
     const selected = cajasActivas.find((c) => String(c.id) === cajaIdStr);
-    if (selected) {
+    if (selected && selected.saldoActual !== null) {
       abrirForm.setValue("montoInicial", selected.saldoActual, {
         shouldValidate: true,
       });
@@ -163,7 +163,10 @@ export const TurnoCajaPage = () => {
                   <option value="">Seleccionar caja...</option>
                   {cajasActivas.map((caja) => (
                     <option key={caja.id} value={caja.id}>
-                      {caja.nombre} (Saldo: {formatCurrency(caja.saldoActual)})
+                      {caja.nombre}{" "}
+                      {caja.saldoActual !== null
+                        ? `(Saldo: ${formatCurrency(caja.saldoActual)})`
+                        : "(En turno)"}
                     </option>
                   ))}
                 </Select>

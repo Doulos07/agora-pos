@@ -27,10 +27,12 @@ export const contabilidadKeys = {
 
 export const useCuentasContableQuery = (
   filtros: CuentaContableFiltros = {},
+  options?: { enabled?: boolean },
 ) => {
   return useQuery({
     queryKey: contabilidadKeys.cuentas(filtros),
     queryFn: () => contabilidadApi.listarCuentasContable(filtros),
+    enabled: options?.enabled ?? true,
   });
 };
 

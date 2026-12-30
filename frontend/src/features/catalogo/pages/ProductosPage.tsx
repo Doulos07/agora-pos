@@ -37,6 +37,9 @@ import type { ProductoResponse } from "../types/catalogo.types";
 
 export const ProductosPage = () => {
   const canManage = usePermission({ permission: "productos:gestionar" });
+  const canSeeCost = usePermission({
+    anyPermission: ["productos:gestionar", "compras:gestionar"],
+  });
   const [texto, setTexto] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [rubroId, setRubroId] = useState("");
@@ -81,13 +84,18 @@ export const ProductosPage = () => {
         </div>
       ),
     },
-    {
-      key: "compra",
-      header: "Costo",
-      headerClassName: "text-right",
-      className: "text-right font-mono tabular-nums",
-      cell: (row) => formatCurrency(row.precioCompra),
-    },
+    ...(canSeeCost
+      ? [
+          {
+            key: "compra",
+            header: "Costo",
+            headerClassName: "text-right",
+            className: "text-right font-mono tabular-nums",
+            cell: (row: ProductoResponse) =>
+              row.precioCompra !== null ? formatCurrency(row.precioCompra) : "—",
+          },
+        ]
+      : []),
     {
       key: "venta",
       header: "Precio venta",

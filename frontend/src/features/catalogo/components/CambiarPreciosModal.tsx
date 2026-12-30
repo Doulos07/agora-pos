@@ -26,7 +26,7 @@ export const CambiarPreciosModal = ({
     resolver: zodResolver(cambiarPreciosSchema),
     values: producto
       ? {
-          precioCompra: producto.precioCompra,
+          precioCompra: producto.precioCompra ?? 0,
           precioVenta: producto.precioVenta,
         }
       : undefined,

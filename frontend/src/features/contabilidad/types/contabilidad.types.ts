@@ -67,7 +67,7 @@ export interface CuentaFondoResponse {
   cuentaContableId: number;
   nombre: string;
   tipo: TipoCuentaFondo;
-  saldoActual: number;
+  saldoActual: number | null;
   activo: boolean;
 }
 

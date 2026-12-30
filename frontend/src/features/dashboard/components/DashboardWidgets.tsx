@@ -30,7 +30,7 @@ export const ReposicionWidget = () => {
 
 export const FondosWidget = () => {
   const { data: fondos = [] } = useCuentasFondoQuery(true);
-  const total = fondos.reduce((sum, f) => sum + f.saldoActual, 0);
+  const total = fondos.reduce((sum, f) => sum + (f.saldoActual ?? 0), 0);
   return (
     <StatCard
       label={

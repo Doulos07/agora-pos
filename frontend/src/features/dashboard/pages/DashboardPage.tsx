@@ -22,10 +22,9 @@ export const DashboardPage = () => {
   const canSeeFondos = usePermission({
     anyPermission: [
       "contabilidad:gestionar",
-      "cajas:operar",
+      "cajas:auditar",
       "cajas:gestionar",
       "compras:gestionar",
-      "clientes:cobrar",
     ],
   });
   const canSeeLiquidacion = usePermission({

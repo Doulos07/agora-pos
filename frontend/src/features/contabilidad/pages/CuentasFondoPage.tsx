@@ -44,7 +44,8 @@ export const CuentasFondoPage = () => {
       header: "Saldo actual",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
-      cell: (row) => formatCurrency(row.saldoActual),
+      cell: (row) =>
+        row.saldoActual !== null ? formatCurrency(row.saldoActual) : "—",
     },
     { key: "activo", header: "Estado", cell: (row) => <StatusBadge active={row.activo} /> },
     ...(canManage

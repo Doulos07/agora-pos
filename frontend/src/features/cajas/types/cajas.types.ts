@@ -22,7 +22,7 @@ export interface CajaListResponse {
   ubicacion: string | null;
   activo: boolean;
   cuentaFondoId: number;
-  saldoActual: number;
+  saldoActual: number | null;
 }
 
 export interface CajaDetailResponse extends CajaListResponse {

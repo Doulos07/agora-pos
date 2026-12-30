@@ -78,7 +78,10 @@ export const AnularVentaModal = ({ venta, onClose }: AnularVentaModalProps) => {
             <option value="">Usar sesión abierta actual</option>
             {fondos.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.nombre} ({formatCurrency(f.saldoActual)})
+                {f.nombre}
+                {f.saldoActual !== null
+                  ? ` (${formatCurrency(f.saldoActual)})`
+                  : ""}
               </option>
             ))}
           </Select>

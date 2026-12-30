@@ -14,6 +14,13 @@ import type { CajaListResponse } from "../types/cajas.types";
 
 export const CajasPage = () => {
   const canManage = usePermission({ permission: "cajas:gestionar" });
+  const canSeeSaldo = usePermission({
+    anyPermission: [
+      "cajas:auditar",
+      "cajas:gestionar",
+      "contabilidad:gestionar",
+    ],
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CajaListResponse | null>(null);
   const { data: cajas = [], isLoading } = useCajasQuery();
@@ -32,13 +39,18 @@ export const CajasPage = () => {
         </div>
       ),
     },
-    {
-      key: "saldoActual",
-      header: "Saldo actual fondo",
-      headerClassName: "text-right",
-      className: "text-right font-mono tabular-nums",
-      cell: (row) => formatCurrency(row.saldoActual),
-    },
+    ...(canSeeSaldo
+      ? [
+          {
+            key: "saldoActual",
+            header: "Saldo actual fondo",
+            headerClassName: "text-right",
+            className: "text-right font-mono tabular-nums",
+            cell: (row: CajaListResponse) =>
+              row.saldoActual !== null ? formatCurrency(row.saldoActual) : "—",
+          },
+        ]
+      : []),
     {
       key: "activo",
       header: "Estado",

@@ -36,7 +36,7 @@ export interface ProductoResponse {
   rubroNombre: string;
   plu: number | null;
   unidadMedida: UnidadMedida;
-  precioCompra: number;
+  precioCompra: number | null;
   precioVenta: number;
   controlaStock: boolean;
   stockActual: number;
@@ -107,8 +107,8 @@ export interface HistorialPrecioResponse {
   id: number;
   productoId: number;
   usuarioNombre: string;
-  precioCompraAnterior: number;
-  precioCompraNuevo: number;
+  precioCompraAnterior: number | null;
+  precioCompraNuevo: number | null;
   precioVentaAnterior: number;
   precioVentaNuevo: number;
   fecha: string;
