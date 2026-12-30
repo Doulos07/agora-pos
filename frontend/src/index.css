@@ -146,11 +146,13 @@
     color: #000000 !important;
   }
 
-  body:has(.modal-print-popup .ticket-print-area) #root {
+  body:has(.modal-print-popup .ticket-print-area) #root,
+  body:has(.modal-print-popup .labels-print-area) #root {
     display: none !important;
   }
 
-  body:has(.modal-print-popup .ticket-print-area) .modal-print-popup {
+  body:has(.modal-print-popup .ticket-print-area) .modal-print-popup,
+  body:has(.modal-print-popup .labels-print-area) .modal-print-popup {
     position: static !important;
     inset: auto !important;
     top: auto !important;
@@ -170,8 +172,24 @@
     background: transparent !important;
   }
 
-  body:has(.modal-print-popup .ticket-print-area) .modal-print-header {
+  body:has(.modal-print-popup .ticket-print-area) .modal-print-header,
+  body:has(.modal-print-popup .labels-print-area) .modal-print-header {
     display: none !important;
+  }
+
+  .labels-print-area,
+  .labels-print-area * {
+    visibility: visible !important;
+  }
+
+  .labels-print-area {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4mm !important;
+    width: 100% !important;
+    padding: 2mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
   .no-print {

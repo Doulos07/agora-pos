@@ -6,6 +6,7 @@ import {
   Plus,
   Power,
   PowerOff,
+  Tag,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ import { CambiarPreciosModal } from "../components/CambiarPreciosModal";
 import { CodigosModal } from "../components/CodigosModal";
 import { CrearProductoModal } from "../components/CrearProductoModal";
 import { EditarProductoModal } from "../components/EditarProductoModal";
+import { EtiquetasModal } from "../components/EtiquetasModal";
 import { HistorialPreciosModal } from "../components/HistorialPreciosModal";
 import { ProductoThumb } from "../components/ProductoThumb";
 import {
@@ -50,6 +52,8 @@ export const ProductosPage = () => {
   const [preciosTarget, setPreciosTarget] = useState<ProductoResponse | null>(null);
   const [codigosTarget, setCodigosTarget] = useState<ProductoResponse | null>(null);
   const [historialTarget, setHistorialTarget] = useState<ProductoResponse | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [etiquetasOpen, setEtiquetasOpen] = useState(false);
 
   const debouncedTexto = useDebouncedValue(texto, 250);
   const { data: categorias = [] } = useCategoriasQuery(true);
@@ -62,7 +66,35 @@ export const ProductosPage = () => {
   });
   const toggleMutation = useToggleProductoMutation();
 
+  const toggleSelection = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const productosParaEtiquetas =
+    selectedIds.size > 0
+      ? productos.filter((p) => selectedIds.has(p.id))
+      : productos;
+
   const columns: readonly ColumnDef<ProductoResponse>[] = [
+    {
+      key: "select",
+      header: "",
+      className: "w-9",
+      cell: (row) => (
+        <input
+          type="checkbox"
+          aria-label={`Seleccionar ${row.nombre}`}
+          checked={selectedIds.has(row.id)}
+          onChange={() => toggleSelection(row.id)}
+          className="size-4 accent-primary"
+        />
+      ),
+    },
     {
       key: "nombre",
       header: "Producto",
@@ -193,12 +225,24 @@ export const ProductosPage = () => {
         title="Productos"
         description="Catálogo maestro, precios con historial y códigos de barras/bultos."
         actions={
-          <Can permission="productos:gestionar">
-            <Button onClick={() => setCrearOpen(true)}>
-              <Plus />
-              Nuevo producto
+          <>
+            <Button
+              variant="outline"
+              disabled={productos.length === 0}
+              onClick={() => setEtiquetasOpen(true)}
+            >
+              <Tag />
+              {selectedIds.size > 0
+                ? `Etiquetas (${selectedIds.size})`
+                : "Etiquetas"}
             </Button>
-          </Can>
+            <Can permission="productos:gestionar">
+              <Button onClick={() => setCrearOpen(true)}>
+                <Plus />
+                Nuevo producto
+              </Button>
+            </Can>
+          </>
         }
       />
 
@@ -282,6 +326,11 @@ export const ProductosPage = () => {
       <HistorialPreciosModal
         producto={historialTarget}
         onClose={() => setHistorialTarget(null)}
+      />
+      <EtiquetasModal
+        open={etiquetasOpen}
+        onOpenChange={setEtiquetasOpen}
+        productos={productosParaEtiquetas}
       />
     </section>
   );
