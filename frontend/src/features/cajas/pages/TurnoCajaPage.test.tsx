@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { tokenStorage } from "@/shared/api/tokenStorage";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/server";
 import { TurnoCajaPage } from "./TurnoCajaPage";
@@ -140,5 +141,77 @@ describe("TurnoCajaPage (RN-CAJ-03 arqueo ciego y RN-CAJ-08 apertura)", () => {
     await waitFor(() => {
       expect(sentBody).toEqual({ efectivoDeclarado: 0 });
     });
+  });
+
+  it("oculta 'Sesiones abiertas en el local' a VENDEDOR y lo muestra a SUPERVISOR", async () => {
+    const setupForeignOpen = (permisos: string[], roles: string[]) => {
+      tokenStorage.setTokens("access-token", "refresh-token");
+      server.use(
+        http.get(`${API}/auth/me`, () =>
+          HttpResponse.json({
+            id: 2,
+            nombreCompleto: "Usuario Test",
+            email: "test@agora.local",
+            activo: true,
+            roles,
+            permisos,
+          }),
+        ),
+        http.get(`${API}/sesiones-caja/activa`, () =>
+          HttpResponse.json({ message: "Sin sesión" }, { status: 404 }),
+        ),
+        http.get(`${API}/sesiones-caja/abiertas`, () =>
+          HttpResponse.json([
+            {
+              id: 7,
+              cajaId: 1,
+              cajaNombre: "Caja 1",
+              usuarioApertura: "Admin Ágora",
+              montoInicial: 5000,
+              efectivoDeclarado: null,
+              estado: "ABIERTA",
+              fechaApertura: "2026-12-30T12:00:00Z",
+              fechaCierre: null,
+            },
+          ]),
+        ),
+        http.get(`${API}/cajas`, () => HttpResponse.json([])),
+        http.get(`${API}/configuracion`, () =>
+          HttpResponse.json({
+            id: 1,
+            nombreFantasia: "Ágora Test",
+            razonSocial: null,
+            cuit: null,
+            direccion: null,
+            telefono: null,
+            zonaHoraria: "America/Argentina/Buenos_Aires",
+            limiteCreditoDefault: 0,
+            permiteStockNegativo: false,
+          }),
+        ),
+      );
+    };
+
+    setupForeignOpen(["cajas:operar", "ventas:crear"], ["VENDEDOR"]);
+    const { unmount } = renderWithProviders(<TurnoCajaPage />, {
+      route: "/pos/turno",
+    });
+    expect(await screen.findByText("Abrir sesión de caja")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Sesiones abiertas en el local"),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    setupForeignOpen(
+      ["cajas:operar", "cajas:auditar", "cajas:gestionar"],
+      ["SUPERVISOR"],
+    );
+    renderWithProviders(<TurnoCajaPage />, { route: "/pos/turno" });
+    expect(
+      await screen.findByText("Sesiones abiertas en el local"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Usar en esta PC" }),
+    ).toBeInTheDocument();
   });
 });

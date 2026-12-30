@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { cajasApi } from "../api/cajasApi";
 import type {
   ActualizarMedioPagoRequest,
@@ -112,12 +113,80 @@ export const useSesionesAbiertasQuery = (enabled = true) =>
     enabled,
   });
 
+export const TERMINAL_CAJA_STORAGE_KEY = "agora_pos_caja_id";
+const TERMINAL_CAJA_EVENT = "agora-terminal-caja-change";
+
+const subscribeTerminalCaja = (onChange: () => void) => {
+  window.addEventListener(TERMINAL_CAJA_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(TERMINAL_CAJA_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+};
+
+const getTerminalCajaSnapshot = (): string | null => {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TERMINAL_CAJA_STORAGE_KEY);
+};
+
+export const setTerminalCajaId = (cajaId: number): void => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TERMINAL_CAJA_STORAGE_KEY, String(cajaId));
+  window.dispatchEvent(new Event(TERMINAL_CAJA_EVENT));
+};
+
+export const clearTerminalCajaId = (): void => {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TERMINAL_CAJA_STORAGE_KEY);
+  window.dispatchEvent(new Event(TERMINAL_CAJA_EVENT));
+};
+
+export const useTerminalCajaId = (): string | null =>
+  useSyncExternalStore(
+    subscribeTerminalCaja,
+    getTerminalCajaSnapshot,
+    () => null,
+  );
+
+/**
+ * Resuelve la sesión de caja operativa respetando la terminal física:
+ * 1) Prioriza la sesión abierta propia del usuario.
+ * 2) Si no tiene sesión propia, toma únicamente una sesión ABIERTA cuya caja
+ *    coincida con la vinculada a esta computadora (`agora_pos_caja_id`),
+ *    evitando que una PC nueva (ej. Caja 2) secuestre Caja 1 por accidente.
+ */
+export const useSesionCajaOperativaQuery = (enabled = true) => {
+  const terminalCajaId = useTerminalCajaId();
+  const mia = useMiSesionActivaQuery(enabled);
+  const abiertas = useSesionesAbiertasQuery(
+    enabled && !mia.isLoading && !mia.data,
+  );
+  const sesionesAbiertas = abiertas.data ?? [];
+  const sesionDeEstaPc = terminalCajaId
+    ? (sesionesAbiertas.find((s) => String(s.cajaId) === terminalCajaId) ??
+      null)
+    : null;
+  const sesionActiva = mia.data ?? sesionDeEstaPc;
+  const esSesionAjena = !mia.data && Boolean(sesionActiva);
+  const isLoading = mia.isLoading || (!mia.data && abiertas.isLoading);
+
+  return {
+    sesionActiva,
+    esSesionAjena,
+    sesionesAbiertas,
+    terminalCajaId,
+    isLoading,
+  };
+};
+
 export const useAbrirSesionMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CrearSesionCajaRequest) =>
       cajasApi.abrirSesion(payload),
-    onSuccess: () => {
+    onSuccess: (sesion) => {
+      setTerminalCajaId(sesion.cajaId);
       qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: cajasKeys.cajas });
     },

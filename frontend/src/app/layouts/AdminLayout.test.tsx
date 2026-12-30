@@ -158,4 +158,56 @@ describe("AdminLayout (sidebar, topbar y Ctrl+K)", () => {
       screen.getByRole("button", { name: "Expandir menú lateral" }),
     ).toBeInTheDocument();
   });
+
+  it("no secuestra la caja de otra PC si no está vinculada, y sí la muestra al vincularla", async () => {
+    tokenStorage.setTokens("access-token", "refresh-token");
+    setupBaseHandlers();
+    server.use(
+      http.get(`${API}/sesiones-caja/activa`, () =>
+        HttpResponse.json({ message: "Sin sesión" }, { status: 404 }),
+      ),
+      http.get(`${API}/sesiones-caja/abiertas`, () =>
+        HttpResponse.json([
+          {
+            id: 7,
+            cajaId: 1,
+            cajaNombre: "Caja 1",
+            usuarioApertura: "Admin Ágora",
+            montoInicial: 5000,
+            efectivoDeclarado: null,
+            estado: "ABIERTA",
+            fechaApertura: "2026-12-30T12:00:00Z",
+            fechaCierre: null,
+          },
+        ]),
+      ),
+    );
+
+    const { unmount } = renderWithProviders(
+      <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="productos" element={<div>Vista Productos</div>} />
+        </Route>
+      </Routes>,
+      { route: "/admin/productos" },
+    );
+
+    expect(await screen.findByText(/Sin turno/i)).toBeInTheDocument();
+    expect(screen.queryByText("Caja 1")).not.toBeInTheDocument();
+    unmount();
+
+    // Si esta misma PC abrió o vinculó Caja 1, sí la reconoce automáticamente
+    window.localStorage.setItem("agora_pos_caja_id", "1");
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="productos" element={<div>Vista Productos</div>} />
+        </Route>
+      </Routes>,
+      { route: "/admin/productos" },
+    );
+
+    expect(await screen.findByText("Caja 1")).toBeInTheDocument();
+    expect(screen.queryByText(/Sin turno/i)).not.toBeInTheDocument();
+  });
 });

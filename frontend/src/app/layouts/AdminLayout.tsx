@@ -6,7 +6,7 @@ import {
   useMeQuery,
   usePermission,
 } from "@/features/auth";
-import { useMiSesionActivaQuery } from "@/features/cajas";
+import { useSesionCajaOperativaQuery } from "@/features/cajas";
 import { useReposicionQuery } from "@/features/catalogo";
 import { useConfiguracionQuery } from "@/features/configuracion";
 import { ADMIN_NAV_GROUPS } from "./adminNavConfig";
@@ -65,7 +65,7 @@ export const AdminLayout = () => {
   const { data: configuracion } = useConfiguracionQuery();
   const canOperateCaja = usePermission({ permission: "cajas:operar" });
   const canSeeProductos = usePermission({ permission: "productos:ver" });
-  const { data: sesionActiva } = useMiSesionActivaQuery(canOperateCaja);
+  const { sesionActiva } = useSesionCajaOperativaQuery(canOperateCaja);
   const { data: reposicion = [] } = useReposicionQuery({
     enabled: canSeeProductos,
   });

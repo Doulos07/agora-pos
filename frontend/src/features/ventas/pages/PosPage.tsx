@@ -4,8 +4,7 @@ import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
 import {
   useMediosPagoQuery,
-  useMiSesionActivaQuery,
-  useSesionesAbiertasQuery,
+  useSesionCajaOperativaQuery,
 } from "@/features/cajas";
 import { useProductosQuery, useRubrosQuery } from "@/features/catalogo";
 import { useClientesQuery } from "@/features/clientes";
@@ -38,11 +37,8 @@ export const PosPage = () => {
   const isOnline = useOnlineStatus();
   const scanInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: miSesionActiva, isLoading: loadingSesion } =
-    useMiSesionActivaQuery(true);
-  const { data: sesionesAbiertas = [], isLoading: loadingAbiertas } =
-    useSesionesAbiertasQuery(!loadingSesion && !miSesionActiva);
-  const sesionActiva = miSesionActiva ?? sesionesAbiertas[0] ?? null;
+  const { sesionActiva, isLoading: loadingSesion } =
+    useSesionCajaOperativaQuery(true);
   const { data: mediosPago = [] } = useMediosPagoQuery(true);
   const { data: clientes = [] } = useClientesQuery({ soloActivos: true });
   const { data: rubros = [] } = useRubrosQuery(true);
@@ -127,7 +123,7 @@ export const PosPage = () => {
     );
   };
 
-  if (loadingSesion || (!miSesionActiva && loadingAbiertas)) {
+  if (loadingSesion) {
     return (
       <p className="text-sm text-muted-foreground">Cargando mostrador...</p>
     );

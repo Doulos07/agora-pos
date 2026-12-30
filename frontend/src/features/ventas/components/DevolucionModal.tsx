@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { useMediosPagoQuery, useMiSesionActivaQuery } from "@/features/cajas";
+import {
+  useMediosPagoQuery,
+  useSesionCajaOperativaQuery,
+} from "@/features/cajas";
 import { toastApiError } from "@/shared/api/apiError";
 import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
@@ -20,7 +23,7 @@ interface DevolucionModalProps {
 export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
   const { data: venta } = useVentaQuery(ventaId);
-  const { data: sesionActiva } = useMiSesionActivaQuery(Boolean(ventaId));
+  const { sesionActiva } = useSesionCajaOperativaQuery(Boolean(ventaId));
   const { data: mediosPago = [] } = useMediosPagoQuery(true, {
     enabled: Boolean(ventaId),
   });

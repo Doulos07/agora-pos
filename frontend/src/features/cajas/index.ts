@@ -1,5 +1,8 @@
 export {
+  TERMINAL_CAJA_STORAGE_KEY,
   cajasKeys,
+  clearTerminalCajaId,
+  setTerminalCajaId,
   useAbrirSesionMutation,
   useCajasQuery,
   useCerrarSesionMutation,
@@ -10,6 +13,7 @@ export {
   useMediosPagoQuery,
   useMiSesionActivaQuery,
   useRegistrarMovimientoFondoMutation,
+  useSesionCajaOperativaQuery,
   useSesionesAbiertasQuery,
   useSesionesAdminQuery,
   useToggleCajaMutation,
