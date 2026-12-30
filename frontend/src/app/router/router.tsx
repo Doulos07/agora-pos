@@ -2,9 +2,11 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import { LoginPage } from "@/features/auth";
 import { setOnSessionExpired } from "@/shared/api/httpClient";
+import { RouteErrorView } from "@/shared/components/RouteErrorView";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { PosLayout } from "../layouts/PosLayout";
 import { queryClient } from "../providers/queryClient";
+import { NotFoundPage } from "./NotFoundPage";
 import { PageFallback } from "./PageFallback";
 import { RequireAuth } from "./RequireAuth";
 import { RequirePermission } from "./RequirePermission";
@@ -161,9 +163,11 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <LoginPage />,
+    errorElement: <RouteErrorView />,
   },
   {
     element: <RequireAuth />,
+    errorElement: <RouteErrorView />,
     children: [
       {
         path: "/",
@@ -467,7 +471,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "*",
-    element: <Navigate to="/" replace />,
+    element: <NotFoundPage />,
   },
 ]);
 
