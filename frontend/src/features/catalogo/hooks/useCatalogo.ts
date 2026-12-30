@@ -43,10 +43,11 @@ export const useProductosQuery = (filtros: ProductoFiltros = {}) =>
     queryFn: () => catalogoApi.buscarProductos(filtros),
   });
 
-export const useReposicionQuery = () =>
+export const useReposicionQuery = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: catalogoKeys.reposicion(),
     queryFn: catalogoApi.listarReposicion,
+    enabled: options?.enabled ?? true,
   });
 
 export const useCodigosProductoQuery = (productoId: number | null) =>
