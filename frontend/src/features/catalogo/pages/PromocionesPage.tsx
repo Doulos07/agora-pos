@@ -1,4 +1,4 @@
-import { Plus, Power, PowerOff } from "lucide-react";
+import { Eye, Pencil, Plus, Power, PowerOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Can } from "@/features/auth";
@@ -10,6 +10,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import { CrearPromocionModal } from "../components/CrearPromocionModal";
+import { DetallePromocionModal } from "../components/DetallePromocionModal";
 import {
   usePromocionesQuery,
   useTogglePromocionMutation,
@@ -29,25 +30,37 @@ const resumenRegla = (promo: PromocionResponse): string => {
   }
 };
 
+const resumenAlcance = (promo: PromocionResponse): string => {
+  if (promo.categoriaNombre) return `Categoría: ${promo.categoriaNombre}`;
+  if (promo.rubroNombre) return `Rubro: ${promo.rubroNombre}`;
+  if (promo.productos.length === 0) return "Sin productos";
+  const first = promo.productos[0]?.productoNombre ?? "";
+  if (promo.productos.length === 1) return first;
+  return `${first} + ${promo.productos.length - 1} más`;
+};
+
 export const PromocionesPage = () => {
   const [soloVigentes, setSoloVigentes] = useState(false);
-  const [crearOpen, setCrearOpen] = useState(false);
-  const { data: promociones = [], isLoading } = usePromocionesQuery(soloVigentes);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<PromocionResponse | null>(null);
+  const [detailTarget, setDetailTarget] = useState<PromocionResponse | null>(
+    null,
+  );
+
+  const { data: promociones = [], isLoading } =
+    usePromocionesQuery(soloVigentes);
   const toggleMutation = useTogglePromocionMutation();
 
   const columns: readonly ColumnDef<PromocionResponse>[] = [
     {
       key: "nombre",
       header: "Promoción",
+      sortValue: (row) => row.nombre,
       cell: (row) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.nombre}</span>
           <span className="text-xs text-muted-foreground">
-            {row.categoriaNombre
-              ? `Categoría: ${row.categoriaNombre}`
-              : row.rubroNombre
-                ? `Rubro: ${row.rubroNombre}`
-                : `${row.productos.length} producto(s)`}
+            {resumenAlcance(row)}
           </span>
         </div>
       ),
@@ -55,6 +68,7 @@ export const PromocionesPage = () => {
     {
       key: "tipo",
       header: "Tipo / Regla",
+      sortValue: (row) => row.tipo,
       cell: (row) => (
         <div className="flex flex-col gap-0.5">
           <Badge variant="outline" className="self-start">
@@ -69,6 +83,7 @@ export const PromocionesPage = () => {
     {
       key: "vigencia",
       header: "Vigencia",
+      sortValue: (row) => row.fechaInicio ?? "",
       cell: (row) => (
         <span className="text-xs text-muted-foreground">
           {row.fechaInicio ? formatDateTime(row.fechaInicio) : "Sin inicio"} —{" "}
@@ -79,6 +94,7 @@ export const PromocionesPage = () => {
     {
       key: "activo",
       header: "Estado",
+      sortValue: (row) => (row.activo ? 1 : 0),
       cell: (row) => (
         <StatusBadge
           active={row.activo}
@@ -93,27 +109,54 @@ export const PromocionesPage = () => {
       headerClassName: "text-right",
       className: "text-right",
       cell: (row) => (
-        <Can permission="productos:gestionar">
+        <div className="flex justify-end gap-1">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={row.activo ? `Desactivar ${row.nombre}` : `Activar ${row.nombre}`}
-            onClick={() => {
-              toggleMutation.mutate(
-                { id: row.id, activar: !row.activo },
-                {
-                  onSuccess: () =>
-                    toast.success(
-                      row.activo ? "Promoción desactivada" : "Promoción activada",
-                    ),
-                  onError: (error) => toastApiError(error),
-                },
-              );
-            }}
+            aria-label={`Ver productos de ${row.nombre}`}
+            onClick={() => setDetailTarget(row)}
           >
-            {row.activo ? <PowerOff /> : <Power />}
+            <Eye />
           </Button>
-        </Can>
+          <Can permission="productos:gestionar">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Editar ${row.nombre}`}
+              onClick={() => {
+                setEditing(row);
+                setModalOpen(true);
+              }}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={
+                row.activo
+                  ? `Desactivar ${row.nombre}`
+                  : `Activar ${row.nombre}`
+              }
+              onClick={() => {
+                toggleMutation.mutate(
+                  { id: row.id, activar: !row.activo },
+                  {
+                    onSuccess: () =>
+                      toast.success(
+                        row.activo
+                          ? "Promoción desactivada"
+                          : "Promoción activada",
+                      ),
+                    onError: (error) => toastApiError(error),
+                  },
+                );
+              }}
+            >
+              {row.activo ? <PowerOff /> : <Power />}
+            </Button>
+          </Can>
+        </div>
       ),
     },
   ];
@@ -122,7 +165,7 @@ export const PromocionesPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Promociones"
-        description="Reglas de descuento y combos evaluadas por el backend (RN-PRO-01 a RN-PRO-05)."
+        description="Reglas de descuento y combos evaluadas por el backend (con snapshot histórico en ventas)."
         actions={
           <>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -135,7 +178,12 @@ export const PromocionesPage = () => {
               Solo vigentes
             </label>
             <Can permission="productos:gestionar">
-              <Button onClick={() => setCrearOpen(true)}>
+              <Button
+                onClick={() => {
+                  setEditing(null);
+                  setModalOpen(true);
+                }}
+              >
                 <Plus />
                 Nueva promoción
               </Button>
@@ -149,10 +197,32 @@ export const PromocionesPage = () => {
         columns={columns}
         getRowKey={(row) => row.id}
         loading={isLoading}
+        searchPlaceholder="Buscar por promoción, categoría, rubro o producto..."
+        searchText={(row) =>
+          [
+            row.nombre,
+            row.tipo,
+            row.categoriaNombre ?? "",
+            row.rubroNombre ?? "",
+            ...row.productos.map((p) => p.productoNombre),
+          ].join(" ")
+        }
         emptyMessage="No hay promociones registradas."
       />
 
-      <CrearPromocionModal open={crearOpen} onOpenChange={setCrearOpen} />
+      <CrearPromocionModal
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setEditing(null);
+        }}
+        promocion={editing}
+      />
+
+      <DetallePromocionModal
+        promocion={detailTarget}
+        onClose={() => setDetailTarget(null)}
+      />
     </section>
   );
 };

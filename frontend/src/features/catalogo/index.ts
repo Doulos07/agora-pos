@@ -12,6 +12,7 @@ export {
   useCrearRubroMutation,
   useEditarCategoriaMutation,
   useEditarProductoMutation,
+  useEditarPromocionMutation,
   useEditarRubroMutation,
   useEliminarCodigoMutation,
   useHistorialPreciosQuery,

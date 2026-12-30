@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
+import { useEffect } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
@@ -12,6 +13,7 @@ import { formatCurrency } from "@/shared/utils/formatters";
 import {
   useCategoriasQuery,
   useCrearPromocionMutation,
+  useEditarPromocionMutation,
   useProductosQuery,
   useRubrosQuery,
 } from "../hooks/useCatalogo";
@@ -20,11 +22,28 @@ import {
   TIPOS_PROMOCION,
   type CrearPromocionFormValues,
 } from "../schemas/catalogo.schema";
+import type { PromocionResponse } from "../types/catalogo.types";
 
 interface CrearPromocionModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  promocion?: PromocionResponse | null;
 }
+
+const DEFAULT_VALUES: CrearPromocionFormValues = {
+  nombre: "",
+  tipo: "PORCENTAJE",
+  porcentajeDescuento: 10,
+  cantidadRequerida: null,
+  cantidadPaga: null,
+  precioPromocional: null,
+  alcance: "PRODUCTOS",
+  categoriaId: "",
+  rubroId: "",
+  fechaInicio: "",
+  fechaFin: "",
+  productos: [{ productoId: 0, cantidadRequerida: 1 }],
+};
 
 const toIsoOrNull = (localValue: string): string | null => {
   if (!localValue) return null;
@@ -32,32 +51,62 @@ const toIsoOrNull = (localValue: string): string | null => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
+const toDateTimeLocal = (iso: string | null): string => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const offsetMs = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+};
+
+const toFormValues = (
+  promo: PromocionResponse,
+): CrearPromocionFormValues => ({
+  nombre: promo.nombre,
+  tipo: promo.tipo,
+  porcentajeDescuento: promo.porcentajeDescuento,
+  cantidadRequerida: promo.cantidadRequerida,
+  cantidadPaga: promo.cantidadPaga,
+  precioPromocional: promo.precioPromocional,
+  alcance: promo.categoriaId
+    ? "CATEGORIA"
+    : promo.rubroId
+      ? "RUBRO"
+      : "PRODUCTOS",
+  categoriaId: promo.categoriaId ? String(promo.categoriaId) : "",
+  rubroId: promo.rubroId ? String(promo.rubroId) : "",
+  fechaInicio: toDateTimeLocal(promo.fechaInicio),
+  fechaFin: toDateTimeLocal(promo.fechaFin),
+  productos:
+    promo.productos.length > 0
+      ? promo.productos.map((p) => ({
+          productoId: p.productoId,
+          cantidadRequerida: p.cantidadRequerida,
+        }))
+      : [{ productoId: 0, cantidadRequerida: 1 }],
+});
+
 export const CrearPromocionModal = ({
   open,
   onOpenChange,
+  promocion = null,
 }: CrearPromocionModalProps) => {
+  const isEditing = Boolean(promocion);
   const crearMutation = useCrearPromocionMutation();
+  const editarMutation = useEditarPromocionMutation();
   const { data: categorias = [] } = useCategoriasQuery(true);
   const { data: rubros = [] } = useRubrosQuery(true);
   const { data: productos = [] } = useProductosQuery({ soloActivos: true });
 
   const form = useForm<CrearPromocionFormValues>({
     resolver: zodResolver(crearPromocionSchema),
-    defaultValues: {
-      nombre: "",
-      tipo: "PORCENTAJE",
-      porcentajeDescuento: 10,
-      cantidadRequerida: null,
-      cantidadPaga: null,
-      precioPromocional: null,
-      alcance: "PRODUCTOS",
-      categoriaId: "",
-      rubroId: "",
-      fechaInicio: "",
-      fechaFin: "",
-      productos: [{ productoId: 0, cantidadRequerida: 1 }],
-    },
+    defaultValues: DEFAULT_VALUES,
   });
+
+  useEffect(() => {
+    if (!open) return;
+    form.reset(promocion ? toFormValues(promocion) : DEFAULT_VALUES);
+  }, [open, promocion, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -66,53 +115,70 @@ export const CrearPromocionModal = ({
 
   const tipo = useWatch({ control: form.control, name: "tipo" });
   const alcance = useWatch({ control: form.control, name: "alcance" });
+  const saving = crearMutation.isPending || editarMutation.isPending;
 
   const onSubmit = (values: CrearPromocionFormValues) => {
     const isCombo = values.tipo === "COMBO";
     const useProductos = isCombo || values.alcance === "PRODUCTOS";
+    const payload = {
+      nombre: values.nombre,
+      tipo: values.tipo,
+      porcentajeDescuento:
+        values.tipo === "PORCENTAJE" ? values.porcentajeDescuento : null,
+      cantidadRequerida:
+        values.tipo === "LLEVA_PAGA" || values.tipo === "PRECIO_CANTIDAD"
+          ? values.cantidadRequerida
+          : null,
+      cantidadPaga: values.tipo === "LLEVA_PAGA" ? values.cantidadPaga : null,
+      precioPromocional:
+        values.tipo === "PRECIO_CANTIDAD" || values.tipo === "COMBO"
+          ? values.precioPromocional
+          : null,
+      categoriaId:
+        !isCombo && values.alcance === "CATEGORIA"
+          ? Number(values.categoriaId)
+          : null,
+      rubroId:
+        !isCombo && values.alcance === "RUBRO" ? Number(values.rubroId) : null,
+      fechaInicio: toIsoOrNull(values.fechaInicio),
+      fechaFin: toIsoOrNull(values.fechaFin),
+      productos: useProductos ? values.productos : [],
+    };
 
-    crearMutation.mutate(
-      {
-        nombre: values.nombre,
-        tipo: values.tipo,
-        porcentajeDescuento:
-          values.tipo === "PORCENTAJE" ? values.porcentajeDescuento : null,
-        cantidadRequerida:
-          values.tipo === "LLEVA_PAGA" || values.tipo === "PRECIO_CANTIDAD"
-            ? values.cantidadRequerida
-            : null,
-        cantidadPaga: values.tipo === "LLEVA_PAGA" ? values.cantidadPaga : null,
-        precioPromocional:
-          values.tipo === "PRECIO_CANTIDAD" || values.tipo === "COMBO"
-            ? values.precioPromocional
-            : null,
-        categoriaId:
-          !isCombo && values.alcance === "CATEGORIA"
-            ? Number(values.categoriaId)
-            : null,
-        rubroId:
-          !isCombo && values.alcance === "RUBRO" ? Number(values.rubroId) : null,
-        fechaInicio: toIsoOrNull(values.fechaInicio),
-        fechaFin: toIsoOrNull(values.fechaFin),
-        productos: useProductos ? values.productos : [],
-      },
-      {
-        onSuccess: () => {
-          toast.success("Promoción creada correctamente");
-          form.reset();
-          onOpenChange(false);
+    if (promocion) {
+      editarMutation.mutate(
+        { id: promocion.id, payload },
+        {
+          onSuccess: () => {
+            toast.success("Promoción actualizada correctamente");
+            onOpenChange(false);
+          },
+          onError: (error) => handleFormApiError(error, form),
         },
-        onError: (error) => handleFormApiError(error, form),
+      );
+      return;
+    }
+
+    crearMutation.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Promoción creada correctamente");
+        form.reset(DEFAULT_VALUES);
+        onOpenChange(false);
       },
-    );
+      onError: (error) => handleFormApiError(error, form),
+    });
   };
 
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title="Nueva promoción"
-      description="Las promociones no se editan: podés crear una nueva, activar o desactivar."
+      title={isEditing ? "Editar promoción" : "Nueva promoción"}
+      description={
+        isEditing
+          ? "Las ventas anteriores conservan el nombre y monto aplicados al momento de vender."
+          : "Configurá el tipo, vigencia y productos o grupo alcanzado."
+      }
       size="lg"
     >
       <form
@@ -129,8 +195,18 @@ export const CrearPromocionModal = ({
           >
             <Input id="promo-nombre" {...form.register("nombre")} />
           </FormField>
-          <FormField htmlFor="promo-tipo" label="Tipo">
-            <Select id="promo-tipo" {...form.register("tipo")}>
+          <FormField
+            htmlFor="promo-tipo"
+            label="Tipo"
+            description={
+              isEditing ? "El tipo no se puede cambiar al editar." : undefined
+            }
+          >
+            <Select
+              id="promo-tipo"
+              disabled={isEditing}
+              {...form.register("tipo")}
+            >
               {TIPOS_PROMOCION.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -149,7 +225,9 @@ export const CrearPromocionModal = ({
                 id="promo-pct"
                 type="number"
                 step="0.01"
-                {...form.register("porcentajeDescuento", { valueAsNumber: true })}
+                {...form.register("porcentajeDescuento", {
+                  valueAsNumber: true,
+                })}
               />
             </FormField>
           )}
@@ -318,9 +396,9 @@ export const CrearPromocionModal = ({
 
         <FormActions
           onCancel={() => onOpenChange(false)}
-          submitLabel="Crear promoción"
-          loadingLabel="Creando..."
-          loading={crearMutation.isPending}
+          submitLabel={isEditing ? "Guardar cambios" : "Crear promoción"}
+          loadingLabel={isEditing ? "Guardando..." : "Creando..."}
+          loading={saving}
         />
       </form>
     </Modal>

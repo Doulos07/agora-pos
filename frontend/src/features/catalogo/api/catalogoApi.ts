@@ -234,7 +234,7 @@ const importarExcel = async (
   return data;
 };
 
-// Promociones (sin PUT según contrato)
+// Promociones
 const listarPromociones = async (
   soloVigentes = false,
 ): Promise<PromocionResponse[]> => {
@@ -249,6 +249,17 @@ const crearPromocion = async (
 ): Promise<PromocionResponse> => {
   const { data } = await httpClient.post<PromocionResponse>(
     PROMOCIONES_URL,
+    payload,
+  );
+  return data;
+};
+
+const editarPromocion = async (
+  id: number,
+  payload: CrearPromocionRequest,
+): Promise<PromocionResponse> => {
+  const { data } = await httpClient.put<PromocionResponse>(
+    `${PROMOCIONES_URL}/${id}`,
     payload,
   );
   return data;
@@ -291,6 +302,7 @@ export const catalogoApi = {
   importarExcel,
   listarPromociones,
   crearPromocion,
+  editarPromocion,
   activarPromocion,
   desactivarPromocion,
 };

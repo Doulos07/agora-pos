@@ -231,6 +231,20 @@ export const useCrearPromocionMutation = () => {
   });
 };
 
+export const useEditarPromocionMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: CrearPromocionRequest;
+    }) => catalogoApi.editarPromocion(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["promociones"] }),
+  });
+};
+
 export const useTogglePromocionMutation = () => {
   const qc = useQueryClient();
   return useMutation({
