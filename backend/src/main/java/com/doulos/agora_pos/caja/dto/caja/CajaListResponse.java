@@ -23,4 +23,8 @@ public record CajaListResponse(
                 caja.getCuentaFondo().getSaldoActual()
         );
     }
+
+    public CajaListResponse sinSaldo() {
+        return new CajaListResponse(id, nombre, ubicacion, activo, cuentaFondoId, null);
+    }
 }

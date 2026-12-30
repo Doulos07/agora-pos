@@ -28,14 +28,35 @@ public class CajaService {
 
     @Transactional(readOnly = true)
     public List<CajaListResponse> listarCajas() {
+        return listarCajas(true);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CajaListResponse> listarCajas(boolean puedeVerSaldoAbierta) {
         return cajaRepository.findAll().stream()
-                .map(CajaListResponse::fromEntity)
+                .map(caja -> {
+                    CajaListResponse res = CajaListResponse.fromEntity(caja);
+                    if (!puedeVerSaldoAbierta && sesionCajaRepository.existsByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA)) {
+                        return res.sinSaldo();
+                    }
+                    return res;
+                })
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public CajaDetailResponse buscarCaja(Long id) {
-        return CajaDetailResponse.fromEntity(obtenerPorId(id));
+        return buscarCaja(id, true);
+    }
+
+    @Transactional(readOnly = true)
+    public CajaDetailResponse buscarCaja(Long id, boolean puedeVerSaldoAbierta) {
+        Caja caja = obtenerPorId(id);
+        CajaDetailResponse res = CajaDetailResponse.fromEntity(caja);
+        if (!puedeVerSaldoAbierta && sesionCajaRepository.existsByCajaIdAndEstado(id, EstadoCaja.ABIERTA)) {
+            return res.sinSaldo();
+        }
+        return res;
     }
 
     @Transactional

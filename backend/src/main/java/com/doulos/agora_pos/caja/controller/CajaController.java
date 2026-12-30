@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,12 +31,12 @@ public class CajaController {
 
     private final CajaService cajaService;
 
-    @Operation(summary = "Listar cajas", description = "Requiere `cajas:operar` o `cajas:gestionar`.")
+    @Operation(summary = "Listar cajas", description = "Requiere `cajas:operar` o `cajas:gestionar`. Para preservar el arqueo ciego (`RN-CAJ-03`), omite `saldoActual` en cajas con turno abierto sin `cajas:auditar`, `cajas:gestionar` o `contabilidad:gestionar`.")
     @ApiResponse(responseCode = "200", description = "Listado de cajas")
     @GetMapping
     @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar')")
-    public ResponseEntity<List<CajaListResponse>> listar() {
-        return ResponseEntity.ok(cajaService.listarCajas());
+    public ResponseEntity<List<CajaListResponse>> listar(Authentication authentication) {
+        return ResponseEntity.ok(cajaService.listarCajas(puedeVerSaldoAbierta(authentication)));
     }
 
     @Operation(summary = "Crear caja", description = "Requiere `cajas:gestionar`.")
@@ -49,15 +51,15 @@ public class CajaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(cajaService.crearCaja(dto));
     }
 
-    @Operation(summary = "Obtener caja por ID", description = "Requiere `cajas:operar` o `cajas:gestionar`.")
+    @Operation(summary = "Obtener caja por ID", description = "Requiere `cajas:operar` o `cajas:gestionar`. Omite `saldoActual` si tiene turno abierto sin permisos de auditoría o gestión.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Caja encontrada"),
             @ApiResponse(responseCode = "404", description = "Caja no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/{cajaId}")
     @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar')")
-    public ResponseEntity<CajaDetailResponse> buscar(@PathVariable Long cajaId) {
-        return ResponseEntity.ok(cajaService.buscarCaja(cajaId));
+    public ResponseEntity<CajaDetailResponse> buscar(@PathVariable Long cajaId, Authentication authentication) {
+        return ResponseEntity.ok(cajaService.buscarCaja(cajaId, puedeVerSaldoAbierta(authentication)));
     }
 
     @Operation(summary = "Editar caja", description = "Requiere `cajas:gestionar`.")
@@ -99,5 +101,16 @@ public class CajaController {
     public ResponseEntity<Void> desactivarCaja (@PathVariable Long cajaId){
         cajaService.desactivarCaja(cajaId);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean puedeVerSaldoAbierta(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "cajas:auditar".equals(auth)
+                        || "cajas:gestionar".equals(auth)
+                        || "contabilidad:gestionar".equals(auth));
     }
 }

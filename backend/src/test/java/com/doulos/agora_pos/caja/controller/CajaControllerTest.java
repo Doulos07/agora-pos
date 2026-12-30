@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -46,29 +48,47 @@ class CajaControllerTest {
     @Test
     @DisplayName("GET /api/cajas y /{id}: responde 200 y 404")
     void listarYBuscar_codigosHttp() throws Exception {
-        when(service.listarCajas()).thenReturn(List.of(
+        var authAdmin = new UsernamePasswordAuthenticationToken(
+                "admin", null, List.of(new SimpleGrantedAuthority("cajas:gestionar"))
+        );
+        when(service.listarCajas(true)).thenReturn(List.of(
                 new CajaListResponse(1L, "Caja 1", "Salón", true, 10L, new BigDecimal("500.00"))
         ));
-        when(service.buscarCaja(1L)).thenReturn(new CajaDetailResponse(
+        when(service.buscarCaja(1L, true)).thenReturn(new CajaDetailResponse(
                 1L, "Caja 1", "Salón", true, 10L, new BigDecimal("500.00"),
                 OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC)
         ));
-        when(service.buscarCaja(99L)).thenThrow(new EntityNotFoundException("No encontrada"));
+        when(service.buscarCaja(99L, true)).thenThrow(new EntityNotFoundException("No encontrada"));
 
-        mockMvc.perform(get("/api/cajas"))
+        mockMvc.perform(get("/api/cajas").principal(authAdmin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nombre").value("Caja 1"))
                 .andExpect(jsonPath("$[0].cuentaFondoId").value(10))
                 .andExpect(jsonPath("$[0].saldoActual").value(500.00));
 
-        mockMvc.perform(get("/api/cajas/1"))
+        mockMvc.perform(get("/api/cajas/1").principal(authAdmin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.cuentaFondoId").value(10))
                 .andExpect(jsonPath("$.saldoActual").value(500.00));
 
-        mockMvc.perform(get("/api/cajas/99"))
+        mockMvc.perform(get("/api/cajas/99").principal(authAdmin))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("GET /api/cajas: para cajas:operar solicita ocultar saldo en cajas con turno abierto")
+    void listar_operador_pideOcultarSaldoAbierta() throws Exception {
+        var authOperador = new UsernamePasswordAuthenticationToken(
+                "vendedor", null, List.of(new SimpleGrantedAuthority("cajas:operar"))
+        );
+        when(service.listarCajas(false)).thenReturn(List.of(
+                new CajaListResponse(1L, "Caja 1", "Salón", true, 10L, null)
+        ));
+
+        mockMvc.perform(get("/api/cajas").principal(authOperador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].saldoActual").doesNotExist());
     }
 
     @Test

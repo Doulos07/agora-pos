@@ -89,6 +89,10 @@ class RbacIntegrationTest {
         mockMvc.perform(get("/api/proveedores").header("Authorization", "Bearer " + tokenSup))
                 .andExpect(status().isOk());
 
+        // SUPERVISOR no accede a plan de cuentas contable (evita 403 en MovimientosFondo)
+        mockMvc.perform(get("/api/contabilidad/cuentas-contable").header("Authorization", "Bearer " + tokenSup))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(post("/api/contabilidad/reconciliacion/ejecutar")
                         .header("Authorization", "Bearer " + tokenSup))
                 .andExpect(status().isForbidden());

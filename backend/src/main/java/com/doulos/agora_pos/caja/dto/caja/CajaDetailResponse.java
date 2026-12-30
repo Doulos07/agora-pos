@@ -28,4 +28,17 @@ public record CajaDetailResponse(
                 c.getActualizadoEn()
         );
     }
+
+    public CajaDetailResponse sinSaldo() {
+        return new CajaDetailResponse(
+                id,
+                nombre,
+                ubicacion,
+                activo,
+                cuentaFondoId,
+                null,
+                creadoEn,
+                actualizadoEn
+        );
+    }
 }

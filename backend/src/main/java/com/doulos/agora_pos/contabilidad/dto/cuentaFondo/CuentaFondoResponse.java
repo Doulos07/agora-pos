@@ -24,4 +24,8 @@ public record CuentaFondoResponse(
                 c.isActivo()
         );
     }
+
+    public CuentaFondoResponse sinSaldo() {
+        return new CuentaFondoResponse(id, cuentaContableId, nombre, tipo, null, activo);
+    }
 }

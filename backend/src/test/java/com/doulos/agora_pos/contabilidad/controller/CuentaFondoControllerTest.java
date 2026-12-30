@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -54,11 +56,20 @@ class CuentaFondoControllerTest {
 
         mockMvc.perform(get("/api/contabilidad/cuentas-fondo"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].nombre").value("Caja 1"));
+                .andExpect(jsonPath("$[0].nombre").value("Caja 1"))
+                .andExpect(jsonPath("$[0].saldoActual").doesNotExist());
+
+        var authSupervisor = new UsernamePasswordAuthenticationToken(
+                "supervisor", null, List.of(new SimpleGrantedAuthority("cajas:auditar"))
+        );
+        mockMvc.perform(get("/api/contabilidad/cuentas-fondo").principal(authSupervisor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].saldoActual").value(0));
 
         mockMvc.perform(get("/api/contabilidad/cuentas-fondo/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.tipo").value("EFECTIVO"));
+                .andExpect(jsonPath("$.tipo").value("EFECTIVO"))
+                .andExpect(jsonPath("$.saldoActual").doesNotExist());
 
         mockMvc.perform(get("/api/contabilidad/cuentas-fondo/99"))
                 .andExpect(status().isNotFound());
