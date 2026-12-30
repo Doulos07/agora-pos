@@ -29,7 +29,7 @@ Reglas generales:
   - *Client/UI state* (carrito POS en curso, filtros, modales, vuelto local) en estado/hooks locales de React.
 - **TypeScript estricto:** `strict: true`, `noUncheckedIndexedAccess: true` y prohibido `any` (`@typescript-eslint/no-explicit-any: "error"`).
 - **Estilo de funciones:** declarar funciones con `const fn = (...) => { ... }` (no usar `function`), y en módulos `*Api.ts` declarar cada función arriba con `const` y exportarlas agrupadas al final (`export const <modulo>Api = { fn1, fn2, ... }`).
-- **Stack cerrado:** React 19, React Router, Tailwind CSS v4, shadcn/ui (Base UI), Lucide React, Sonner, Axios, TanStack Query, React Hook Form + Zod, Recharts. No incorporar librerías redundantes.
+- **Stack cerrado:** React 19, React Router, Tailwind CSS v4, shadcn/ui (Base UI), Lucide React, Sonner, Axios, TanStack Query, TanStack Table v9, React Hook Form + Zod, Recharts. No incorporar librerías redundantes.
 
 ---
 
@@ -57,7 +57,7 @@ Reglas generales:
   - `GET /api/ventas` recibe `desde`/`hasta` como `OffsetDateTime` ISO-8601; el resto de los reportes usan `LocalDate` (`YYYY-MM-DD`).
 - **Particularidades de contrato del backend:**
   - `/api/auth/me` devuelve `roles` sin prefijo `ROLE_` (ej. `"SUPERADMIN"`).
-  - `/api/promociones` no tiene `PUT` (solo crear, listar, obtener, activar, desactivar).
+  - `/api/promociones` admite `PUT /{id}` para editar datos, reglas y productos (no permite cambiar `tipo`); `venta_items.promocion_nombre` guarda el snapshot histórico para no alterar tickets previos.
   - `/api/stock` y `/api/auditoria` son inmutables (sin `PUT`/`DELETE`).
   - `/api/movimientos-fondo` y `/api/contabilidad/asientos` solo tienen `POST`.
   - Plan de cuentas en singular: `/api/contabilidad/cuentas-contable`.
@@ -79,4 +79,4 @@ Reglas generales:
 - **Aislamiento:** crear un `QueryClient` nuevo por test (`retry: false`, `gcTime: 0`) y ejecutar `server.resetHandlers()` en `afterEach`.
 - **No mockear Axios/servicios a mano** en tests de integración: interceptar la red real con MSW.
 - **Prioridad de pruebas:** mutex de refresh token (`401`), `useIdempotencyKey`, `PosPage` (simulación, pago mixto, vuelto, errores `409`/`422`), mapeo de `fieldErrors` (`400`), permisos RBAC y arqueo ciego.
-- **Verificación:** al cerrar cambios en `frontend/`, ejecutar `npm run typecheck` y `npm test -- --run`.
+- **Verificación:** al cerrar cambios en `frontend/`, ejecutar `pnpm run typecheck` y `pnpm exec vitest run`.
