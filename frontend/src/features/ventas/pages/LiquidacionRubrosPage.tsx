@@ -1,4 +1,6 @@
+import { Download } from "lucide-react";
 import { useState } from "react";
+import { Can } from "@/features/auth";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { FormField } from "@/shared/components/FormField";
@@ -7,6 +9,7 @@ import { StatCard } from "@/shared/components/StatCard";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { exportToCsv } from "@/shared/utils/csvExport";
 import { formatCurrency, formatPercent } from "@/shared/utils/formatters";
 import {
   LiquidacionCharts,
@@ -105,6 +108,28 @@ export const LiquidacionRubrosPage = () => {
     },
   ];
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      `liquidacion-rubros-${desde}-a-${hasta}.csv`,
+      [
+        { header: "Rubro", value: (r) => r.rubroNombre },
+        { header: "Ventas brutas", value: (r) => r.ventasBrutas },
+        { header: "Devoluciones", value: (r) => r.devoluciones },
+        { header: "Ventas netas", value: (r) => r.ventasNetas },
+        { header: "CMV neto", value: (r) => r.cmvNeto },
+        { header: "Margen bruto", value: (r) => r.margenBruto },
+        {
+          header: "Margen %",
+          value: (r) =>
+            r.ventasNetas > 0
+              ? ((r.margenBruto / r.ventasNetas) * 100).toFixed(1)
+              : "0.0",
+        },
+      ],
+      data?.rubros ?? [],
+    );
+  };
+
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
@@ -115,28 +140,41 @@ export const LiquidacionRubrosPage = () => {
             : "Ventas brutas, devoluciones, ventas netas, CMV neto y margen bruto por rubro."
         }
         actions={
-          <div
-            role="group"
-            aria-label="Modo de visualización"
-            className="flex gap-1 rounded-lg bg-muted p-1"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={isSimple ? "default" : "ghost"}
-              onClick={() => setModo("simple")}
+          <>
+            <Can anyPermission={["contabilidad:gestionar", "cajas:auditar"]}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(data?.rubros.length ?? 0) === 0}
+                onClick={handleExportCsv}
+              >
+                <Download />
+                Exportar CSV
+              </Button>
+            </Can>
+            <div
+              role="group"
+              aria-label="Modo de visualización"
+              className="flex gap-1 rounded-lg bg-muted p-1"
             >
-              Simple
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={!isSimple ? "default" : "ghost"}
-              onClick={() => setModo("contable")}
-            >
-              Contable
-            </Button>
-          </div>
+              <Button
+                type="button"
+                size="sm"
+                variant={isSimple ? "default" : "ghost"}
+                onClick={() => setModo("simple")}
+              >
+                Simple
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={!isSimple ? "default" : "ghost"}
+                onClick={() => setModo("contable")}
+              >
+                Contable
+              </Button>
+            </div>
+          </>
         }
       />
 

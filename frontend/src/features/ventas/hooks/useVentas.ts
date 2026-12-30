@@ -15,6 +15,8 @@ export const ventasKeys = {
   detail: (id: number) => ["ventas", "detail", id] as const,
   devoluciones: (ventaId: number) =>
     ["ventas", ventaId, "devoluciones"] as const,
+  devolucionesRango: (desde: string, hasta: string) =>
+    ["devoluciones", "rango", desde, hasta] as const,
   liquidacion: (desde: string, hasta: string) =>
     ["reportes", "liquidacion-rubros", desde, hasta] as const,
 };
@@ -31,6 +33,17 @@ export const useVentaQuery = (id: number | null) =>
     queryKey: ventasKeys.detail(id ?? 0),
     queryFn: () => ventasApi.obtener(id ?? 0),
     enabled: Boolean(id),
+  });
+
+export const useDevolucionesRangoQuery = (
+  desde: string,
+  hasta: string,
+  options?: { enabled?: boolean },
+) =>
+  useQuery({
+    queryKey: ventasKeys.devolucionesRango(desde, hasta),
+    queryFn: () => ventasApi.listarDevolucionesPorRango(desde, hasta),
+    enabled: Boolean(desde && hasta) && (options?.enabled ?? true),
   });
 
 export const useDevolucionesVentaQuery = (ventaId: number | null) =>
@@ -86,6 +99,7 @@ export const useCrearDevolucionMutation = () => {
       ventasApi.crearDevolucion(payload),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ventasKeys.all });
+      qc.invalidateQueries({ queryKey: ["devoluciones"] });
       qc.invalidateQueries({
         queryKey: ventasKeys.devoluciones(variables.ventaId),
       });

@@ -65,6 +65,16 @@ const anular = async (
   return data;
 };
 
+const listarDevolucionesPorRango = async (
+  desde: string,
+  hasta: string,
+): Promise<DevolucionResponse[]> => {
+  const { data } = await httpClient.get<DevolucionResponse[]>(DEVOLUCIONES_URL, {
+    params: { desde, hasta },
+  });
+  return data;
+};
+
 const listarDevolucionesPorVenta = async (
   ventaId: number,
 ): Promise<DevolucionResponse[]> => {
@@ -102,6 +112,7 @@ export const ventasApi = {
   simular,
   crear,
   anular,
+  listarDevolucionesPorRango,
   listarDevolucionesPorVenta,
   crearDevolucion,
   liquidacionPorRubro,

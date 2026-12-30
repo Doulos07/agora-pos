@@ -1,4 +1,4 @@
-import { Ban, Eye, Undo2 } from "lucide-react";
+import { Ban, Download, Eye, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Can } from "@/features/auth";
 import { useConfiguracionQuery } from "@/features/configuracion";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { exportToCsv } from "@/shared/utils/csvExport";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import { AnularVentaModal } from "../components/AnularVentaModal";
 import { DetalleVentaModal } from "../components/DetalleVentaModal";
@@ -130,11 +131,46 @@ export const VentasHistorialPage = () => {
     },
   ];
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      `ventas-${desdeDate}-a-${hastaDate}.csv`,
+      [
+        { header: "Ticket", value: (r) => r.id },
+        {
+          header: "Fecha",
+          value: (r) => formatDateTime(r.fecha, configuracion?.zonaHoraria),
+        },
+        {
+          header: "Caja",
+          value: (r) => r.cajaNombre ?? `Sesión #${r.sesionCajaId}`,
+        },
+        { header: "Cajero", value: (r) => r.usuarioNombre },
+        { header: "Cliente", value: (r) => r.clienteNombre ?? "Consumidor final" },
+        { header: "Total", value: (r) => r.total },
+        { header: "Estado", value: (r) => r.estado },
+      ],
+      ventas,
+    );
+  };
+
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Historial de ventas"
         description="Consultá ventas por fecha, reimprimí tickets y gestioná devoluciones o anulaciones."
+        actions={
+          <Can permission="ventas:ver">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={ventas.length === 0}
+              onClick={handleExportCsv}
+            >
+              <Download />
+              Exportar CSV
+            </Button>
+          </Can>
+        }
       />
 
       <FilterBar>

@@ -10,6 +10,7 @@ export {
   useVentasRangoQuery,
   ventasKeys,
 } from "./hooks/useVentas";
+export { DevolucionesPage } from "./pages/DevolucionesPage";
 export { LiquidacionRubrosPage } from "./pages/LiquidacionRubrosPage";
 export { PosPage } from "./pages/PosPage";
 export { VentasHistorialPage } from "./pages/VentasHistorialPage";

@@ -8,6 +8,8 @@ import { formatCurrency } from "@/shared/utils/formatters";
 import type { PaymentLine } from "../hooks/usePosCarrito";
 import type { SimularVentaResponse } from "../types/ventas.types";
 
+const BILLETES_RAPIDOS = [1000, 2000, 5000, 10000, 20000] as const;
+
 interface PanelCobroModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -170,24 +172,50 @@ export const PanelCobroModal = ({
       </div>
 
       {totalEfectivoPagos > 0 && (
-        <div className="grid grid-cols-2 items-end gap-3">
-          <FormField
-            htmlFor="pos-efectivo-recibido"
-            label="Efectivo recibido (cálculo local de vuelto)"
-          >
-            <Input
-              id="pos-efectivo-recibido"
-              type="number"
-              step="0.01"
-              value={efectivoRecibido}
-              onChange={(event) => onEfectivoRecibidoChange(event.target.value)}
-            />
-          </FormField>
-          <div className="rounded-lg border border-border bg-background p-2 text-right">
-            <div className="text-xs text-muted-foreground">Vuelto</div>
-            <div className="font-mono text-lg font-bold text-primary">
-              {formatCurrency(vuelto)}
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+            <FormField
+              htmlFor="pos-efectivo-recibido"
+              label="Efectivo recibido (vuelto)"
+            >
+              <Input
+                id="pos-efectivo-recibido"
+                type="number"
+                step="0.01"
+                value={efectivoRecibido}
+                onChange={(event) => onEfectivoRecibidoChange(event.target.value)}
+              />
+            </FormField>
+            <div className="rounded-lg border border-border bg-background p-2 text-right">
+              <div className="text-xs text-muted-foreground">Vuelto</div>
+              <div className="font-mono text-lg font-bold text-primary">
+                {formatCurrency(vuelto)}
+              </div>
             </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5" aria-label="Billetes rápidos">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                onEfectivoRecibidoChange(String(totalEfectivoPagos))
+              }
+            >
+              Exacto ({formatCurrency(totalEfectivoPagos)})
+            </Button>
+            {BILLETES_RAPIDOS.map((billete) => (
+              <Button
+                key={billete}
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onEfectivoRecibidoChange(String(billete))}
+              >
+                {formatCurrency(billete)}
+              </Button>
+            ))}
           </div>
         </div>
       )}
