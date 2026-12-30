@@ -32,6 +32,15 @@ public class PromocionPorcentaje extends Promocion {
         this.porcentajeDescuento = porcentajeDescuento.setScale(2, RoundingMode.HALF_UP);
     }
 
+    public void actualizarRegla(BigDecimal porcentajeDescuento) {
+        if (porcentajeDescuento == null
+                || porcentajeDescuento.compareTo(BigDecimal.ZERO) <= 0
+                || porcentajeDescuento.compareTo(CIEN) > 0) {
+            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 100");
+        }
+        this.porcentajeDescuento = porcentajeDescuento.setScale(2, RoundingMode.HALF_UP);
+    }
+
     @Override
     public BigDecimal calcularDescuento(BigDecimal precioUnitario, BigDecimal cantidad) {
         BigDecimal bruto = precioUnitario.multiply(cantidad);

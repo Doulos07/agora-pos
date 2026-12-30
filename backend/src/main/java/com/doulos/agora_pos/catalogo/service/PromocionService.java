@@ -46,19 +46,7 @@ public class PromocionService {
     public PromocionResponse crear(CrearPromocionRequest dto) {
         List<PromocionProductoItemRequest> items = dto.productos() != null ? dto.productos() : List.of();
         validarAlcance(dto, items);
-
-        // Válida duplicados y cantidades por unidad antes de insertar la cabecera
-        Set<Long> productosVistos = new HashSet<>();
-        List<ItemValidado> itemsValidados = new ArrayList<>();
-        for (PromocionProductoItemRequest item : items) {
-            if (!productosVistos.add(item.productoId())) {
-                throw BusinessException.unprocessable("Producto duplicado en la promoción: " + item.productoId());
-            }
-            Producto producto = productoService.obtenerActivo(item.productoId());
-            BigDecimal cantidadReq = item.cantidadRequerida() != null ? item.cantidadRequerida() : BigDecimal.ONE;
-            producto.getUnidadMedida().validarCantidad(cantidadReq);
-            itemsValidados.add(new ItemValidado(producto, cantidadReq));
-        }
+        List<ItemValidado> itemsValidados = validarYResolverItems(items);
 
         Categoria categoria = dto.categoriaId() != null ? categoriaService.obtenerActiva(dto.categoriaId()) : null;
         Rubro rubro = dto.rubroId() != null ? rubroService.obtenerActivo(dto.rubroId()) : null;
@@ -71,6 +59,64 @@ public class PromocionService {
         }
 
         return PromocionResponse.fromEntity(promocionRepository.save(promo));
+    }
+
+    @Transactional
+    public PromocionResponse editar(Long id, CrearPromocionRequest dto) {
+        Promocion promo = promocionRepository.findWithDetalleById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Promoción no encontrada con id: " + id));
+
+        // El tipo es discriminador SINGLE_TABLE en Hibernate; cambiarlo requiere crear otra promoción
+        if (dto.tipo() != promo.getTipo()) {
+            throw BusinessException.unprocessable(
+                    "No se puede cambiar el tipo de una promoción existente; cree una nueva"
+            );
+        }
+
+        List<PromocionProductoItemRequest> items = dto.productos() != null ? dto.productos() : List.of();
+        validarAlcance(dto, items);
+        List<ItemValidado> itemsValidados = validarYResolverItems(items);
+
+        Categoria categoria = dto.categoriaId() != null ? categoriaService.obtenerActiva(dto.categoriaId()) : null;
+        Rubro rubro = dto.rubroId() != null ? rubroService.obtenerActivo(dto.rubroId()) : null;
+
+        promo.actualizarDatosBase(dto.nombre(), categoria, rubro, dto.fechaInicio(), dto.fechaFin());
+        actualizarReglaSubclase(promo, dto);
+
+        // Flush explícito para ejecutar DELETE antes de reinsertar PKs repetidas en promocion_productos
+        promo.limpiarProductos();
+        promocionRepository.flush();
+
+        for (ItemValidado item : itemsValidados) {
+            promo.agregarProducto(item.producto(), item.cantidadReq());
+        }
+
+        return PromocionResponse.fromEntity(promocionRepository.save(promo));
+    }
+
+    private List<ItemValidado> validarYResolverItems(List<PromocionProductoItemRequest> items) {
+        Set<Long> productosVistos = new HashSet<>();
+        List<ItemValidado> itemsValidados = new ArrayList<>();
+        for (PromocionProductoItemRequest item : items) {
+            if (!productosVistos.add(item.productoId())) {
+                throw BusinessException.unprocessable("Producto duplicado en la promoción: " + item.productoId());
+            }
+            Producto producto = productoService.obtenerActivo(item.productoId());
+            BigDecimal cantidadReq = item.cantidadRequerida() != null ? item.cantidadRequerida() : BigDecimal.ONE;
+            producto.getUnidadMedida().validarCantidad(cantidadReq);
+            itemsValidados.add(new ItemValidado(producto, cantidadReq));
+        }
+        return itemsValidados;
+    }
+
+    private void actualizarReglaSubclase(Promocion promo, CrearPromocionRequest dto) {
+        switch (promo) {
+            case PromocionPorcentaje p -> p.actualizarRegla(dto.porcentajeDescuento());
+            case PromocionLlevaPaga p -> p.actualizarRegla(dto.cantidadRequerida(), dto.cantidadPaga());
+            case PromocionPrecioCantidad p -> p.actualizarRegla(dto.cantidadRequerida(), dto.precioPromocional());
+            case PromocionCombo p -> p.actualizarRegla(dto.precioPromocional());
+            default -> throw new IllegalStateException("Tipo de promoción no soportado: " + promo.getTipo());
+        }
     }
 
     @Transactional

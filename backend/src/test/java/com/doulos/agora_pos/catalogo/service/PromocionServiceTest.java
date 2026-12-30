@@ -7,6 +7,7 @@ import com.doulos.agora_pos.catalogo.entity.Categoria;
 import com.doulos.agora_pos.catalogo.entity.Producto;
 import com.doulos.agora_pos.catalogo.entity.enums.TipoPromocion;
 import com.doulos.agora_pos.catalogo.entity.promocion.Promocion;
+import com.doulos.agora_pos.catalogo.entity.promocion.PromocionLlevaPaga;
 import com.doulos.agora_pos.catalogo.repository.PromocionRepository;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import com.doulos.agora_pos.shared.exception.ResourceNotFoundException;
@@ -157,6 +158,37 @@ class PromocionServiceTest {
                 )
         )));
         verify(promocionRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("editar: actualiza nombre, regla y agrega un segundo producto en LLEVA_PAGA; rechaza cambio de tipo (422)")
+    void editar_agregaProductoYRechazaCambioTipo() {
+        PromocionLlevaPaga promo = new PromocionLlevaPaga("2x1 Alfajor A", 2, 1, null, null, inicio, fin);
+        ReflectionTestUtils.setField(promo, "id", 50L);
+        promo.agregarProducto(prod1, BigDecimal.ONE);
+
+        when(promocionRepository.findWithDetalleById(50L)).thenReturn(Optional.of(promo));
+        when(productoService.obtenerActivo(10L)).thenReturn(prod1);
+        when(productoService.obtenerActivo(20L)).thenReturn(prod2);
+        when(promocionRepository.save(any(Promocion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PromocionResponse res = service.editar(50L, new CrearPromocionRequest(
+                "2x1 Alfajores", TipoPromocion.LLEVA_PAGA, null,
+                2, 1, null, null, null, inicio, fin,
+                List.of(
+                        new PromocionProductoItemRequest(10L, BigDecimal.ONE),
+                        new PromocionProductoItemRequest(20L, BigDecimal.ONE)
+                )
+        ));
+
+        assertEquals("2x1 Alfajores", res.nombre());
+        assertEquals(2, res.productos().size());
+        verify(promocionRepository).flush();
+
+        assertUnprocessable(() -> service.editar(50L, new CrearPromocionRequest(
+                "Cambio tipo", TipoPromocion.PORCENTAJE, BigDecimal.TEN,
+                null, null, null, 1L, null, inicio, fin, List.of()
+        )));
     }
 
     private void assertUnprocessable(Runnable accion) {

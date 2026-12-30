@@ -32,6 +32,17 @@ public class PromocionPrecioCantidad extends Promocion {
         this.precioPromocional = precioPromocional.setScale(2, RoundingMode.HALF_UP);
     }
 
+    public void actualizarRegla(Integer cantidadRequerida, BigDecimal precioPromocional) {
+        if (cantidadRequerida == null || cantidadRequerida <= 1) {
+            throw new IllegalArgumentException("PRECIO_CANTIDAD requiere cantidadRequerida > 1");
+        }
+        if (precioPromocional == null || precioPromocional.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El precio promocional debe ser mayor a cero");
+        }
+        this.cantidadRequerida = cantidadRequerida;
+        this.precioPromocional = precioPromocional.setScale(2, RoundingMode.HALF_UP);
+    }
+
     @Override
     public BigDecimal calcularDescuento(BigDecimal precioUnitario, BigDecimal cantidad) {
         BigDecimal grupos = cantidad.divideToIntegralValue(BigDecimal.valueOf(this.cantidadRequerida));

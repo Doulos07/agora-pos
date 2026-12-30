@@ -100,6 +100,31 @@ public abstract class Promocion {
         return this.fechaFin == null || !ahora.isAfter(this.fechaFin);
     }
 
+    public void actualizarDatosBase(
+            String nombre, Categoria categoria, Rubro rubro,
+            OffsetDateTime fechaInicio, OffsetDateTime fechaFin
+    ) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre de la promoción es obligatorio");
+        }
+        if (categoria != null && rubro != null) {
+            throw new IllegalArgumentException("Una promoción no puede aplicar a categoría y rubro a la vez");
+        }
+        OffsetDateTime inicio = (fechaInicio != null) ? fechaInicio : this.fechaInicio;
+        if (fechaFin != null && !fechaFin.isAfter(inicio)) {
+            throw new IllegalArgumentException("La fecha de fin debe ser posterior a la fecha de inicio");
+        }
+        this.nombre = nombre.trim();
+        this.categoria = categoria;
+        this.rubro = rubro;
+        this.fechaInicio = inicio;
+        this.fechaFin = fechaFin;
+    }
+
+    public void limpiarProductos() {
+        this.productos.clear();
+    }
+
     public void agregarProducto(Producto producto, BigDecimal cantidadRequerida) {
         this.productos.add(new PromocionProducto(this, producto, cantidadRequerida));
     }

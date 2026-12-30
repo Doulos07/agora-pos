@@ -27,6 +27,13 @@ public class PromocionCombo extends Promocion {
         this.precioPromocional = precioPromocional.setScale(2, RoundingMode.HALF_UP);
     }
 
+    public void actualizarRegla(BigDecimal precioPromocional) {
+        if (precioPromocional == null || precioPromocional.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El precio promocional del combo debe ser mayor a cero");
+        }
+        this.precioPromocional = precioPromocional.setScale(2, RoundingMode.HALF_UP);
+    }
+
     @Override
     public BigDecimal calcularDescuento(BigDecimal precioUnitario, BigDecimal cantidad) {
         // Los combos se evalúan sobre el conjunto de productos del carrito

@@ -28,7 +28,7 @@ public class PromocionController {
 
     private final PromocionService promocionService;
 
-    @Operation(summary = "Listar promociones", description = "Sin endpoint `PUT`: las promociones solo se crean, activan o desactivan. Requiere `productos:ver`.")
+    @Operation(summary = "Listar promociones", description = "Requiere `productos:ver`.")
     @ApiResponse(responseCode = "200", description = "Listado de promociones")
     @GetMapping
     @PreAuthorize("hasAuthority('productos:ver')")
@@ -60,6 +60,25 @@ public class PromocionController {
     @PreAuthorize("hasAuthority('productos:gestionar')")
     public ResponseEntity<PromocionResponse> crear(@Valid @RequestBody CrearPromocionRequest dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(promocionService.crear(dto));
+    }
+
+    @Operation(
+            summary = "Editar promoción",
+            description = "Permite actualizar nombre, regla, vigencia, alcance y productos incluidos sin cambiar el `tipo`. Las ventas previas conservan su snapshot `promocionNombre`. Requiere `productos:gestionar`."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Promoción actualizada"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Promoción no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "Cambio de tipo o regla de negocio inválida", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('productos:gestionar')")
+    public ResponseEntity<PromocionResponse> editar(
+            @PathVariable Long id,
+            @Valid @RequestBody CrearPromocionRequest dto
+    ) {
+        return ResponseEntity.ok(promocionService.editar(id, dto));
     }
 
     @Operation(summary = "Activar promoción", description = "Requiere `productos:gestionar`.")

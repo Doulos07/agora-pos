@@ -32,6 +32,17 @@ public class PromocionLlevaPaga extends Promocion {
         this.cantidadPaga = cantidadPaga;
     }
 
+    public void actualizarRegla(Integer cantidadRequerida, Integer cantidadPaga) {
+        if (cantidadRequerida == null || cantidadRequerida <= 1) {
+            throw new IllegalArgumentException("LLEVA_PAGA requiere cantidadRequerida > 1");
+        }
+        if (cantidadPaga == null || cantidadPaga <= 0 || cantidadPaga >= cantidadRequerida) {
+            throw new IllegalArgumentException("cantidadPaga debe ser > 0 y menor a cantidadRequerida");
+        }
+        this.cantidadRequerida = cantidadRequerida;
+        this.cantidadPaga = cantidadPaga;
+    }
+
     @Override
     public BigDecimal calcularDescuento(BigDecimal precioUnitario, BigDecimal cantidad) {
         // Calcula cuántos bloques completos (ej. 3x2) entran en la cantidad vendida

@@ -74,7 +74,7 @@ public class OpenApiConfig {
                         new Tag().name("Productos").description("Catálogo, precios, historial, códigos de barras e importación/exportación Excel"),
                         new Tag().name("Categorías").description("ABM de categorías de productos"),
                         new Tag().name("Rubros").description("ABM de rubros comerciales para agrupación y liquidación"),
-                        new Tag().name("Promociones").description("Alta, consulta y activación/desactivación de promociones (sin edición)"),
+                        new Tag().name("Promociones").description("Alta, edición, consulta y activación/desactivación de promociones (con snapshot histórico en ventas)"),
                         new Tag().name("Stock").description("Kardex inmutable, mermas y ajustes de inventario"),
                         new Tag().name("Clientes").description("Padrón de clientes y límites de cuenta corriente"),
                         new Tag().name("Cobros a clientes").description("Consulta y registro idempotente de cobros de cuenta corriente"),

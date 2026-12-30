@@ -21,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -60,6 +61,18 @@ class PromocionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Promo 10%\",\"tipo\":\"PORCENTAJE\",\"porcentajeDescuento\":10.00,\"categoriaId\":1}"))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @DisplayName("PUT /api/promociones/{id}: actualiza la promoción y responde 200")
+    void editar_valido_devuelve200() throws Exception {
+        when(service.editar(eq(1L), any(CrearPromocionRequest.class))).thenReturn(crearRespuestaPromocion());
+
+        mockMvc.perform(put("/api/promociones/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Promo 10%\",\"tipo\":\"PORCENTAJE\",\"porcentajeDescuento\":10.00,\"categoriaId\":1}"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
     }
 
