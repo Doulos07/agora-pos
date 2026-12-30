@@ -29,6 +29,7 @@ export const LibroMayorTab = ({
     {
       key: "fecha",
       header: "Fecha",
+      sortValue: (row) => row.fecha,
       cell: (row) => (
         <span className="text-xs text-muted-foreground">
           {formatDateTime(row.fecha, data?.zonaHoraria)}
@@ -38,14 +39,21 @@ export const LibroMayorTab = ({
     {
       key: "asiento",
       header: "Asiento",
+      sortValue: (row) => row.asientoId,
       cell: (row) => <span className="font-mono text-xs">#{row.asientoId}</span>,
     },
-    { key: "descripcion", header: "Descripción", cell: (row) => row.descripcion },
+    {
+      key: "descripcion",
+      header: "Descripción",
+      sortValue: (row) => row.descripcion,
+      cell: (row) => row.descripcion,
+    },
     {
       key: "debe",
       header: "Debe",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.debe,
       cell: (row) => (row.debe > 0 ? formatCurrency(row.debe) : "—"),
     },
     {
@@ -53,6 +61,7 @@ export const LibroMayorTab = ({
       header: "Haber",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.haber,
       cell: (row) => (row.haber > 0 ? formatCurrency(row.haber) : "—"),
     },
     {
@@ -60,6 +69,7 @@ export const LibroMayorTab = ({
       header: "Saldo acum.",
       headerClassName: "text-right",
       className: "text-right font-mono font-medium tabular-nums",
+      sortValue: (row) => row.saldoAcumulado,
       cell: (row) => formatCurrency(row.saldoAcumulado),
     },
   ];
@@ -84,6 +94,8 @@ export const LibroMayorTab = ({
         columns={columns}
         getRowKey={(row) => `${row.asientoId}-${row.fecha}-${row.saldoAcumulado}`}
         loading={loading}
+        searchPlaceholder="Buscar por descripción o #asiento..."
+        searchText={(row) => `${row.asientoId} ${row.descripcion}`}
         emptyMessage="Sin movimientos en el período."
       />
     </div>

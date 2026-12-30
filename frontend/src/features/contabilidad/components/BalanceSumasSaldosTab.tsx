@@ -28,14 +28,21 @@ export const BalanceSumasSaldosTab = ({
     {
       key: "codigo",
       header: "Código",
+      sortValue: (row) => row.codigo,
       cell: (row) => <span className="font-mono text-xs">{row.codigo}</span>,
     },
-    { key: "nombre", header: "Cuenta", cell: (row) => row.nombre },
+    {
+      key: "nombre",
+      header: "Cuenta",
+      sortValue: (row) => row.nombre,
+      cell: (row) => row.nombre,
+    },
     {
       key: "sumaDebe",
       header: "Suma Debe",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.sumaDebe,
       cell: (row) => formatCurrency(row.sumaDebe),
     },
     {
@@ -43,6 +50,7 @@ export const BalanceSumasSaldosTab = ({
       header: "Suma Haber",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.sumaHaber,
       cell: (row) => formatCurrency(row.sumaHaber),
     },
     {
@@ -50,6 +58,7 @@ export const BalanceSumasSaldosTab = ({
       header: "Saldo Deudor",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.saldoDeudor,
       cell: (row) => formatCurrency(row.saldoDeudor),
     },
     {
@@ -57,6 +66,7 @@ export const BalanceSumasSaldosTab = ({
       header: "Saldo Acreedor",
       headerClassName: "text-right",
       className: "text-right font-mono tabular-nums",
+      sortValue: (row) => row.saldoAcreedor,
       cell: (row) => formatCurrency(row.saldoAcreedor),
     },
   ];
@@ -68,6 +78,8 @@ export const BalanceSumasSaldosTab = ({
         columns={columns}
         getRowKey={(row) => row.cuentaContableId}
         loading={loading}
+        searchPlaceholder="Buscar por código o cuenta..."
+        searchText={(row) => `${row.codigo} ${row.nombre}`}
         emptyMessage="Sin movimientos en el período."
       />
 
