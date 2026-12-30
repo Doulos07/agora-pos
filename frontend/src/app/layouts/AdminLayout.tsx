@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cn } from "cn";
 import { LogOut, Menu, ShoppingCart, X } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Can, useLogoutMutation, useMeQuery } from "@/features/auth";
+import { Can, hasPermission, useLogoutMutation, useMeQuery } from "@/features/auth";
 import { Button } from "@/shared/components/ui/button";
 import { ADMIN_NAV_GROUPS } from "./adminNavConfig";
 
@@ -64,41 +64,46 @@ export const AdminLayout = () => {
             </NavLink>
           </Can>
 
-          {ADMIN_NAV_GROUPS.map((group) => (
-            <div key={group.label} className="flex flex-col gap-1">
-              <span className="px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                {group.label}
-              </span>
-              {group.items.map(
-                ({ to, label, icon: Icon, permission, anyPermission, role, anyRole, end }) => (
-                  <Can
+          {ADMIN_NAV_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) =>
+              hasPermission(usuario, {
+                permission: item.permission,
+                anyPermission: item.anyPermission,
+                role: item.role,
+                anyRole: item.anyRole,
+              }),
+            );
+            if (visibleItems.length === 0) {
+              return null;
+            }
+
+            return (
+              <div key={group.label} className="flex flex-col gap-1">
+                <span className="px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {group.label}
+                </span>
+                {visibleItems.map(({ to, label, icon: Icon, end }) => (
+                  <NavLink
                     key={to}
-                    permission={permission}
-                    anyPermission={anyPermission}
-                    role={role}
-                    anyRole={anyRole}
+                    to={to}
+                    end={end}
+                    onClick={() => setSidebarOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )
+                    }
                   >
-                    <NavLink
-                      to={to}
-                      end={end}
-                      onClick={() => setSidebarOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                        )
-                      }
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span>{label}</span>
-                    </NavLink>
-                  </Can>
-                ),
-              )}
-            </div>
-          ))}
+                    <Icon className="size-4 shrink-0" />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t border-border p-3">

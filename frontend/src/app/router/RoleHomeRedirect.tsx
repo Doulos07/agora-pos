@@ -1,11 +1,16 @@
 import { Navigate } from "react-router";
-import { usePermission } from "@/features/auth";
+import { hasPermission, useMeQuery } from "@/features/auth";
 
 export const RoleHomeRedirect = () => {
-  const canSell = usePermission({ permission: "ventas:crear" });
-  const canManageAdmin = usePermission({
+  const { data: usuario, isLoading } = useMeQuery();
+
+  if (isLoading) {
+    return null;
+  }
+
+  const canSell = hasPermission(usuario, { permission: "ventas:crear" });
+  const canManageAdmin = hasPermission(usuario, {
     anyPermission: [
-      "productos:ver",
       "productos:gestionar",
       "cajas:gestionar",
       "cajas:auditar",

@@ -7,7 +7,11 @@ export {
   useMeQuery,
 } from "./hooks/useAuth";
 
-export { usePermission, type PermissionCheck } from "./hooks/usePermission";
+export {
+  hasPermission,
+  usePermission,
+  type PermissionCheck,
+} from "./hooks/usePermission";
 export {
   rolKeys,
   useCrearRolMutation,

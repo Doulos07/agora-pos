@@ -113,8 +113,13 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            path: "configuracion",
-            element: <ConfiguracionPage />,
+            element: (
+              <RequirePermission
+                permission="configuracion:gestionar"
+                fallbackPath="/admin"
+              />
+            ),
+            children: [{ path: "configuracion", element: <ConfiguracionPage /> }],
           },
           {
             element: <RequirePermission permission="usuarios:gestionar" fallbackPath="/admin" />,
@@ -158,7 +163,7 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission
                 anyPermission={[
-                  "cajas:operar",
+                  "cajas:auditar",
                   "cajas:gestionar",
                   "contabilidad:gestionar",
                 ]}
@@ -254,10 +259,9 @@ export const router = createBrowserRouter([
               <RequirePermission
                 anyPermission={[
                   "contabilidad:gestionar",
-                  "cajas:operar",
+                  "cajas:auditar",
                   "cajas:gestionar",
                   "compras:gestionar",
-                  "clientes:cobrar",
                 ]}
                 fallbackPath="/admin"
               />
