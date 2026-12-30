@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { LayoutDashboard, LogOut, ShoppingCart } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { Can, useLogoutMutation, useMeQuery } from "@/features/auth";
+import { ThemeToggle } from "@/shared/components/ThemeToggle";
 import { Button } from "@/shared/components/ui/button";
 
 export const PosLayout = () => {
@@ -77,7 +78,8 @@ export const PosLayout = () => {
           </Can>
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <Button
             render={<NavLink to="/admin" />}
             nativeButton={false}
