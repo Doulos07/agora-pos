@@ -59,7 +59,9 @@ Reglas generales:
   - `/api/auth/me` devuelve `roles` sin prefijo `ROLE_` (ej. `"SUPERADMIN"`).
   - `/api/promociones` admite `PUT /{id}` para editar datos, reglas y productos (no permite cambiar `tipo`); `venta_items.promocion_nombre` guarda el snapshot histórico para no alterar tickets previos.
   - `/api/stock` y `/api/auditoria` son inmutables (sin `PUT`/`DELETE`).
-  - `/api/movimientos-fondo` y `/api/contabilidad/asientos` solo tienen `POST`.
+  - `/api/movimientos-fondo` y `/api/devoluciones` admiten `GET` por rango (`LocalDate`) y `POST` (inmutables, sin `PUT`/`DELETE`). `/api/contabilidad/asientos` solo tiene `POST`.
+  - Visibilidad RBAC en respuestas: costos de compra (`precioCompra*`) omitidos sin `productos:gestionar`/`compras:gestionar`; saldos de fondos omitidos sin auditoría/gestión; `saldoActual` de caja con turno abierto omitido sin auditoría/gestión (`RN-CAJ-03`); contrapartida contable en `movimientos-fondo` omitida sin `contabilidad:gestionar`.
+  - Cobros a clientes y pagos a proveedores exigen compatibilidad entre `formaPago` y `cuentaFondo.tipo` (`422` si `EFECTIVO` apunta a banco/billetera o viceversa).
   - Plan de cuentas en singular: `/api/contabilidad/cuentas-contable`.
 
 ---
