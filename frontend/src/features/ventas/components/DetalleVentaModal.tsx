@@ -4,6 +4,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
+import { MOTIVO_DEVOLUCION_LABELS } from "../constants/motivosDevolucion";
 import { useDevolucionesVentaQuery, useVentaQuery } from "../hooks/useVentas";
 import { TicketImprimible } from "./TicketImprimible";
 
@@ -70,7 +71,9 @@ export const DetalleVentaModal = ({
                     devoluciones.map((d) => (
                       <tr key={d.id}>
                         <td className="px-3 py-2">
-                          #{d.id} · {d.motivo} ({d.medioPagoNombre})
+                          #{d.id} ·{" "}
+                          {MOTIVO_DEVOLUCION_LABELS[d.motivoCategoria ?? "OTRO"]}{" "}
+                          — {d.motivo} ({d.medioPagoNombre})
                         </td>
                         <td className="px-3 py-2 text-right font-mono">
                           {formatCurrency(d.total)}

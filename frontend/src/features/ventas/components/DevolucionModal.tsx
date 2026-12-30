@@ -7,7 +7,9 @@ import { FormField } from "@/shared/components/FormField";
 import { Input, Select } from "@/shared/components/ui/input";
 import { Modal } from "@/shared/components/ui/modal";
 import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import { MOTIVO_DEVOLUCION_OPTIONS } from "../constants/motivosDevolucion";
 import { useCrearDevolucionMutation, useVentaQuery } from "../hooks/useVentas";
+import type { MotivoDevolucionCategoria } from "../types/ventas.types";
 
 interface DevolucionModalProps {
   ventaId: number | null;
@@ -22,15 +24,24 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
   const devolverMutation = useCrearDevolucionMutation();
 
   const [medioPagoId, setMedioPagoId] = useState("");
+  const [motivoCategoria, setMotivoCategoria] = useState<
+    MotivoDevolucionCategoria | ""
+  >("");
   const [motivo, setMotivo] = useState("");
   const [cantidades, setCantidades] = useState<Record<number, string>>({});
   const [reingresan, setReingresan] = useState<Record<number, boolean>>({});
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!venta || !sesionActiva || !medioPagoId || !motivo.trim()) {
+    if (
+      !venta ||
+      !sesionActiva ||
+      !medioPagoId ||
+      !motivoCategoria ||
+      !motivo.trim()
+    ) {
       toast.error(
-        "Necesitás sesión abierta, medio de pago de reintegro y motivo.",
+        "Necesitás sesión abierta, medio de pago de reintegro, categoría y detalle del motivo.",
       );
       return;
     }
@@ -55,6 +66,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
         ventaId: venta.id,
         sesionCajaId: sesionActiva.id,
         medioPagoId: Number(medioPagoId),
+        motivoCategoria,
         motivo: motivo.trim(),
         items,
       },
@@ -62,6 +74,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
         onSuccess: (dev) => {
           toast.success(`Devolución #${dev.id} registrada`);
           rotateKey();
+          setMotivoCategoria("");
           setMotivo("");
           setCantidades({});
           onClose();
@@ -161,13 +174,34 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                 ))}
               </Select>
             </FormField>
-            <FormField htmlFor="dev-motivo" label="Motivo">
-              <Input
-                id="dev-motivo"
-                value={motivo}
-                onChange={(event) => setMotivo(event.target.value)}
-              />
+            <FormField htmlFor="dev-cat" label="Categoría del motivo">
+              <Select
+                id="dev-cat"
+                value={motivoCategoria}
+                onChange={(event) =>
+                  setMotivoCategoria(
+                    event.target.value as MotivoDevolucionCategoria | "",
+                  )
+                }
+              >
+                <option value="">Seleccionar categoría...</option>
+                {MOTIVO_DEVOLUCION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </Select>
             </FormField>
+            <div className="sm:col-span-2">
+              <FormField htmlFor="dev-motivo" label="Detalle del motivo">
+                <Input
+                  id="dev-motivo"
+                  placeholder="Ej. Envase golpeado al abrir el bulto"
+                  value={motivo}
+                  onChange={(event) => setMotivo(event.target.value)}
+                />
+              </FormField>
+            </div>
           </div>
 
           <FormActions

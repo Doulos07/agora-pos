@@ -99,11 +99,21 @@ export interface CrearDevolucionItemRequest {
   reingresaStock: boolean;
 }
 
+export type MotivoDevolucionCategoria =
+  | "DEFECTUOSO"
+  | "VENCIDO"
+  | "DANADO"
+  | "ERROR_VENTA"
+  | "CAMBIO"
+  | "ARREPENTIMIENTO"
+  | "OTRO";
+
 export interface CrearDevolucionRequest {
   idempotencyKey: string;
   ventaId: number;
   sesionCajaId: number;
   medioPagoId: number;
+  motivoCategoria?: MotivoDevolucionCategoria;
   motivo: string;
   items: CrearDevolucionItemRequest[];
 }
@@ -128,6 +138,7 @@ export interface DevolucionResponse {
   medioPagoId: number;
   medioPagoNombre: string;
   total: number;
+  motivoCategoria: MotivoDevolucionCategoria;
   motivo: string;
   fecha: string;
   items: DevolucionItemResponse[];

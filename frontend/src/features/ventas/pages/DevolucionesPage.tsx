@@ -1,5 +1,15 @@
 import { Download, Eye } from "lucide-react";
 import { useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { useConfiguracionQuery } from "@/features/configuracion";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { FilterBar } from "@/shared/components/FilterBar";
@@ -8,16 +18,39 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { StatCard } from "@/shared/components/StatCard";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
+import { Input, Select } from "@/shared/components/ui/input";
 import { exportToCsv } from "@/shared/utils/csvExport";
 import {
+  formatCompactCurrency,
   formatCurrency,
   formatDateTime,
   formatPercent,
 } from "@/shared/utils/formatters";
 import { DetalleVentaModal } from "../components/DetalleVentaModal";
+import {
+  MOTIVO_DEVOLUCION_LABELS,
+  MOTIVO_DEVOLUCION_OPTIONS,
+} from "../constants/motivosDevolucion";
 import { useDevolucionesRangoQuery } from "../hooks/useVentas";
-import type { DevolucionResponse } from "../types/ventas.types";
+import type {
+  DevolucionResponse,
+  MotivoDevolucionCategoria,
+} from "../types/ventas.types";
+
+const CHART_COLORS = [
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
+] as const;
 
 const getDefaultDates = () => {
   const today = new Date();
@@ -33,12 +66,23 @@ export const DevolucionesPage = () => {
   const defaults = getDefaultDates();
   const [desde, setDesde] = useState(defaults.desde);
   const [hasta, setHasta] = useState(defaults.hasta);
+  const [categoriaFiltro, setCategoriaFiltro] = useState<
+    MotivoDevolucionCategoria | ""
+  >("");
   const [detailVentaId, setDetailVentaId] = useState<number | null>(null);
 
   const { data: configuracion } = useConfiguracionQuery();
-  const { data: devoluciones = [], isLoading } = useDevolucionesRangoQuery(
+  const { data: devolucionesRaw = [], isLoading } = useDevolucionesRangoQuery(
     desde,
     hasta,
+  );
+
+  const devoluciones = useMemo(
+    () =>
+      categoriaFiltro
+        ? devolucionesRaw.filter((d) => d.motivoCategoria === categoriaFiltro)
+        : devolucionesRaw,
+    [devolucionesRaw, categoriaFiltro],
   );
 
   const stats = useMemo(() => {
@@ -62,6 +106,23 @@ export const DevolucionesPage = () => {
     };
   }, [devoluciones]);
 
+  const impactoPorCategoria = useMemo(() => {
+    const map = new Map<MotivoDevolucionCategoria, { total: number; cantidad: number }>();
+    for (const dev of devoluciones) {
+      const cat = dev.motivoCategoria ?? "OTRO";
+      const prev = map.get(cat) ?? { total: 0, cantidad: 0 };
+      map.set(cat, { total: prev.total + dev.total, cantidad: prev.cantidad + 1 });
+    }
+    return [...map.entries()]
+      .map(([categoria, agg]) => ({
+        categoria,
+        label: MOTIVO_DEVOLUCION_LABELS[categoria],
+        total: Number(agg.total.toFixed(2)),
+        cantidad: agg.cantidad,
+      }))
+      .sort((a, b) => b.total - a.total);
+  }, [devoluciones]);
+
   const handleExportCsv = () => {
     exportToCsv(
       `devoluciones-${desde}-a-${hasta}.csv`,
@@ -71,6 +132,10 @@ export const DevolucionesPage = () => {
         {
           header: "Fecha",
           value: (r) => formatDateTime(r.fecha, configuracion?.zonaHoraria),
+        },
+        {
+          header: "Categoría",
+          value: (r) => MOTIVO_DEVOLUCION_LABELS[r.motivoCategoria ?? "OTRO"],
         },
         { header: "Motivo", value: (r) => r.motivo },
         { header: "Medio reintegro", value: (r) => r.medioPagoNombre },
@@ -109,8 +174,18 @@ export const DevolucionesPage = () => {
       ),
     },
     {
+      key: "categoria",
+      header: "Categoría",
+      sortValue: (row) => MOTIVO_DEVOLUCION_LABELS[row.motivoCategoria ?? "OTRO"],
+      cell: (row) => (
+        <Badge variant="outline">
+          {MOTIVO_DEVOLUCION_LABELS[row.motivoCategoria ?? "OTRO"]}
+        </Badge>
+      ),
+    },
+    {
       key: "motivo",
-      header: "Motivo",
+      header: "Detalle",
       sortValue: (row) => row.motivo,
       cell: (row) => <span className="font-medium">{row.motivo}</span>,
     },
@@ -170,7 +245,7 @@ export const DevolucionesPage = () => {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Devoluciones"
-        description="Seguimiento de reintegros, detalle de motivos y productos que no pudieron volver al stock."
+        description="Seguimiento de reintegros, impacto por categoría y productos que no pudieron volver al stock."
         actions={
           <Button
             variant="outline"
@@ -201,6 +276,24 @@ export const DevolucionesPage = () => {
             onChange={(event) => setHasta(event.target.value)}
           />
         </FormField>
+        <FormField htmlFor="dev-categoria" label="Categoría">
+          <Select
+            id="dev-categoria"
+            value={categoriaFiltro}
+            onChange={(event) =>
+              setCategoriaFiltro(
+                event.target.value as MotivoDevolucionCategoria | "",
+              )
+            }
+          >
+            <option value="">Todas las categorías</option>
+            {MOTIVO_DEVOLUCION_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
+        </FormField>
       </FilterBar>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -224,14 +317,65 @@ export const DevolucionesPage = () => {
         />
       </div>
 
+      {impactoPorCategoria.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Impacto por categoría</CardTitle>
+            <CardDescription>
+              Monto reintegrado agrupado por causa normalizada.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={impactoPorCategoria}
+                layout="vertical"
+                margin={{ top: 4, right: 20, left: 12, bottom: 4 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  className="stroke-border"
+                  horizontal={false}
+                />
+                <XAxis
+                  type="number"
+                  tickFormatter={(v: number) => formatCompactCurrency(v)}
+                  className="text-xs"
+                />
+                <YAxis
+                  type="category"
+                  dataKey="label"
+                  width={120}
+                  className="text-xs"
+                />
+                <Tooltip
+                  formatter={(value: unknown) => [
+                    formatCurrency(Number(value ?? 0)),
+                    "Reintegrado",
+                  ]}
+                />
+                <Bar dataKey="total" radius={[0, 4, 4, 0]}>
+                  {impactoPorCategoria.map((entry, idx) => (
+                    <Cell
+                      key={entry.categoria}
+                      fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
       <DataTable
         data={devoluciones}
         columns={columns}
         getRowKey={(row) => row.id}
         loading={isLoading}
-        searchPlaceholder="Buscar por motivo, medio, usuario o ticket..."
+        searchPlaceholder="Buscar por categoría, detalle, medio, usuario o ticket..."
         searchText={(row) =>
-          `${row.id} ${row.ventaId} ${row.motivo} ${row.medioPagoNombre} ${row.usuarioNombre}`
+          `${row.id} ${row.ventaId} ${MOTIVO_DEVOLUCION_LABELS[row.motivoCategoria ?? "OTRO"]} ${row.motivo} ${row.medioPagoNombre} ${row.usuarioNombre}`
         }
         emptyMessage="No hay devoluciones registradas en el período."
       />
