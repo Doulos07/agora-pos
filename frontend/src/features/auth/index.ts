@@ -1,10 +1,14 @@
 export { Can } from "./components/Can";
+export { CambiarUsuarioPinModal } from "./components/CambiarUsuarioPinModal";
 
 export {
   authKeys,
+  useActualizarMiPinMutation,
   useLoginMutation,
+  useLoginPinMutation,
   useLogoutMutation,
   useMeQuery,
+  useOperadoresPinQuery,
 } from "./hooks/useAuth";
 
 export {
@@ -24,6 +28,7 @@ export {
   useCambiarPasswordMutation,
   useCrearUsuarioMutation,
   useEditarUsuarioMutation,
+  useEstablecerPinMutation,
   useToggleUsuarioEstadoMutation,
   useUsuariosQuery,
 } from "./hooks/useUsuarios";
@@ -37,7 +42,10 @@ export type {
   AuthResponse,
   CambiarPasswordRequest,
   CrearUsuarioRequest,
+  EstablecerPinRequest,
+  LoginPinRequest,
   LoginRequest,
+  OperadorPinResponse,
   PermisoResponse,
   RefreshTokenRequest,
   RolRequest,

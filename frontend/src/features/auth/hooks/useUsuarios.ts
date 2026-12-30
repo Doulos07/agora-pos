@@ -4,7 +4,9 @@ import type {
   ActualizarUsuarioRequest,
   CambiarPasswordRequest,
   CrearUsuarioRequest,
+  EstablecerPinRequest,
 } from "../types/auth.types";
+import { authKeys } from "./useAuth";
 
 export const usuarioKeys = {
   all: ["usuarios"] as const,
@@ -25,6 +27,7 @@ export const useCrearUsuarioMutation = () => {
     mutationFn: (payload: CrearUsuarioRequest) => usuariosApi.crear(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: usuarioKeys.all });
+      queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 };
@@ -42,6 +45,7 @@ export const useEditarUsuarioMutation = () => {
     }) => usuariosApi.editar(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: usuarioKeys.all });
+      queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 };
@@ -58,6 +62,24 @@ export const useCambiarPasswordMutation = () => {
   });
 };
 
+export const useEstablecerPinMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: EstablecerPinRequest;
+    }) => usuariosApi.establecerPin(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: usuarioKeys.all });
+      queryClient.invalidateQueries({ queryKey: authKeys.operadoresPin() });
+    },
+  });
+};
+
 export const useToggleUsuarioEstadoMutation = () => {
   const queryClient = useQueryClient();
 
@@ -66,6 +88,7 @@ export const useToggleUsuarioEstadoMutation = () => {
       activar ? usuariosApi.activar(id) : usuariosApi.desactivar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: usuarioKeys.all });
+      queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 };

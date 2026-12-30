@@ -59,7 +59,12 @@ export const UsuariosPage = () => {
     {
       key: "estado",
       header: "Estado",
-      cell: (row) => <StatusBadge active={row.activo} />,
+      cell: (row) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusBadge active={row.activo} />
+          {row.tienePin && <Badge variant="outline">PIN</Badge>}
+        </div>
+      ),
     },
     {
       key: "creadoEn",

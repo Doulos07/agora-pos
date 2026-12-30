@@ -3,6 +3,7 @@ import type {
   ActualizarUsuarioRequest,
   CambiarPasswordRequest,
   CrearUsuarioRequest,
+  EstablecerPinRequest,
   UsuarioResponse,
 } from "../types/auth.types";
 
@@ -45,6 +46,13 @@ const cambiarPassword = async (
   await httpClient.patch(`${BASE_URL}/${id}/password`, payload);
 };
 
+const establecerPin = async (
+  id: number,
+  payload: EstablecerPinRequest,
+): Promise<void> => {
+  await httpClient.put(`${BASE_URL}/${id}/pin`, payload);
+};
+
 const activar = async (id: number): Promise<void> => {
   await httpClient.patch(`${BASE_URL}/${id}/activar`);
 };
@@ -59,6 +67,7 @@ export const usuariosApi = {
   crear,
   editar,
   cambiarPassword,
+  establecerPin,
   activar,
   desactivar,
 };

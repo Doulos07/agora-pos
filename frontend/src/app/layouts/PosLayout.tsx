@@ -1,12 +1,19 @@
 import { cn } from "cn";
-import { LayoutDashboard, LogOut, ShoppingCart } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, ShoppingCart } from "lucide-react";
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Can, useLogoutMutation, useMeQuery } from "@/features/auth";
+import {
+  CambiarUsuarioPinModal,
+  Can,
+  useLogoutMutation,
+  useMeQuery,
+} from "@/features/auth";
 import { ThemeToggle } from "@/shared/components/ThemeToggle";
 import { Button } from "@/shared/components/ui/button";
 
 export const PosLayout = () => {
   const navigate = useNavigate();
+  const [pinModalOpen, setPinModalOpen] = useState(false);
   const { data: usuario } = useMeQuery();
   const logoutMutation = useLogoutMutation();
 
@@ -81,6 +88,15 @@ export const PosLayout = () => {
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setPinModalOpen(true)}
+          >
+            <KeyRound />
+            <span className="hidden md:inline">Cambiar (PIN)</span>
+          </Button>
+          <Button
             render={<NavLink to="/admin" />}
             nativeButton={false}
             variant="outline"
@@ -114,6 +130,11 @@ export const PosLayout = () => {
       <main className="flex-1 p-3 md:p-4">
         <Outlet />
       </main>
+
+      <CambiarUsuarioPinModal
+        open={pinModalOpen}
+        onOpenChange={setPinModalOpen}
+      />
     </div>
   );
 };

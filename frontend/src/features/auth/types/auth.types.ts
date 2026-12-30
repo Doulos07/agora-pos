@@ -10,6 +10,21 @@ export interface RefreshTokenRequest {
   refreshToken: string;
 }
 
+export interface LoginPinRequest {
+  usuarioId: number;
+  pin: string;
+  refreshToken?: string | null;
+}
+
+export interface EstablecerPinRequest {
+  pin: string;
+}
+
+export interface OperadorPinResponse {
+  id: number;
+  nombreCompleto: string;
+}
+
 // ========== Auth Response ==========
 interface DatosCompartidos {
   nombreCompleto: string;
@@ -34,6 +49,7 @@ export interface UsuarioResponse {
   nombreCompleto: string;
   email: string;
   activo: boolean;
+  tienePin?: boolean;
   creadoEn: string;
   actualizadoEn: string;
   roles: string[];
