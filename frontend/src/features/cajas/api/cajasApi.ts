@@ -9,6 +9,7 @@ import type {
   CrearMedioPagoRequest,
   CrearSesionCajaRequest,
   MedioPagoResponse,
+  MovimientoFondoFiltros,
   MovimientoFondoRequest,
   MovimientoFondoResponse,
   SesionCajaAdminResponse,
@@ -149,7 +150,17 @@ const listarSesionesAdmin = async (
   return data;
 };
 
-// Movimientos de fondo (solo POST)
+// Movimientos de fondo (inmutables: GET + POST)
+const listarMovimientosFondo = async (
+  filtros: MovimientoFondoFiltros = {},
+): Promise<MovimientoFondoResponse[]> => {
+  const { data } = await httpClient.get<MovimientoFondoResponse[]>(
+    MOVIMIENTOS_FONDO_URL,
+    { params: filtros },
+  );
+  return data;
+};
+
 const registrarMovimientoFondo = async (
   payload: MovimientoFondoRequest,
 ): Promise<MovimientoFondoResponse> => {
@@ -176,5 +187,6 @@ export const cajasApi = {
   abrirSesion,
   cerrarSesion,
   listarSesionesAdmin,
+  listarMovimientosFondo,
   registrarMovimientoFondo,
 };

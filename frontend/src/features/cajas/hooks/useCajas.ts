@@ -6,6 +6,7 @@ import type {
   CrearCajaRequest,
   CrearMedioPagoRequest,
   CrearSesionCajaRequest,
+  MovimientoFondoFiltros,
   MovimientoFondoRequest,
   SesionFiltros,
 } from "../types/cajas.types";
@@ -16,6 +17,8 @@ export const cajasKeys = {
   miSesion: () => ["sesiones-caja", "activa"] as const,
   sesionesAdmin: (filtros: SesionFiltros = {}) =>
     ["sesiones-caja", "admin", filtros] as const,
+  movimientosFondo: (filtros: MovimientoFondoFiltros = {}) =>
+    ["movimientos-fondo", filtros] as const,
 };
 
 export const useCajasQuery = () =>
@@ -130,10 +133,24 @@ export const useCerrarSesionMutation = () => {
   });
 };
 
-export const useSesionesAdminQuery = (filtros: SesionFiltros = {}) =>
+export const useSesionesAdminQuery = (
+  filtros: SesionFiltros = {},
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: cajasKeys.sesionesAdmin(filtros),
     queryFn: () => cajasApi.listarSesionesAdmin(filtros),
+    enabled: options?.enabled ?? true,
+  });
+
+export const useMovimientosFondoQuery = (
+  filtros: MovimientoFondoFiltros = {},
+  options?: { enabled?: boolean },
+) =>
+  useQuery({
+    queryKey: cajasKeys.movimientosFondo(filtros),
+    queryFn: () => cajasApi.listarMovimientosFondo(filtros),
+    enabled: options?.enabled ?? true,
   });
 
 export const useRegistrarMovimientoFondoMutation = () => {
@@ -142,6 +159,7 @@ export const useRegistrarMovimientoFondoMutation = () => {
     mutationFn: (payload: MovimientoFondoRequest) =>
       cajasApi.registrarMovimientoFondo(payload),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["movimientos-fondo"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
       qc.invalidateQueries({ queryKey: cajasKeys.cajas });
       qc.invalidateQueries({ queryKey: ["contabilidad"] });

@@ -109,6 +109,13 @@ export interface SesionFiltros {
   hasta?: string;
 }
 
+export interface MovimientoFondoFiltros {
+  desde?: string;
+  hasta?: string;
+  tipo?: TipoMovimientoFondo;
+  cuentaFondoId?: number;
+}
+
 export interface MovimientoFondoRequest {
   idempotencyKey: string;
   tipo: TipoMovimientoFondo;

@@ -19,6 +19,7 @@ import {
 import { Input, Label, Select, Textarea } from "@/shared/components/ui/input";
 import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
 import { formatCurrency } from "@/shared/utils/formatters";
+import { MovimientosFondoHistorial } from "../components/MovimientosFondoHistorial";
 import { useRegistrarMovimientoFondoMutation } from "../hooks/useCajas";
 import {
   movimientoFondoSchema,
@@ -99,7 +100,7 @@ export const MovimientosFondoPage = () => {
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Movimientos de fondo"
         description="Registrá transferencias, aportes, ingresos, retiros o gastos menores."
@@ -110,7 +111,7 @@ export const MovimientosFondoPage = () => {
           <CardTitle>Nuevo movimiento</CardTitle>
           <CardDescription>
             {canManageContabilidad
-              ? "El historial de movimientos se consulta en el Libro Diario y Libro Mayor."
+              ? "El historial de movimientos se consulta abajo o en el Libro Diario y Libro Mayor."
               : "Tu rol puede registrar transferencias vinculadas a una caja física abierta."}
           </CardDescription>
         </CardHeader>
@@ -119,7 +120,7 @@ export const MovimientosFondoPage = () => {
             onSubmit={form.handleSubmit(onSubmit)}
             noValidate
             autoComplete="off"
-            className="flex flex-col gap-4"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
             <div className="flex flex-col gap-1">
               <Label htmlFor="mf-tipo">Tipo de movimiento</Label>
@@ -226,7 +227,7 @@ export const MovimientosFondoPage = () => {
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 md:col-span-2">
               <Label htmlFor="mf-motivo">Motivo</Label>
               <Textarea
                 id="mf-motivo"
@@ -240,7 +241,7 @@ export const MovimientosFondoPage = () => {
               )}
             </div>
 
-            <div className="flex justify-end border-t border-border pt-4">
+            <div className="flex justify-end border-t border-border pt-4 md:col-span-2">
               <Button type="submit" disabled={registrarMutation.isPending}>
                 {registrarMutation.isPending
                   ? "Registrando..."
@@ -250,6 +251,11 @@ export const MovimientosFondoPage = () => {
           </form>
         </CardContent>
       </Card>
+
+      <MovimientosFondoHistorial
+        fondos={fondos}
+        canSeeContrapartida={canManageContabilidad}
+      />
     </section>
   );
 };

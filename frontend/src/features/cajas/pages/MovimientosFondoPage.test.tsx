@@ -40,6 +40,20 @@ describe("MovimientosFondoPage (RBAC)", () => {
         cuentasContableCalled = true;
         return HttpResponse.json({ status: 403, message: "Forbidden" }, { status: 403 });
       }),
+      http.get(`${API}/movimientos-fondo`, () => HttpResponse.json([])),
+      http.get(`${API}/configuracion`, () =>
+        HttpResponse.json({
+          id: 1,
+          nombreFantasia: "Ágora",
+          razonSocial: null,
+          cuit: null,
+          direccion: null,
+          telefono: null,
+          zonaHoraria: "America/Argentina/Buenos_Aires",
+          limiteCreditoDefault: 10000,
+          permiteStockNegativo: false,
+        }),
+      ),
     );
 
     renderWithProviders(<MovimientosFondoPage />, {
