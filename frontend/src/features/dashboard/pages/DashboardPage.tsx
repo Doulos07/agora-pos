@@ -11,8 +11,12 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import {
+  AlertasReposicionWidget,
   FondosWidget,
+  MiniRubrosChartWidget,
   ReposicionWidget,
+  TurnosAbiertosWidget,
+  UltimasVentasWidget,
   VentasMesWidget,
 } from "../components/DashboardWidgets";
 
@@ -30,6 +34,9 @@ export const DashboardPage = () => {
   const canSeeLiquidacion = usePermission({
     anyPermission: ["contabilidad:gestionar", "cajas:auditar"],
   });
+  const canSeeVentas = usePermission({ permission: "ventas:ver" });
+  const canAuditarCajas = usePermission({ permission: "cajas:auditar" });
+  const canCompras = usePermission({ permission: "compras:gestionar" });
 
   return (
     <section className="flex flex-col gap-6">
@@ -50,6 +57,13 @@ export const DashboardPage = () => {
         {canSeeLiquidacion && <VentasMesWidget />}
         {canSeeReposicion && <ReposicionWidget />}
         {canSeeFondos && <FondosWidget />}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {canSeeLiquidacion && <MiniRubrosChartWidget />}
+        {canSeeVentas && <UltimasVentasWidget />}
+        {canSeeReposicion && <AlertasReposicionWidget canCompra={canCompras} />}
+        {canAuditarCajas && <TurnosAbiertosWidget />}
       </div>
 
       <Card>
