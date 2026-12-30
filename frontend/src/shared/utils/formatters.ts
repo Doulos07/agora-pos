@@ -8,6 +8,19 @@ const currencyFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 2,
 });
 
+const compactCurrencyFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
+  style: "currency",
+  currency: "ARS",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+const percentFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 /**
  * Formatea un importe en formato `es-AR` (ej. `$ 1.234,50`).
  */
@@ -17,6 +30,26 @@ export const formatCurrency = (value: number | string): string => {
     return currencyFormatter.format(0);
   }
   return currencyFormatter.format(numericValue);
+};
+
+/**
+ * Formatea un importe compacto para ejes de gráficos (ej. `$ 12,5 mil`).
+ */
+export const formatCompactCurrency = (value: number): string => {
+  if (!Number.isFinite(value)) {
+    return compactCurrencyFormatter.format(0);
+  }
+  return compactCurrencyFormatter.format(value);
+};
+
+/**
+ * Formatea una proporción (0–1) como porcentaje `es-AR` (ej. `35,2 %`).
+ */
+export const formatPercent = (ratio: number): string => {
+  if (!Number.isFinite(ratio)) {
+    return percentFormatter.format(0);
+  }
+  return percentFormatter.format(ratio);
 };
 
 /**
