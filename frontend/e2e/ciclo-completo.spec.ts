@@ -68,7 +68,7 @@ test.describe("Ciclo operativo completo (DB aislada)", () => {
       .first()
       .click();
     const dialog = page.getByRole("dialog");
-    await dialog.locator("input[type='number']").first().fill("1");
+    await dialog.getByLabel(/^Devolver /).first().fill("1");
     const mpSelect = dialog.getByLabel("Medio de pago de reintegro");
     const efectivoOpt = await mpSelect
       .locator("option")

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useMediosPagoQuery, useMiSesionActivaQuery } from "@/features/cajas";
 import { toastApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
 import { FormField } from "@/shared/components/FormField";
 import { Input, Select } from "@/shared/components/ui/input";
@@ -124,16 +125,14 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                         {item.cantidad}
                       </td>
                       <td className="px-3 py-2">
-                        <Input
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          max={item.cantidad}
+                        <DecimalInput
+                          maxDecimals={3}
+                          aria-label={`Devolver ${item.descripcion}`}
                           value={cantidades[itemId] ?? ""}
-                          onChange={(event) =>
+                          onValueChange={(_numeric, normalized) =>
                             setCantidades((prev) => ({
                               ...prev,
-                              [itemId]: event.target.value,
+                              [itemId]: normalized,
                             }))
                           }
                           className="h-7 text-right font-mono"

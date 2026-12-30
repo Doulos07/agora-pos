@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from "lucide-react";
 import type { MedioPagoResponse } from "@/features/cajas";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormField } from "@/shared/components/FormField";
 import { Button } from "@/shared/components/ui/button";
-import { Input, Select } from "@/shared/components/ui/input";
+import { Select } from "@/shared/components/ui/input";
 import { Modal } from "@/shared/components/ui/modal";
 import { formatCurrency } from "@/shared/utils/formatters";
 import type { PaymentLine } from "../hooks/usePosCarrito";
@@ -93,15 +94,13 @@ export const PanelCobroModal = ({
                 </option>
               ))}
             </Select>
-            <Input
-              type="number"
-              step="0.01"
-              min="0.01"
+            <DecimalInput
+              maxDecimals={2}
               aria-label="Monto base"
               value={pago.montoBase}
-              onChange={(event) =>
+              onValueChange={(numeric) =>
                 onUpdatePago(pago.uid, {
-                  montoBase: Number(event.target.value),
+                  montoBase: numeric ?? 0,
                 })
               }
               className="w-32 text-right font-mono"
@@ -180,12 +179,13 @@ export const PanelCobroModal = ({
               htmlFor="pos-efectivo-recibido"
               label="Efectivo recibido (vuelto)"
             >
-              <Input
+              <DecimalInput
                 id="pos-efectivo-recibido"
-                type="number"
-                step="0.01"
+                maxDecimals={2}
                 value={efectivoRecibido}
-                onChange={(event) => onEfectivoRecibidoChange(event.target.value)}
+                onValueChange={(_numeric, normalized) =>
+                  onEfectivoRecibidoChange(normalized)
+                }
               />
             </FormField>
             <div className="rounded-lg border border-border bg-background p-2 text-right">

@@ -1,5 +1,6 @@
 import { RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
 import { ProductoThumb } from "@/features/catalogo";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -8,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { Input } from "@/shared/components/ui/input";
 import { formatCurrency } from "@/shared/utils/formatters";
 import type { CartLine } from "../hooks/usePosCarrito";
 import type { SimularVentaResponse } from "../types/ventas.types";
@@ -89,15 +89,15 @@ export const CarritoPosTable = ({
                       </div>
                     </td>
                     <td className="px-4 py-2.5">
-                      <Input
-                        type="number"
-                        step="0.001"
-                        min="0.001"
+                      <DecimalInput
+                        maxDecimals={3}
                         aria-label={`Cantidad ${line.descripcion}`}
                         value={line.cantidad}
-                        onChange={(event) =>
-                          onUpdateCantidad(line.uid, Number(event.target.value))
-                        }
+                        onValueChange={(numeric) => {
+                          if (numeric !== null && numeric > 0) {
+                            onUpdateCantidad(line.uid, numeric);
+                          }
+                        }}
                         className="h-8 text-right font-mono"
                       />
                     </td>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { RubroResponse } from "@/features/catalogo";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormField } from "@/shared/components/FormField";
 import { Button } from "@/shared/components/ui/button";
 import { Input, Select } from "@/shared/components/ui/input";
@@ -83,21 +84,19 @@ export const ItemLibreModal = ({
         </FormField>
         <div className="grid grid-cols-2 gap-3">
           <FormField htmlFor="libre-cant" label="Cantidad">
-            <Input
+            <DecimalInput
               id="libre-cant"
-              type="number"
-              step="0.001"
+              maxDecimals={3}
               value={cantidad}
-              onChange={(event) => setCantidad(event.target.value)}
+              onValueChange={(_num, normalized) => setCantidad(normalized)}
             />
           </FormField>
           <FormField htmlFor="libre-precio" label="Precio unitario">
-            <Input
+            <DecimalInput
               id="libre-precio"
-              type="number"
-              step="0.01"
+              maxDecimals={2}
               value={precio}
-              onChange={(event) => setPrecio(event.target.value)}
+              onValueChange={(_num, normalized) => setPrecio(normalized)}
             />
           </FormField>
         </div>

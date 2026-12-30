@@ -367,7 +367,7 @@ describe("PosPage (CU-VEN-04 simulación, vuelto y conservación ante 409)", () 
     expect(await screen.findByText("Yerba Mate 1kg")).toBeInTheDocument();
 
     // Cambia cantidad rápidamente mientras la primera simulación aún no volvió
-    const qtyInput = screen.getByRole("spinbutton");
+    const qtyInput = screen.getByLabelText("Cantidad Yerba Mate 1kg");
     fireEvent.change(qtyInput, { target: { value: "2" } });
 
     // Debe prevalecer el total más nuevo (2 x 2500 = 5000), nunca 2500
@@ -376,5 +376,15 @@ describe("PosPage (CU-VEN-04 simulación, vuelto y conservación ante 409)", () 
     ).toBeGreaterThan(0);
     await new Promise((resolve) => setTimeout(resolve, 180));
     expect(screen.getAllByText(/\$\s*5\.000,00/).length).toBeGreaterThan(0);
+
+    // Acepta tanto punto (teclado numérico) como coma como separador decimal
+    fireEvent.change(qtyInput, { target: { value: "1.5" } });
+    expect(
+      (await screen.findAllByText(/\$\s*3\.750,00/)).length,
+    ).toBeGreaterThan(0);
+    fireEvent.change(qtyInput, { target: { value: "1,2" } });
+    expect(
+      (await screen.findAllByText(/\$\s*3\.000,00/)).length,
+    ).toBeGreaterThan(0);
   });
 });
