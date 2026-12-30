@@ -6,10 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (Spring Boot + PostgreSQL)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -45,6 +50,7 @@ jobs:
   frontend:
     name: Frontend (typecheck, lint, unit tests, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -72,6 +78,7 @@ jobs:
   e2e:
     name: E2E (Playwright + Backend real)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [backend, frontend]
     services:
       postgres:
