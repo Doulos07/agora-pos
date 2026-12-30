@@ -55,13 +55,17 @@ test.describe("Vistas operativas de SUPERVISOR", () => {
     expect(histBox).not.toBeNull();
     expect(Math.abs((formBox?.width ?? 0) - (histBox?.width ?? 0))).toBeLessThanOrEqual(2);
 
-    // Devoluciones sin gráfico engañoso de "Impacto por motivo"
+    // Devoluciones con gráfico normalizado "Impacto por categoría"
     await page.goto("/admin/devoluciones");
     await expect(
       page.getByRole("heading", { name: "Devoluciones" }),
     ).toBeVisible();
     await expect(page.getByText("Reintegro promedio")).toBeVisible();
     await expect(page.getByText("Impacto por motivo")).toHaveCount(0);
+    await expect(page.getByLabel("Categoría", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Impacto por categoría" }),
+    ).toBeVisible();
 
     // Liquidación Simple <-> Contable
     await page.goto("/admin/reportes/liquidacion-rubros");
