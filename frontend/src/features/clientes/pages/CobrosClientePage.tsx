@@ -28,6 +28,12 @@ import {
   type CobroClienteFormValues,
 } from "../schemas/clientes.schema";
 
+const formatSaldoCliente = (saldo: number): string => {
+  if (saldo < 0) return `A favor ${formatCurrency(Math.abs(saldo))}`;
+  if (saldo > 0) return `Debe ${formatCurrency(saldo)}`;
+  return `Al día (${formatCurrency(0)})`;
+};
+
 export const CobrosClientePage = () => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
   const [clienteFiltro, setClienteFiltro] = useState("");
@@ -64,7 +70,18 @@ export const CobrosClientePage = () => {
     control: form.control,
     name: "clienteId",
   });
+  const selectedFormaPago = useWatch({
+    control: form.control,
+    name: "formaPago",
+  });
   const watchedMonto = useWatch({ control: form.control, name: "monto" });
+  const fondosCompatibles = useMemo(
+    () =>
+      selectedFormaPago === "EFECTIVO"
+        ? fondos.filter((f) => f.tipo === "EFECTIVO")
+        : fondos.filter((f) => f.tipo !== "EFECTIVO"),
+    [fondos, selectedFormaPago],
+  );
   const clienteSeleccionado = clientes.find(
     (c) => String(c.id) === selectedClienteId,
   );
@@ -87,7 +104,7 @@ export const CobrosClientePage = () => {
       {
         onSuccess: (res) => {
           toast.success(
-            `Cobro #${res.id} registrado. Saldo resultante: ${formatCurrency(res.saldoClienteResultante)}`,
+            `Cobro #${res.id} registrado. Saldo resultante: ${formatSaldoCliente(res.saldoClienteResultante)}`,
           );
           rotateKey();
           setConfirmExcessValues(null);
@@ -122,14 +139,14 @@ export const CobrosClientePage = () => {
     <section className="mx-auto flex w-full max-w-xl flex-col gap-5">
       <PageHeader
         title="Cobro de cuenta corriente"
-        description="Registrá pagos de fiado (inmutables con idempotencia RN-SEG-07)."
+        description="Registrá pagos de cuenta corriente."
       />
 
       <Card>
         <CardHeader>
           <CardTitle>Registrar cobro</CardTitle>
           <CardDescription>
-            Si el cobro es en efectivo, requiere tu sesión de caja abierta (RN-FIA-04).
+            Si el cobro es en efectivo, necesitás tener un turno de caja abierto.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -187,8 +204,8 @@ export const CobrosClientePage = () => {
                 </option>
                 {clientesFiltrados.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.nombreCompleto} — DNI {c.dni} — Saldo:{" "}
-                    {formatCurrency(c.saldo)}
+                    {c.nombreCompleto} — DNI {c.dni} —{" "}
+                    {formatSaldoCliente(c.saldo)}
                   </option>
                 ))}
               </Select>
@@ -207,7 +224,7 @@ export const CobrosClientePage = () => {
                 </span>{" "}
                 · Saldo actual:{" "}
                 <span className="font-mono font-semibold">
-                  {formatCurrency(clienteSeleccionado.saldo)}
+                  {formatSaldoCliente(clienteSeleccionado.saldo)}
                 </span>{" "}
                 · Límite:{" "}
                 <span className="font-mono">
@@ -219,7 +236,16 @@ export const CobrosClientePage = () => {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <Label htmlFor="cobro-forma">Forma de pago</Label>
-                <Select id="cobro-forma" {...form.register("formaPago")}>
+                <Select
+                  id="cobro-forma"
+                  {...form.register("formaPago", {
+                    onChange: () => {
+                      form.setValue("cuentaFondoId", "", {
+                        shouldValidate: false,
+                      });
+                    },
+                  })}
+                >
                   {FORMAS_PAGO_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
@@ -230,8 +256,12 @@ export const CobrosClientePage = () => {
               <div className="flex flex-col gap-1">
                 <Label htmlFor="cobro-fondo">Cuenta de fondo destino</Label>
                 <Select id="cobro-fondo" {...form.register("cuentaFondoId")}>
-                  <option value="">Seleccionar fondo...</option>
-                  {fondos.map((f) => (
+                  <option value="">
+                    {fondosCompatibles.length === 0
+                      ? "Sin fondos compatibles"
+                      : "Seleccionar fondo..."}
+                  </option>
+                  {fondosCompatibles.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.nombre} ({f.tipo})
                     </option>
@@ -294,7 +324,7 @@ export const CobrosClientePage = () => {
         title="Saldo a favor del cliente"
         description={
           clienteSeleccionado && confirmExcessValues
-            ? `El monto (${formatCurrency(confirmExcessValues.monto)}) supera la deuda actual (${formatCurrency(clienteSeleccionado.saldo)}). El cliente quedará con saldo a favor de ${formatCurrency(confirmExcessValues.monto - clienteSeleccionado.saldo)}. ¿Confirmás el cobro?`
+            ? `El monto (${formatCurrency(confirmExcessValues.monto)}) supera la deuda actual (${formatSaldoCliente(clienteSeleccionado.saldo)}). El cliente quedará con saldo a favor de ${formatCurrency(confirmExcessValues.monto - clienteSeleccionado.saldo)}. ¿Confirmás el cobro?`
             : ""
         }
         confirmLabel="Confirmar cobro"

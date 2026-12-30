@@ -70,7 +70,11 @@ export const ClientesPage = () => {
             row.saldo > 0 ? "warning" : row.saldo < 0 ? "success" : "secondary"
           }
         >
-          {formatCurrency(row.saldo)}
+          {row.saldo < 0
+            ? `A favor ${formatCurrency(Math.abs(row.saldo))}`
+            : row.saldo > 0
+              ? `Debe ${formatCurrency(row.saldo)}`
+              : formatCurrency(0)}
         </Badge>
       ),
     },

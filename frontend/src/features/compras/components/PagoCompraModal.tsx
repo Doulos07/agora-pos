@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useMemo } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
 import { useCuentasFondoQuery } from "@/features/contabilidad";
@@ -36,6 +37,18 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
       comprobantePago: "",
     },
   });
+
+  const selectedFormaPago = useWatch({
+    control: form.control,
+    name: "formaPago",
+  });
+  const fondosCompatibles = useMemo(
+    () =>
+      selectedFormaPago === "EFECTIVO"
+        ? fondos.filter((f) => f.tipo === "EFECTIVO")
+        : fondos.filter((f) => f.tipo !== "EFECTIVO"),
+    [fondos, selectedFormaPago],
+  );
 
   const onSubmit = (values: RegistrarCompraPagoFormValues) => {
     if (!compra) return;
@@ -90,8 +103,12 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
           error={form.formState.errors.cuentaFondoId?.message}
         >
           <Select id="cp-fondo" {...form.register("cuentaFondoId")}>
-            <option value="">Seleccionar fondo...</option>
-            {fondos.map((f) => (
+            <option value="">
+              {fondosCompatibles.length === 0
+                ? "Sin fondos compatibles"
+                : "Seleccionar fondo..."}
+            </option>
+            {fondosCompatibles.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nombre}
                 {f.saldoActual !== null
@@ -102,7 +119,14 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
           </Select>
         </FormField>
         <FormField htmlFor="cp-forma" label="Forma de pago">
-          <Select id="cp-forma" {...form.register("formaPago")}>
+          <Select
+            id="cp-forma"
+            {...form.register("formaPago", {
+              onChange: () => {
+                form.setValue("cuentaFondoId", "", { shouldValidate: false });
+              },
+            })}
+          >
             {FORMAS_PAGO_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
