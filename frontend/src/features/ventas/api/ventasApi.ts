@@ -41,10 +41,12 @@ const obtener = async (id: number): Promise<VentaResponse> => {
 
 const simular = async (
   payload: SimularVentaRequest,
+  signal?: AbortSignal,
 ): Promise<SimularVentaResponse> => {
   const { data } = await httpClient.post<SimularVentaResponse>(
     `${VENTAS_URL}/simular`,
     payload,
+    { signal },
   );
   return data;
 };

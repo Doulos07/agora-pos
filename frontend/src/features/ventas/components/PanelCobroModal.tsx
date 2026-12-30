@@ -24,6 +24,7 @@ interface PanelCobroModalProps {
   onEfectivoRecibidoChange: (val: string) => void;
   vuelto: number;
   loading: boolean;
+  confirmDisabled?: boolean;
   onAddPago: () => void;
   onUpdatePago: (uid: string, patch: Partial<PaymentLine>) => void;
   onRemovePago: (uid: string) => void;
@@ -44,6 +45,7 @@ export const PanelCobroModal = ({
   onEfectivoRecibidoChange,
   vuelto,
   loading,
+  confirmDisabled = false,
   onAddPago,
   onUpdatePago,
   onRemovePago,
@@ -224,7 +226,10 @@ export const PanelCobroModal = ({
         <Button variant="outline" onClick={() => onOpenChange(false)}>
           Cancelar
         </Button>
-        <Button disabled={!pagosCubrenSubtotal || loading} onClick={onConfirm}>
+        <Button
+          disabled={!pagosCubrenSubtotal || loading || confirmDisabled}
+          onClick={onConfirm}
+        >
           {loading ? "Confirmando..." : "Confirmar venta"}
         </Button>
       </div>

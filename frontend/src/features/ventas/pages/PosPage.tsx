@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { useBarcodeScanner } from "@/shared/hooks/useBarcodeScanner";
+import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 import { CarritoPosTable } from "../components/CarritoPosTable";
 import { ItemLibreModal } from "../components/ItemLibreModal";
 import { PanelCobroModal } from "../components/PanelCobroModal";
@@ -30,6 +31,7 @@ export const PosPage = () => {
   const canOmitirAjuste = usePermission({
     anyPermission: ["cajas:gestionar", "ventas:anular"],
   });
+  const isOnline = useOnlineStatus();
   const scanInputRef = useRef<HTMLInputElement>(null);
 
   const { data: sesionActiva, isLoading: loadingSesion } =
@@ -77,8 +79,16 @@ export const PosPage = () => {
   });
 
   const handleConfirmarVenta = () => {
+    if (!isOnline) {
+      toast.error("Sin conexión. Verificá la red antes de confirmar la venta.");
+      return;
+    }
     if (!sesionActiva) {
       toast.error("Necesitás abrir un turno de caja antes de confirmar.");
+      return;
+    }
+    if (pos.simError || !pos.simulacion) {
+      toast.error("No se pudo recalcular el ticket. Reintentá en un momento.");
       return;
     }
     if (!pos.pagosCubrenSubtotal) {
@@ -164,7 +174,13 @@ export const PosPage = () => {
         clienteId={clienteId}
         onClienteChange={setClienteId}
         simulacion={pos.simulacion}
-        canCobrar={pos.cart.length > 0 && Boolean(pos.simulacion) && !pos.simulating}
+        canCobrar={
+          isOnline &&
+          pos.cart.length > 0 &&
+          Boolean(pos.simulacion) &&
+          !pos.simulating &&
+          !pos.simError
+        }
         onCobrar={openCobroModal}
       />
 
@@ -189,6 +205,7 @@ export const PosPage = () => {
         onEfectivoRecibidoChange={pos.setEfectivoRecibido}
         vuelto={pos.vuelto}
         loading={crearVentaMutation.isPending || pos.simulating}
+        confirmDisabled={!isOnline || pos.simError}
         onAddPago={pos.addPago}
         onUpdatePago={pos.updatePago}
         onRemovePago={pos.removePago}
