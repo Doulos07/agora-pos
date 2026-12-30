@@ -7,6 +7,7 @@ import com.doulos.agora_pos.caja.entity.MovimientoFondo;
 import com.doulos.agora_pos.caja.entity.SesionCaja;
 import com.doulos.agora_pos.caja.entity.enums.TipoMovimientoFondo;
 import com.doulos.agora_pos.caja.repository.MovimientoFondoRepository;
+import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
 import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
@@ -21,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -33,6 +38,34 @@ public class MovimientoFondoService {
     private final CuentaFondoService cuentaFondoService;
     private final CuentaContableService cuentaContableService;
     private final AsientoContableService asientoContableService;
+    private final ConfiguracionLocalService configuracionLocalService;
+
+    @Transactional(readOnly = true)
+    public List<MovimientoFondoResponse> listar(
+            LocalDate desde,
+            LocalDate hasta,
+            TipoMovimientoFondo tipo,
+            Long cuentaFondoId,
+            boolean incluirContrapartida
+    ) {
+        ZoneId zone = configuracionLocalService.obtenerZonaHoraria();
+        LocalDate fechaHasta = (hasta != null) ? hasta : LocalDate.now(zone);
+        LocalDate fechaDesde = (desde != null) ? desde : fechaHasta.minusDays(29);
+        if (fechaDesde.isAfter(fechaHasta)) {
+            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
+        OffsetDateTime desdeUtc = fechaDesde.atStartOfDay(zone).toOffsetDateTime();
+        OffsetDateTime hastaUtc = fechaHasta.plusDays(1).atStartOfDay(zone).minusNanos(1).toOffsetDateTime();
+
+        return movimientoFondoRepository.findByFechaBetweenOrderByFechaDesc(desdeUtc, hastaUtc).stream()
+                .filter(m -> tipo == null || m.getTipo() == tipo)
+                .filter(m -> cuentaFondoId == null
+                        || (m.getCuentaFondoOrigen() != null && cuentaFondoId.equals(m.getCuentaFondoOrigen().getId()))
+                        || (m.getCuentaFondoDestino() != null && cuentaFondoId.equals(m.getCuentaFondoDestino().getId())))
+                .map(MovimientoFondoResponse::fromEntity)
+                .map(res -> incluirContrapartida ? res : res.sinContrapartida())
+                .toList();
+    }
 
     @Transactional
     public MovimientoFondoResponse registrarMovimiento(MovimientoFondoRequest dto, Usuario usuario) {

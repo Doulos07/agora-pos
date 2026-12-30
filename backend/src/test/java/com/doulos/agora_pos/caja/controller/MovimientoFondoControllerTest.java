@@ -30,6 +30,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,6 +60,23 @@ class MovimientoFondoControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("GET /api/movimientos-fondo: lista movimientos filtrados y responde 200")
+    void listar_devuelve200() throws Exception {
+        UUID key = UUID.randomUUID();
+        MovimientoFondoResponse resp = new MovimientoFondoResponse(
+                10L, key, TipoMovimientoFondo.TRANSFERENCIA, 1L, "Caja 1", 2L, "Caja Fuerte",
+                null, null, null, 5L, 1L, "Supervisor",
+                new BigDecimal("500.00"), "Pase a caja fuerte", OffsetDateTime.now(ZoneOffset.UTC)
+        );
+        when(service.listar(any(), any(), any(), any(), eq(false))).thenReturn(List.of(resp));
+
+        mockMvc.perform(get("/api/movimientos-fondo").param("tipo", "TRANSFERENCIA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipo").value("TRANSFERENCIA"))
+                .andExpect(jsonPath("$[0].monto").value(500.00));
     }
 
     @Test

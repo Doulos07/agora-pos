@@ -52,4 +52,25 @@ public record MovimientoFondoResponse(
                 m.getFecha()
         );
     }
+
+    public MovimientoFondoResponse sinContrapartida() {
+        return new MovimientoFondoResponse(
+                id,
+                idempotencyKey,
+                tipo,
+                cuentaOrigenId,
+                cuentaOrigenNombre,
+                cuentaDestinoId,
+                cuentaDestinoNombre,
+                null,
+                null,
+                null,
+                sesionCajaId,
+                usuarioId,
+                usuarioNombre,
+                monto,
+                motivo,
+                fecha
+        );
+    }
 }
