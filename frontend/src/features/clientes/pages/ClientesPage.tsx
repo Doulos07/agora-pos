@@ -1,4 +1,4 @@
-import { Banknote, History, Pencil, Plus, Power, PowerOff } from "lucide-react";
+import { Banknote, Download, History, Pencil, Plus, Power, PowerOff } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { exportToCsv } from "@/shared/utils/csvExport";
 import { formatCurrency } from "@/shared/utils/formatters";
 import { ClienteModal } from "../components/ClienteModal";
 import { HistorialCobrosModal } from "../components/HistorialCobrosModal";
@@ -157,6 +158,22 @@ export const ClientesPage = () => {
     },
   ];
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      "clientes.csv",
+      [
+        { header: "DNI", value: (r) => r.dni },
+        { header: "Nombre", value: (r) => r.nombreCompleto },
+        { header: "Teléfono", value: (r) => r.telefono ?? "" },
+        { header: "Saldo CC", value: (r) => r.saldo },
+        { header: "Límite crédito", value: (r) => r.limiteCredito },
+        { header: "Crédito disponible", value: (r) => r.creditoDisponible },
+        { header: "Estado", value: (r) => (r.activo ? "Activo" : "Inactivo") },
+      ],
+      clientes,
+    );
+  };
+
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
@@ -164,6 +181,17 @@ export const ClientesPage = () => {
         description="Padrón de clientes, límites de crédito y estado de cuenta corriente."
         actions={
           <>
+            <Can anyPermission={["clientes:gestionar", "clientes:cobrar"]}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clientes.length === 0}
+                onClick={handleExportCsv}
+              >
+                <Download />
+                Exportar CSV
+              </Button>
+            </Can>
             <Can anyPermission={["clientes:cobrar", "clientes:gestionar"]}>
               <Button render={<Link to="/pos/cobros" />} nativeButton={false} variant="outline">
                 <Banknote />

@@ -1,6 +1,6 @@
-import { AlertTriangle, MinusCircle, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, Download, MinusCircle, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
-import { Can } from "@/features/auth";
+import { Can, usePermission } from "@/features/auth";
 import {
   useProductosQuery,
   useReposicionQuery,
@@ -13,6 +13,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Select } from "@/shared/components/ui/input";
+import { exportToCsv } from "@/shared/utils/csvExport";
 import { formatDateTime } from "@/shared/utils/formatters";
 import { AjusteModal } from "../components/AjusteModal";
 import { MermaModal } from "../components/MermaModal";
@@ -20,6 +21,9 @@ import { useKardexQuery } from "../hooks/useStock";
 import type { MovimientoStockResponse } from "../types/stock.types";
 
 export const StockPage = () => {
+  const canSeeCost = usePermission({
+    anyPermission: ["productos:gestionar", "compras:gestionar"],
+  });
   const [tab, setTab] = useState<"kardex" | "reposicion">("kardex");
   const [productoId, setProductoId] = useState<number | null>(null);
   const [mermaOpen, setMermaOpen] = useState(false);
@@ -99,22 +103,80 @@ export const StockPage = () => {
     },
   ];
 
+  const handleExportCsv = () => {
+    if (tab === "reposicion") {
+      exportToCsv(
+        "reposicion-stock.csv",
+        [
+          { header: "SKU", value: (r) => r.sku ?? "" },
+          { header: "Producto", value: (r) => r.nombre },
+          { header: "Categoría", value: (r) => r.categoriaNombre },
+          { header: "Rubro", value: (r) => r.rubroNombre },
+          { header: "Stock actual", value: (r) => r.stockActual },
+          { header: "Stock mínimo", value: (r) => r.stockMinimo },
+          { header: "Unidad", value: (r) => r.unidadMedida },
+          ...(canSeeCost
+            ? [
+                {
+                  header: "Costo unitario",
+                  value: (r: ProductoResponse) => r.precioCompra ?? "",
+                },
+              ]
+            : []),
+        ],
+        reposicion,
+      );
+      return;
+    }
+
+    const producto = productos.find((p) => p.id === productoId);
+    exportToCsv(
+      `kardex-${producto?.sku ?? productoId ?? "producto"}.csv`,
+      [
+        { header: "Fecha", value: (r) => formatDateTime(r.fecha) },
+        { header: "Tipo", value: (r) => r.tipo },
+        { header: "Dirección", value: (r) => r.direccion },
+        { header: "Cantidad", value: (r) => r.cantidad },
+        { header: "Motivo", value: (r) => r.motivo ?? "" },
+        { header: "Usuario", value: (r) => r.usuarioNombre },
+      ],
+      kardex,
+    );
+  };
+
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Stock y Kardex"
         description="Movimientos por producto, registro de mermas y ajustes, y alertas de reposición."
         actions={
-          <Can permission="productos:gestionar">
-            <Button variant="outline" onClick={() => setMermaOpen(true)}>
-              <MinusCircle />
-              Registrar merma
-            </Button>
-            <Button onClick={() => setAjusteOpen(true)}>
-              <SlidersHorizontal />
-              Registrar ajuste
-            </Button>
-          </Can>
+          <>
+            <Can anyPermission={["productos:gestionar", "compras:gestionar"]}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  tab === "reposicion"
+                    ? reposicion.length === 0
+                    : !productoId || kardex.length === 0
+                }
+                onClick={handleExportCsv}
+              >
+                <Download />
+                Exportar CSV
+              </Button>
+            </Can>
+            <Can permission="productos:gestionar">
+              <Button variant="outline" onClick={() => setMermaOpen(true)}>
+                <MinusCircle />
+                Registrar merma
+              </Button>
+              <Button onClick={() => setAjusteOpen(true)}>
+                <SlidersHorizontal />
+                Registrar ajuste
+              </Button>
+            </Can>
+          </>
         }
       />
 
