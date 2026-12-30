@@ -36,5 +36,5 @@ export const exportToCsv = <T>(
   anchor.href = url;
   anchor.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

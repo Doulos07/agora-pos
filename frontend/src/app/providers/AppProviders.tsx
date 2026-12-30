@@ -12,7 +12,7 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
     // TanStack Query
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="bottom-right" />
     </QueryClientProvider>
   );
 };

@@ -78,6 +78,16 @@ export const formatDate = (
   isoString: string,
   timeZone: string = DEFAULT_TIME_ZONE,
 ): string => {
+  // Evita que un LocalDate "YYYY-MM-DD" se parsee como medianoche UTC y retroceda un día en UTC-3
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoString)) {
+    const [y, m, d] = isoString.split("-").map(Number);
+    const localDate = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12));
+    return new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+      dateStyle: "short",
+      timeZone,
+    }).format(localDate);
+  }
+
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return isoString;

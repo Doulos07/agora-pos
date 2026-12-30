@@ -138,6 +138,10 @@ export const DataTable = <T extends RowData>({
   const effectivePageSize = useClientPagination
     ? pageSize
     : Math.max(visibleData.length, 1);
+  const totalClientPages = useClientPagination
+    ? Math.max(1, Math.ceil(visibleData.length / effectivePageSize))
+    : 1;
+  const safeClientPage = Math.min(pageIndex, totalClientPages - 1);
 
   const table = useTable({
     features: dataTableFeatures,
@@ -148,24 +152,23 @@ export const DataTable = <T extends RowData>({
     state: {
       sorting,
       pagination: {
-        pageIndex: useClientPagination ? pageIndex : 0,
+        pageIndex: useClientPagination ? safeClientPage : 0,
         pageSize: effectivePageSize,
       },
     },
     onSortingChange: setSorting,
     onPaginationChange: (updater) => {
       if (!useClientPagination) return;
-      const current = { pageIndex, pageSize: effectivePageSize };
+      const current = {
+        pageIndex: safeClientPage,
+        pageSize: effectivePageSize,
+      };
       const next = typeof updater === "function" ? updater(current) : updater;
       setPageIndex(next.pageIndex);
     },
   });
 
   const rows = table.getRowModel().rows;
-  const totalClientPages = useClientPagination
-    ? Math.max(1, Math.ceil(visibleData.length / effectivePageSize))
-    : 1;
-  const safeClientPage = Math.min(pageIndex, totalClientPages - 1);
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -200,6 +203,15 @@ export const DataTable = <T extends RowData>({
                   return (
                     <th
                       key={header.id}
+                      aria-sort={
+                        meta?.sortable
+                          ? sortDir === "asc"
+                            ? "ascending"
+                            : sortDir === "desc"
+                              ? "descending"
+                              : "none"
+                          : undefined
+                      }
                       className={cn(
                         "px-4 py-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase",
                         meta?.headerClassName,
