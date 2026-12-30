@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
@@ -30,12 +30,23 @@ import {
 
 export const CobrosClientePage = () => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
+  const [clienteFiltro, setClienteFiltro] = useState("");
   const [confirmExcessValues, setConfirmExcessValues] =
     useState<CobroClienteFormValues | null>(null);
 
   const { data: clientes = [] } = useClientesQuery({ soloActivos: true });
   const { data: fondos = [] } = useCuentasFondoQuery(true);
   const registrarMutation = useRegistrarCobroClienteMutation();
+
+  const clientesFiltrados = useMemo(() => {
+    const term = clienteFiltro.trim().toLowerCase();
+    if (!term) return clientes;
+    return clientes.filter(
+      (c) =>
+        c.nombreCompleto.toLowerCase().includes(term) ||
+        c.dni.toLowerCase().includes(term),
+    );
+  }, [clientes, clienteFiltro]);
 
   const form = useForm<CobroClienteFormValues>({
     resolver: zodResolver(cobroClienteSchema),
@@ -80,6 +91,7 @@ export const CobrosClientePage = () => {
           );
           rotateKey();
           setConfirmExcessValues(null);
+          setClienteFiltro("");
           form.reset({
             clienteId: "",
             cuentaFondoId: values.cuentaFondoId,
@@ -127,13 +139,56 @@ export const CobrosClientePage = () => {
             autoComplete="off"
             className="flex flex-col gap-4"
           >
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="cobro-cliente">Cliente</Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="cobro-cliente-buscar">
+                Buscar cliente por nombre o DNI
+              </Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                <Input
+                  id="cobro-cliente-buscar"
+                  placeholder="Ej. 30123456 o Juan Pérez"
+                  value={clienteFiltro}
+                  onChange={(event) => setClienteFiltro(event.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              {clienteFiltro.trim() &&
+                clientesFiltrados.length === 1 &&
+                clientesFiltrados[0] &&
+                String(clientesFiltrados[0].id) !== selectedClienteId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    className="self-start"
+                    onClick={() => {
+                      const match = clientesFiltrados[0];
+                      if (match) {
+                        form.setValue("clienteId", String(match.id), {
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
+                  >
+                    Seleccionar: {clientesFiltrados[0].nombreCompleto} (DNI{" "}
+                    {clientesFiltrados[0].dni})
+                  </Button>
+                )}
+
+              <Label htmlFor="cobro-cliente" className="mt-1">
+                Cliente
+              </Label>
               <Select id="cobro-cliente" {...form.register("clienteId")}>
-                <option value="">Seleccionar cliente...</option>
-                {clientes.map((c) => (
+                <option value="">
+                  {clientesFiltrados.length === 0
+                    ? "Sin coincidencias"
+                    : "Seleccionar cliente..."}
+                </option>
+                {clientesFiltrados.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.nombreCompleto} — Saldo: {formatCurrency(c.saldo)}
+                    {c.nombreCompleto} — DNI {c.dni} — Saldo:{" "}
+                    {formatCurrency(c.saldo)}
                   </option>
                 ))}
               </Select>
@@ -146,7 +201,11 @@ export const CobrosClientePage = () => {
 
             {clienteSeleccionado && (
               <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
-                Saldo actual:{" "}
+                DNI:{" "}
+                <span className="font-mono font-medium">
+                  {clienteSeleccionado.dni}
+                </span>{" "}
+                · Saldo actual:{" "}
                 <span className="font-mono font-semibold">
                   {formatCurrency(clienteSeleccionado.saldo)}
                 </span>{" "}
