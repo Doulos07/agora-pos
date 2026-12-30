@@ -14,3 +14,6 @@ Thumbs.db
 
 # Configuración local de Obsidian
 .obsidian/
+
+# Backups locales de PostgreSQL
+backups/

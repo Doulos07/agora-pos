@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+playwright-report
+test-results
+coverage
+*.local
+.env
+.env.*
+!.env.example
