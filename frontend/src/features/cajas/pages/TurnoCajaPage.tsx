@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Unlock } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
@@ -38,6 +39,7 @@ import {
  *   Nunca muestra efectivo esperado ni diferencia.
  */
 export const TurnoCajaPage = () => {
+  const navigate = useNavigate();
   const { data: sesionActiva, isLoading: loadingSesion } =
     useMiSesionActivaQuery(true);
   const { data: cajas = [] } = useCajasQuery();
@@ -104,6 +106,7 @@ export const TurnoCajaPage = () => {
           toast.success("Turno cerrado correctamente");
           setPendingCierreMonto(null);
           cerrarForm.reset({ efectivoDeclarado: "" });
+          navigate("/", { replace: true });
         },
         onError: (error) => {
           setPendingCierreMonto(null);

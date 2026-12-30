@@ -1,3 +1,4 @@
+import axios from "axios";
 import { httpClient } from "@/shared/api/httpClient";
 import type {
   ActualizarMedioPagoRequest,
@@ -103,11 +104,18 @@ const desactivarMedioPago = async (id: number): Promise<void> => {
 
 // Sesiones de caja
 const obtenerMiSesionActiva =
-  async (): Promise<SesionCajaOperativaResponse> => {
-    const { data } = await httpClient.get<SesionCajaOperativaResponse>(
-      `${SESIONES_URL}/activa`,
-    );
-    return data;
+  async (): Promise<SesionCajaOperativaResponse | null> => {
+    try {
+      const { data } = await httpClient.get<SesionCajaOperativaResponse>(
+        `${SESIONES_URL}/activa`,
+      );
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   };
 
 const abrirSesion = async (

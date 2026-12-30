@@ -121,6 +121,8 @@ export const useCerrarSesionMutation = () => {
       payload: CerrarSesionCajaRequest;
     }) => cajasApi.cerrarSesion(sesionId, payload),
     onSuccess: () => {
+      // Limpia inmediatamente la sesión activa para no mostrar la sesión ya cerrada
+      qc.setQueryData(cajasKeys.miSesion(), null);
       qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: cajasKeys.cajas });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
