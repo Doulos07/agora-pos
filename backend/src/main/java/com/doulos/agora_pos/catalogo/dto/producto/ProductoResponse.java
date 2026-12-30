@@ -44,4 +44,25 @@ public record ProductoResponse(
                 p.isActivo()
         );
     }
+
+    public ProductoResponse sinCosto() {
+        return new ProductoResponse(
+                id,
+                sku,
+                nombre,
+                categoriaId,
+                categoriaNombre,
+                rubroId,
+                rubroNombre,
+                plu,
+                unidadMedida,
+                null,
+                precioVenta,
+                controlaStock,
+                stockActual,
+                stockMinimo,
+                imagenUrl,
+                activo
+        );
+    }
 }

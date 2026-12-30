@@ -17,6 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
@@ -59,9 +60,10 @@ class ProductoControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/productos: pasa filtros de búsqueda y responde 200")
+    @DisplayName("GET /api/productos: pasa filtros de búsqueda y responde 200 (oculta costo sin permiso)")
     void buscar_conFiltros_devuelve200() throws Exception {
-        when(service.buscar("Agua", 1L, 2L, true)).thenReturn(List.of(crearRespuestaProducto(BigDecimal.ZERO, BigDecimal.ZERO)));
+        when(service.buscar("Agua", 1L, 2L, true))
+                .thenReturn(List.of(crearRespuestaProducto(new BigDecimal("100.00"), new BigDecimal("200.00"))));
 
         mockMvc.perform(get("/api/productos")
                         .param("texto", "Agua")
@@ -69,7 +71,21 @@ class ProductoControllerTest {
                         .param("rubroId", "2")
                         .param("soloActivos", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1));
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].precioCompra").doesNotExist())
+                .andExpect(jsonPath("$[0].precioVenta").value(200.00));
+
+        var authSupervisor = new UsernamePasswordAuthenticationToken(
+                usuario, null, List.of(new SimpleGrantedAuthority("productos:gestionar"))
+        );
+        mockMvc.perform(get("/api/productos")
+                        .principal(authSupervisor)
+                        .param("texto", "Agua")
+                        .param("categoriaId", "1")
+                        .param("rubroId", "2")
+                        .param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].precioCompra").value(100.00));
     }
 
     @Test

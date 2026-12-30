@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,7 +36,7 @@ public class ProductoController {
     private final ProductoService productoService;
     private final ProductoExcelService productoExcelService;
 
-    @Operation(summary = "Buscar productos", description = "Filtra por texto, categoría, rubro y estado. Requiere `productos:ver`.")
+    @Operation(summary = "Buscar productos", description = "Filtra por texto, categoría, rubro y estado. Requiere `productos:ver`. Omite `precioCompra` sin `productos:gestionar` o `compras:gestionar`.")
     @ApiResponse(responseCode = "200", description = "Listado de productos")
     @GetMapping
     @PreAuthorize("hasAuthority('productos:ver')")
@@ -42,17 +44,21 @@ public class ProductoController {
             @Parameter(description = "Texto libre para filtrar por nombre o código") @RequestParam(required = false) String texto,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Long rubroId,
-            @RequestParam(defaultValue = "false") boolean soloActivos
+            @RequestParam(defaultValue = "false") boolean soloActivos,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(productoService.buscar(texto, categoriaId, rubroId, soloActivos));
+        return ResponseEntity.ok(aplicarVisibilidadCostos(
+                productoService.buscar(texto, categoriaId, rubroId, soloActivos),
+                authentication
+        ));
     }
 
-    @Operation(summary = "Listar productos para reposición", description = "Devuelve productos con stock igual o inferior al mínimo. Requiere `productos:ver`.")
+    @Operation(summary = "Listar productos para reposición", description = "Devuelve productos con stock igual o inferior al mínimo. Requiere `productos:ver`. Omite `precioCompra` sin `productos:gestionar` o `compras:gestionar`.")
     @ApiResponse(responseCode = "200", description = "Productos a reponer")
     @GetMapping("/reposicion")
     @PreAuthorize("hasAuthority('productos:ver')")
-    public ResponseEntity<List<ProductoResponse>> listarReposicion() {
-        return ResponseEntity.ok(productoService.listarReposicion());
+    public ResponseEntity<List<ProductoResponse>> listarReposicion(Authentication authentication) {
+        return ResponseEntity.ok(aplicarVisibilidadCostos(productoService.listarReposicion(), authentication));
     }
 
     @Operation(summary = "Buscar producto por código de barras", description = "Tratar `codigo` como texto para preservar ceros iniciales. Requiere `productos:ver`.")
@@ -69,26 +75,26 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.buscarPorCodigo(codigo));
     }
 
-    @Operation(summary = "Buscar producto por PLU", description = "Requiere `productos:ver`.")
+    @Operation(summary = "Buscar producto por PLU", description = "Requiere `productos:ver`. Omite `precioCompra` sin `productos:gestionar` o `compras:gestionar`.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Producto encontrado"),
             @ApiResponse(responseCode = "404", description = "PLU no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/plu/{plu}")
     @PreAuthorize("hasAuthority('productos:ver')")
-    public ResponseEntity<ProductoResponse> buscarPorPlu(@PathVariable Integer plu) {
-        return ResponseEntity.ok(productoService.buscarPorPlu(plu));
+    public ResponseEntity<ProductoResponse> buscarPorPlu(@PathVariable Integer plu, Authentication authentication) {
+        return ResponseEntity.ok(aplicarVisibilidadCosto(productoService.buscarPorPlu(plu), authentication));
     }
 
-    @Operation(summary = "Obtener producto por ID", description = "Requiere `productos:ver`.")
+    @Operation(summary = "Obtener producto por ID", description = "Requiere `productos:ver`. Omite `precioCompra` sin `productos:gestionar` o `compras:gestionar`.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Producto encontrado"),
             @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('productos:ver')")
-    public ResponseEntity<ProductoResponse> obtener(@PathVariable Long id) {
-        return ResponseEntity.ok(productoService.obtenerDetalle(id));
+    public ResponseEntity<ProductoResponse> obtener(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(aplicarVisibilidadCosto(productoService.obtenerDetalle(id), authentication));
     }
 
     @Operation(summary = "Crear producto", description = "Requiere `productos:gestionar`.")
@@ -135,15 +141,22 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.cambiarPrecios(id, dto, usuario));
     }
 
-    @Operation(summary = "Listar historial de precios", description = "Requiere `productos:ver`.")
+    @Operation(summary = "Listar historial de precios", description = "Requiere `productos:ver`. Omite costos de compra sin `productos:gestionar` o `compras:gestionar`.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Historial de precios del producto"),
             @ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/{id}/historial-precios")
     @PreAuthorize("hasAuthority('productos:ver')")
-    public ResponseEntity<List<HistorialPrecioResponse>> listarHistorial(@PathVariable Long id) {
-        return ResponseEntity.ok(productoService.listarHistorialPrecios(id));
+    public ResponseEntity<List<HistorialPrecioResponse>> listarHistorial(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        List<HistorialPrecioResponse> historial = productoService.listarHistorialPrecios(id);
+        if (puedeVerCostos(authentication)) {
+            return ResponseEntity.ok(historial);
+        }
+        return ResponseEntity.ok(historial.stream().map(HistorialPrecioResponse::sinCosto).toList());
     }
 
     @Operation(summary = "Activar producto", description = "Requiere `productos:gestionar`.")
@@ -247,5 +260,28 @@ public class ProductoController {
         ImportacionExcelResponse res = productoExcelService.importarExcel(archivo, soloValidar, usuario);
         HttpStatus status = res.valido() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT;
         return ResponseEntity.status(status).body(res);
+    }
+
+    private List<ProductoResponse> aplicarVisibilidadCostos(
+            List<ProductoResponse> productos,
+            Authentication authentication
+    ) {
+        if (puedeVerCostos(authentication)) {
+            return productos;
+        }
+        return productos.stream().map(ProductoResponse::sinCosto).toList();
+    }
+
+    private ProductoResponse aplicarVisibilidadCosto(ProductoResponse producto, Authentication authentication) {
+        return puedeVerCostos(authentication) ? producto : producto.sinCosto();
+    }
+
+    private boolean puedeVerCostos(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(auth -> "productos:gestionar".equals(auth) || "compras:gestionar".equals(auth));
     }
 }

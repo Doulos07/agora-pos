@@ -27,4 +27,17 @@ public record HistorialPrecioResponse(
                 h.getFecha()
         );
     }
+
+    public HistorialPrecioResponse sinCosto() {
+        return new HistorialPrecioResponse(
+                id,
+                productoId,
+                usuarioNombre,
+                null,
+                null,
+                precioVentaAnterior,
+                precioVentaNuevo,
+                fecha
+        );
+    }
 }
