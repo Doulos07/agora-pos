@@ -1,7 +1,6 @@
 package com.doulos.agora_pos.caja.repository;
 
 import com.doulos.agora_pos.caja.entity.Caja;
-import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 

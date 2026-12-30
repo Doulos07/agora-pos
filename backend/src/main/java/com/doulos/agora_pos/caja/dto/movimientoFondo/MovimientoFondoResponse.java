@@ -6,7 +6,6 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 

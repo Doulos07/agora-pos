@@ -55,11 +55,11 @@ public class CuentaContableService {
         String nombre = dto.nombre();
 
         if (cuentaContableRepository.existsByCodigo(codigo)) {
-            throw new IllegalArgumentException("Ya existe una cuenta contable con el código: " + codigo);
+            throw com.doulos.agora_pos.shared.exception.BusinessException.conflict("Ya existe una cuenta contable con el código: " + codigo);
         }
 
         if (cuentaContableRepository.existsByNombre(nombre)) {
-            throw new IllegalArgumentException("Ya existe una cuenta contable con el nombre: " + nombre);
+            throw com.doulos.agora_pos.shared.exception.BusinessException.conflict("Ya existe una cuenta contable con el nombre: " + nombre);
         }
 
         CuentaContable padreContable = resolverYValidarPadre(null, dto.padreId(), dto.tipo());
@@ -82,11 +82,11 @@ public class CuentaContableService {
         String nombre = dto.nombre();
 
         if (cuentaContableRepository.existsByCodigoAndIdNot(codigo, cuentaId)) {
-            throw new IllegalArgumentException("El código '" + codigo + "' ya pertenece a otra cuenta contable");
+            throw com.doulos.agora_pos.shared.exception.BusinessException.conflict("El código '" + codigo + "' ya pertenece a otra cuenta contable");
         }
 
         if (cuentaContableRepository.existsByNombreAndIdNot(nombre, cuentaId)) {
-            throw new IllegalArgumentException("El nombre '" + nombre + "' ya pertenece a otra cuenta contable");
+            throw com.doulos.agora_pos.shared.exception.BusinessException.conflict("El nombre '" + nombre + "' ya pertenece a otra cuenta contable");
         }
 
         CuentaContable nuevoPadre = resolverYValidarPadre(cuentaId, dto.padreId(), dto.tipo());

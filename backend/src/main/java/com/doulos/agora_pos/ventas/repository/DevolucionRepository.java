@@ -19,6 +19,9 @@ public interface DevolucionRepository extends JpaRepository<Devolucion, Long> {
     @EntityGraph(attributePaths = {"venta", "sesionCaja", "usuario", "medioPago", "items", "items.ventaItem"})
     Optional<Devolucion> findByIdempotencyKey(UUID idempotencyKey);
 
+    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS _lock", nativeQuery = true)
+    Integer adquirirLockIdempotencia(@Param("key") String key);
+
     @EntityGraph(attributePaths = {"venta", "sesionCaja", "usuario", "medioPago", "items", "items.ventaItem"})
     List<Devolucion> findByVentaIdOrderByFechaDesc(Long ventaId);
 

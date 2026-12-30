@@ -86,7 +86,8 @@ public class DevolucionService {
 
     @Transactional
     public DevolucionResponse registrarDevolucion(CrearDevolucionRequest dto, Usuario usuario) {
-        // RN-SEG-07: devuelve la devolución existente ante reintentos
+        // RN-SEG-07: serializa reintentos concurrentes y devuelve la devolución existente
+        devolucionRepository.adquirirLockIdempotencia("devolucion:" + dto.idempotencyKey());
         Optional<Devolucion> existente = devolucionRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             return DevolucionResponse.fromEntity(existente.get());

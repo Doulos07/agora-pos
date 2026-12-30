@@ -54,10 +54,16 @@ public class CompraPagoService {
 
     @Transactional
     public CompraPagoResponse registrarPago(Long compraId, RegistrarCompraPagoRequest dto, Usuario usuario) {
-        // RN-SEG-07: devuelve el pago existente ante reintentos
+        // RN-SEG-07: serializa reintentos concurrentes y devuelve el pago existente de la misma compra
+        compraPagoRepository.adquirirLockIdempotencia("compra-pago:" + dto.idempotencyKey());
         Optional<CompraPago> existente = compraPagoRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             CompraPago pago = existente.get();
+            if (!pago.getCompra().getId().equals(compraId)) {
+                throw BusinessException.conflict(
+                        "La clave de idempotencia ya fue utilizada en otra compra"
+                );
+            }
             BigDecimal pagado = compraPagoRepository.sumarPagosPorCompra(pago.getCompra().getId());
             BigDecimal pendiente = pago.getCompra().getTotal().subtract(pagado).setScale(2, RoundingMode.HALF_UP);
             return CompraPagoResponse.fromEntity(pago, pendiente);

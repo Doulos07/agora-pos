@@ -44,18 +44,20 @@ public class SesionCajaService {
     public SesionCajaOperativaResponse abrirSesion(CrearSesionCajaRequest dto, Usuario usuarioApertura) {
         Caja caja = cajaService.obtenerCajaParaApertura(dto.cajaId());
 
-        // RN-CAJ-01: impide abrir si ya existe una sesión abierta
+        // RN-CAJ-01: impide abrir si ya existe una sesión abierta en esta caja o del mismo usuario
         if (sesionCajaRepository.existsByCajaIdAndEstado(caja.getId(), EstadoCaja.ABIERTA)) {
             throw BusinessException.conflict("La caja '" + caja.getNombre() + "' ya tiene una sesión abierta");
         }
+        if (sesionCajaRepository.existsByUsuarioAperturaIdAndEstado(usuarioApertura.getId(), EstadoCaja.ABIERTA)) {
+            throw BusinessException.conflict("Ya tenés una sesión de caja abierta");
+        }
 
-        // RN-CAJ-08: exige coincidencia exacta con el saldo bloqueado del fondo
+        // RN-CAJ-08: exige coincidencia exacta con el saldo bloqueado sin filtrar saldo ni diferencia (RN-CAJ-03)
         BigDecimal saldoFondo = caja.getCuentaFondo().getSaldoActual();
         if (dto.montoInicial().compareTo(saldoFondo) != 0) {
-            BigDecimal diferencia = dto.montoInicial().subtract(saldoFondo);
             throw BusinessException.unprocessable(
-                    String.format("El monto inicial ($%s) no coincide con el saldo del fondo ($%s). Diferencia: $%s",
-                            dto.montoInicial(), saldoFondo, diferencia)
+                    "El monto inicial declarado no coincide con el saldo registrado en el fondo de la caja. "
+                            + "Verificá el conteo con un supervisor o registrá el ajuste correspondiente."
             );
         }
 
@@ -100,11 +102,18 @@ public class SesionCajaService {
     }
 
     @Transactional(readOnly = true)
+    public List<SesionCajaOperativaResponse> listarSesionesAbiertasOperativas() {
+        return sesionCajaRepository.findByEstadoOrderByFechaAperturaAsc(EstadoCaja.ABIERTA).stream()
+                .map(SesionCajaOperativaResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<SesionCajaAdminResponse> listarHistorialAdmin(
             Long cajaId, EstadoCaja estado, LocalDate desde, LocalDate hasta
     ) {
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
         }
 
         OffsetDateTime inicio = null;

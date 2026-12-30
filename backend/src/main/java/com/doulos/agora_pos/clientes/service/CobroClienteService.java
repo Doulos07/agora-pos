@@ -43,7 +43,8 @@ public class CobroClienteService {
 
     @Transactional
     public CobroClienteResponse registrarCobro(RegistrarCobroClienteRequest dto, Usuario usuario) {
-        // RN-SEG-07: devuelve el cobro existente ante reintentos de red
+        // RN-SEG-07: serializa reintentos concurrentes y devuelve el cobro existente
+        cobroClienteRepository.adquirirLockIdempotencia("cobro-cliente:" + dto.idempotencyKey());
         Optional<CobroCliente> existente = cobroClienteRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             return CobroClienteResponse.fromEntity(existente.get());

@@ -68,6 +68,9 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public List<VentaResponse> listarPorRango(OffsetDateTime desde, OffsetDateTime hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
         return ventaRepository.findByFechaBetweenOrderByFechaDesc(desde, hasta).stream()
                 .map(v -> VentaResponse.fromEntity(v, false))
                 .toList();
@@ -83,6 +86,8 @@ public class VentaService {
     @Transactional
     public VentaResponse registrarVenta(CrearVentaRequest dto, Usuario usuario) {
         // RN-SEG-07: devuelve la venta existente ante reintentos de red
+        // RN-SEG-07: serializa reintentos concurrentes de la misma idempotencyKey
+        ventaRepository.adquirirLockIdempotencia("venta:" + dto.idempotencyKey());
         Optional<Venta> existente = ventaRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             return VentaResponse.fromEntity(existente.get(), true);
@@ -263,8 +268,14 @@ public class VentaService {
             return sesionCajaService.exigirSesionAbierta(venta.getSesionCaja().getId())
                     .getCaja().getCuentaFondo().getId();
         }
-        // RN-VEN-12: si se indicó un fondo alternativo, exige turno abierto si es caja física
+        // RN-VEN-12: si se indicó un fondo alternativo, exige que sea EFECTIVO y turno abierto si es caja física
         if (cuentaFondoReversaId != null) {
+            CuentaFondo fondoAlt = cuentaFondoService.obtenerYBloquearActivo(cuentaFondoReversaId);
+            if (fondoAlt.getTipo() != com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaFondo.EFECTIVO) {
+                throw BusinessException.unprocessable(
+                        "La reversa de una venta en efectivo debe debitarse de una cuenta de fondo de tipo EFECTIVO"
+                );
+            }
             cajaService.buscarPorCuentaFondoId(cuentaFondoReversaId)
                     .ifPresent(sesionCajaService::exigirSesionAbiertaPorCaja);
             return cuentaFondoReversaId;

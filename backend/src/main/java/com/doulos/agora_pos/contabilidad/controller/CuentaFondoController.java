@@ -29,10 +29,10 @@ public class CuentaFondoController {
 
     private final CuentaFondoService cuentaFondoService;
 
-    @Operation(summary = "Listar cuentas de fondo", description = "Requiere `cajas:operar`, `cajas:gestionar`, `contabilidad:gestionar`, `compras:gestionar` o `clientes:cobrar`. Omite `saldoActual` sin `cajas:auditar`, `cajas:gestionar`, `compras:gestionar` o `contabilidad:gestionar`.")
+    @Operation(summary = "Listar cuentas de fondo", description = "Requiere `cajas:operar`, `cajas:gestionar`, `contabilidad:gestionar`, `compras:gestionar`, `clientes:cobrar` o `clientes:gestionar`. Omite `saldoActual` sin `cajas:auditar`, `cajas:gestionar` o `contabilidad:gestionar`.")
     @ApiResponse(responseCode = "200", description = "Listado de cuentas de fondo")
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar', 'contabilidad:gestionar', 'compras:gestionar', 'clientes:cobrar')")
+    @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar', 'contabilidad:gestionar', 'compras:gestionar', 'clientes:cobrar', 'clientes:gestionar')")
     public ResponseEntity<List<CuentaFondoResponse>> obtenerLista(
             @Parameter(description = "Si es true, devuelve solo cuentas activas")
             @RequestParam(defaultValue = "false") boolean soloActivos,
@@ -51,7 +51,7 @@ public class CuentaFondoController {
             @ApiResponse(responseCode = "404", description = "Cuenta de fondo no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/{cuentaFondoId}")
-    @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar', 'contabilidad:gestionar', 'compras:gestionar', 'clientes:cobrar')")
+    @PreAuthorize("hasAnyAuthority('cajas:operar', 'cajas:gestionar', 'contabilidad:gestionar', 'compras:gestionar', 'clientes:cobrar', 'clientes:gestionar')")
     public ResponseEntity<CuentaFondoResponse> obtener(
             @PathVariable Long cuentaFondoId,
             Authentication authentication
@@ -121,7 +121,6 @@ public class CuentaFondoController {
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(auth -> "cajas:auditar".equals(auth)
                         || "cajas:gestionar".equals(auth)
-                        || "compras:gestionar".equals(auth)
                         || "contabilidad:gestionar".equals(auth));
     }
 }

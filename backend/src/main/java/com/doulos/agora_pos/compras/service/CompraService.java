@@ -48,7 +48,8 @@ public class CompraService {
 
     @Transactional
     public CompraResponse registrarCompra(CrearCompraRequest dto, Usuario usuario) {
-        // RN-SEG-07: devuelve la compra existente ante reintentos
+        // RN-SEG-07: serializa reintentos concurrentes y devuelve la compra existente
+        compraRepository.adquirirLockIdempotencia("compra:" + dto.idempotencyKey());
         Optional<Compra> existente = compraRepository.findByIdempotencyKey(dto.idempotencyKey());
         if (existente.isPresent()) {
             return CompraResponse.fromEntity(existente.get(), true);

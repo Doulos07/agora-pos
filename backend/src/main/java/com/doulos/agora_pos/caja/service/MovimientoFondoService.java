@@ -57,11 +57,7 @@ public class MovimientoFondoService {
         OffsetDateTime desdeUtc = fechaDesde.atStartOfDay(zone).toOffsetDateTime();
         OffsetDateTime hastaUtc = fechaHasta.plusDays(1).atStartOfDay(zone).minusNanos(1).toOffsetDateTime();
 
-        return movimientoFondoRepository.findByFechaBetweenOrderByFechaDesc(desdeUtc, hastaUtc).stream()
-                .filter(m -> tipo == null || m.getTipo() == tipo)
-                .filter(m -> cuentaFondoId == null
-                        || (m.getCuentaFondoOrigen() != null && cuentaFondoId.equals(m.getCuentaFondoOrigen().getId()))
-                        || (m.getCuentaFondoDestino() != null && cuentaFondoId.equals(m.getCuentaFondoDestino().getId())))
+        return movimientoFondoRepository.buscarPorFiltros(desdeUtc, hastaUtc, tipo, cuentaFondoId).stream()
                 .map(MovimientoFondoResponse::fromEntity)
                 .map(res -> incluirContrapartida ? res : res.sinContrapartida())
                 .toList();
@@ -69,20 +65,27 @@ public class MovimientoFondoService {
 
     @Transactional
     public MovimientoFondoResponse registrarMovimiento(MovimientoFondoRequest dto, Usuario usuario) {
-        // Devuelve el movimiento original si la clave ya se procesó
-        Optional<MovimientoFondo> existente = movimientoFondoRepository.findByIdempotencyKey(dto.idempotencyKey());
-        if (existente.isPresent()) {
-            return MovimientoFondoResponse.fromEntity(existente.get());
-        }
-
         TipoMovimientoFondo tipo = dto.tipo();
         Long origenId = dto.cuentaFondoOrigenId();
         Long destinoId = dto.cuentaFondoDestinoId();
 
         boolean esGestorTesoreria = tienePermisoTesoreria(usuario);
+        boolean incluirContrapartida = tienePermisoContabilidad(usuario);
         // APORTE, RETIRO e INGRESO son movimientos de tesorería exclusivos de gestión
         if (esTipoSoloTesoreria(tipo) && !esGestorTesoreria) {
             throw new AccessDeniedException("No tenés permisos para registrar movimientos de tipo " + tipo);
+        }
+
+        // RN-SEG-07: serializa reintentos concurrentes y valida alcance RBAC
+        movimientoFondoRepository.adquirirLockIdempotencia("mov-fondo:" + dto.idempotencyKey());
+        Optional<MovimientoFondo> existente = movimientoFondoRepository.findByIdempotencyKey(dto.idempotencyKey());
+        if (existente.isPresent()) {
+            MovimientoFondo previo = existente.get();
+            if ((esTipoSoloTesoreria(previo.getTipo()) || previo.getSesionCaja() == null) && !esGestorTesoreria) {
+                throw new AccessDeniedException("No tenés permisos para consultar movimientos de tesorería");
+            }
+            MovimientoFondoResponse res = MovimientoFondoResponse.fromEntity(previo);
+            return incluirContrapartida ? res : res.sinContrapartida();
         }
 
         // Válida extremos requeridos según el tipo antes de tocar la BD
@@ -127,7 +130,8 @@ public class MovimientoFondoService {
         // Genera el asiento contable de forma polimórfica
         asientoContableService.registrarDesdeOrigen(movimiento, usuario);
 
-        return MovimientoFondoResponse.fromEntity(movimiento);
+        MovimientoFondoResponse response = MovimientoFondoResponse.fromEntity(movimiento);
+        return incluirContrapartida ? response : response.sinContrapartida();
     }
 
     private SesionCaja resolverSesionCajaSiAplica(Long origenId, Long destinoId) {
@@ -162,5 +166,11 @@ public class MovimientoFondoService {
         return usuario.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(auth -> "cajas:gestionar".equals(auth) || "contabilidad:gestionar".equals(auth));
+    }
+
+    private boolean tienePermisoContabilidad(Usuario usuario) {
+        return usuario.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("contabilidad:gestionar"::equals);
     }
 }

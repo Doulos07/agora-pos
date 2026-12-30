@@ -57,13 +57,13 @@ public class SesionCajaController {
 
     @Operation(
             summary = "Cerrar sesión de caja (arqueo ciego)",
-            description = "Recibe únicamente `efectivoDeclarado` (`RN-CAJ-03`) y devuelve vista operativa sin `efectivoEsperado` ni diferencia. Requiere `cajas:operar`."
+            description = "Recibe únicamente `efectivoDeclarado` (`RN-CAJ-03`) y devuelve vista operativa sin `efectivoEsperado` ni diferencia. Permite relevo de turno en terminal compartida: cualquier operador con `cajas:operar` puede cerrar una sesión abierta quedando registrado como `usuarioCierre`."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Sesión cerrada"),
             @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Sesión no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "La sesión ya está cerrada o no pertenece al usuario", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "409", description = "La sesión ya está cerrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @PostMapping("/{sesionId}/cerrar")
     @PreAuthorize("hasAuthority('cajas:operar')")
@@ -86,6 +86,14 @@ public class SesionCajaController {
             @AuthenticationPrincipal Usuario usuario
     ) {
         return ResponseEntity.ok(sesionCajaService.buscarSesionActivaPorUsuario(usuario));
+    }
+
+    @Operation(summary = "Listar sesiones abiertas (vista operativa)", description = "Permite continuar o cerrar un turno abierto por otro cajero en una PC compartida, sin exponer `efectivoEsperado`. Requiere `cajas:operar`.")
+    @ApiResponse(responseCode = "200", description = "Sesiones actualmente abiertas")
+    @GetMapping("/abiertas")
+    @PreAuthorize("hasAuthority('cajas:operar')")
+    public ResponseEntity<List<SesionCajaOperativaResponse>> listarAbiertas() {
+        return ResponseEntity.ok(sesionCajaService.listarSesionesAbiertasOperativas());
     }
 
     @Operation(

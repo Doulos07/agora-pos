@@ -16,6 +16,9 @@ public interface CompraPagoRepository extends JpaRepository<CompraPago, Long> {
     @EntityGraph(attributePaths = {"compra", "cuentaFondo", "usuario", "sesionCaja"})
     Optional<CompraPago> findByIdempotencyKey(UUID idempotencyKey);
 
+    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS _lock", nativeQuery = true)
+    Integer adquirirLockIdempotencia(@Param("key") String key);
+
     @EntityGraph(attributePaths = {"cuentaFondo", "usuario", "sesionCaja"})
     List<CompraPago> findByCompraIdOrderByFechaAsc(Long compraId);
 

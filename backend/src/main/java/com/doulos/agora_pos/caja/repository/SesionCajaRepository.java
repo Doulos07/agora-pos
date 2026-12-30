@@ -21,6 +21,11 @@ public interface SesionCajaRepository extends JpaRepository<SesionCaja, Long>, J
 
     boolean existsByCajaIdAndEstado(Long cajaId, EstadoCaja estado);
 
+    boolean existsByUsuarioAperturaIdAndEstado(Long usuarioId, EstadoCaja estado);
+
+    @EntityGraph(attributePaths = {"caja", "usuarioApertura"})
+    List<SesionCaja> findByEstadoOrderByFechaAperturaAsc(EstadoCaja estado);
+
     // Bloqueo compartido (FOR SHARE) para impedir el cierre concurrente durante operaciones
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT s FROM SesionCaja s WHERE s.id = :id")

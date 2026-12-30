@@ -28,7 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/movimientos-fondo")
+@RequestMapping("/api/movimientos-fondo")
 @RequiredArgsConstructor
 @Tag(name = "Movimientos de fondo")
 public class MovimientoFondoController {

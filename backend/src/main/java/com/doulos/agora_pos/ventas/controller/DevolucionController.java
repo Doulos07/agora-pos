@@ -52,7 +52,7 @@ public class DevolucionController {
             @ApiResponse(responseCode = "404", description = "Venta no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/venta/{ventaId}")
-    @PreAuthorize("hasAuthority('ventas:ver')")
+    @PreAuthorize("hasAnyAuthority('ventas:ver', 'devoluciones:crear', 'cajas:auditar', 'contabilidad:gestionar')")
     public ResponseEntity<List<DevolucionResponse>> listarPorVenta(@PathVariable Long ventaId) {
         return ResponseEntity.ok(devolucionService.listarPorVenta(ventaId));
     }
@@ -63,7 +63,7 @@ public class DevolucionController {
             @ApiResponse(responseCode = "404", description = "Devolución no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ventas:ver')")
+    @PreAuthorize("hasAnyAuthority('ventas:ver', 'devoluciones:crear', 'cajas:auditar', 'contabilidad:gestionar')")
     public ResponseEntity<DevolucionResponse> obtener(@PathVariable Long id) {
         return ResponseEntity.ok(devolucionService.obtenerDetalle(id));
     }

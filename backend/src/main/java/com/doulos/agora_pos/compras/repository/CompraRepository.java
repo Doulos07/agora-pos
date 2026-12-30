@@ -18,6 +18,9 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
     @EntityGraph(attributePaths = {"proveedor", "usuario", "anuladaPorUsuario", "items", "items.producto"})
     Optional<Compra> findByIdempotencyKey(UUID idempotencyKey);
 
+    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS _lock", nativeQuery = true)
+    Integer adquirirLockIdempotencia(@Param("key") String key);
+
     @EntityGraph(attributePaths = {"proveedor", "usuario", "anuladaPorUsuario", "items", "items.producto"})
     Optional<Compra> findWithDetalleById(Long id);
 

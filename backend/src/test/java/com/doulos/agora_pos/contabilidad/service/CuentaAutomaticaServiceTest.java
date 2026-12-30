@@ -7,6 +7,8 @@ import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.TipoCuentaContable;
 import com.doulos.agora_pos.contabilidad.repository.CuentaAutomaticaRepository;
 import com.doulos.agora_pos.contabilidad.repository.CuentaContableRepository;
+import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
+import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ class CuentaAutomaticaServiceTest {
 
     @Mock private CuentaAutomaticaRepository cuentaAutomaticaRepository;
     @Mock private CuentaContableRepository cuentaContableRepository;
+    @Mock private CuentaFondoRepository cuentaFondoRepository;
 
     @InjectMocks
     private CuentaAutomaticaService service;
@@ -94,6 +97,11 @@ class CuentaAutomaticaServiceTest {
         CuentaContable agrupadora = crearCuenta(4L, "4", "Ingresos", true, false);
         when(cuentaContableRepository.findById(4L)).thenReturn(Optional.of(agrupadora));
         assertThrows(IllegalStateException.class, () -> service.asignarCuenta(ConceptoContable.VENTAS, 4L));
+
+        CuentaContable ligadaAFondo = crearCuenta(8L, "1.1.01", "Caja 1", true, true);
+        when(cuentaContableRepository.findById(8L)).thenReturn(Optional.of(ligadaAFondo));
+        when(cuentaFondoRepository.existsByCuentaContableId(8L)).thenReturn(true);
+        assertThrows(BusinessException.class, () -> service.asignarCuenta(ConceptoContable.VENTAS, 8L));
 
         verify(cuentaAutomaticaRepository, never()).save(any());
     }

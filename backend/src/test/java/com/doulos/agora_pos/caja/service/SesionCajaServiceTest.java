@@ -256,7 +256,10 @@ class SesionCajaServiceTest {
     void listarHistorialAdmin_filtrosYRangoInvalido() {
         LocalDate d1 = LocalDate.of(2026, 12, 1);
         LocalDate d2 = LocalDate.of(2026, 12, 22);
-        assertThrows(IllegalArgumentException.class, () -> sesionCajaService.listarHistorialAdmin(null, null, d2, d1));
+        assertEquals(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                assertThrows(BusinessException.class, () -> sesionCajaService.listarHistorialAdmin(null, null, d2, d1)).getStatus()
+        );
 
         SesionCaja cerrada = crearSesionAbierta(30L);
         cerrada.cerrar(cajero, new BigDecimal("1000.00"), new BigDecimal("980.00"));

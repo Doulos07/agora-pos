@@ -17,6 +17,9 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     Optional<Venta> findByIdempotencyKey(UUID idempotencyKey);
 
+    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS _lock", nativeQuery = true)
+    Integer adquirirLockIdempotencia(@Param("key") String key);
+
     // Bloqueo pesimista para anulaciones y devoluciones concurrentes
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM Venta v WHERE v.id = :id")

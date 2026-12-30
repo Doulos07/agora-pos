@@ -6,6 +6,8 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
 import com.doulos.agora_pos.contabilidad.repository.CuentaAutomaticaRepository;
 import com.doulos.agora_pos.contabilidad.repository.CuentaContableRepository;
+import com.doulos.agora_pos.contabilidad.repository.CuentaFondoRepository;
+import com.doulos.agora_pos.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ public class CuentaAutomaticaService {
 
     private final CuentaAutomaticaRepository cuentaAutomaticaRepository;
     private final CuentaContableRepository cuentaContableRepository;
+    private final CuentaFondoRepository cuentaFondoRepository;
 
 
     @Transactional(readOnly = true)
@@ -43,6 +46,12 @@ public class CuentaAutomaticaService {
         CuentaContable cuenta = cuentaContableRepository.findById(cuentaContableId)
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta contable no encontrada: " + cuentaContableId));
         cuenta.validarOperable();
+        // RN-CON-08 / RN-CON-10: una cuenta contable ligada 1:1 a un fondo no debe reutilizarse en cuentas automáticas
+        if (cuentaFondoRepository.existsByCuentaContableId(cuentaContableId)) {
+            throw BusinessException.conflict(
+                    "La cuenta contable ya está asociada a una cuenta de fondo y no puede asignarse a un concepto automático"
+            );
+        }
 
         CuentaAutomatica config = cuentaAutomaticaRepository.findByConcepto(concepto)
                 .orElseGet(() -> {
@@ -65,9 +74,9 @@ public class CuentaAutomaticaService {
         return cuenta;
     }
 
-    public Set<Long> obtenerIdsCuentasDeSubmayor(Set<ConceptoContable> CONCEPTOS_SUBMAYOR) {
-        return cuentaAutomaticaRepository.findByConceptoIn(CONCEPTOS_SUBMAYOR).stream()
+    public Set<Long> obtenerIdsCuentasDeSubmayor(Set<ConceptoContable> conceptosSubmayor) {
+        return cuentaAutomaticaRepository.findByConceptoIn(conceptosSubmayor).stream()
                 .map(ca -> ca.getCuentaContable().getId())
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toSet());
     }
 }
