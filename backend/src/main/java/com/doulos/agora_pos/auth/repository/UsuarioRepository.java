@@ -34,6 +34,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @EntityGraph(attributePaths = {"roles"})
     List<Usuario> findByActivoTrueOrderByNombreCompletoAsc();
 
+    List<Usuario> findByActivoTrueAndPinHashIsNotNullOrderByNombreCompletoAsc();
+
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);

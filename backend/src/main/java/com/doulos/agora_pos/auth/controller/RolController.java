@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/roles")
+@RequestMapping("/api/roles")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('usuarios:gestionar')")
 @Tag(name = "Roles y permisos")

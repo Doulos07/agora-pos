@@ -34,6 +34,9 @@ public class Usuario implements UserDetails {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Column(name = "pin_hash")
+    private String pinHash;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean activo = true;
@@ -42,6 +45,7 @@ public class Usuario implements UserDetails {
     @Column(name = "creado_en", nullable = false)
     private OffsetDateTime creadoEn = OffsetDateTime.now(ZoneOffset.UTC);
 
+    @Builder.Default
     @UpdateTimestamp
     @Column(name = "actualizado_en", nullable = false)
     private OffsetDateTime actualizadoEn = OffsetDateTime.now(ZoneOffset.UTC);
@@ -68,6 +72,14 @@ public class Usuario implements UserDetails {
 
     public void cambiarPassword(String nuevoPasswordHash) {
         this.passwordHash = nuevoPasswordHash;
+    }
+
+    public void establecerPin(String nuevoPinHash) {
+        this.pinHash = nuevoPinHash;
+    }
+
+    public boolean tienePin() {
+        return this.pinHash != null && !this.pinHash.isBlank();
     }
 
     public void activar() {

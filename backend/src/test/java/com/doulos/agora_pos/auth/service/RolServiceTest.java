@@ -1,5 +1,6 @@
 package com.doulos.agora_pos.auth.service;
 
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.auth.dto.rol.RolRequest;
 import com.doulos.agora_pos.auth.dto.rol.RolResponse;
 import com.doulos.agora_pos.auth.entity.Permiso;
@@ -30,6 +31,7 @@ class RolServiceTest {
 
     @Mock private RolRepository rolRepository;
     @Mock private PermisoRepository permisoRepository;
+    @Mock private AuditoriaService auditoriaService;
     @InjectMocks private RolService service;
 
     @Test
@@ -73,8 +75,14 @@ class RolServiceTest {
         assertEquals(HttpStatus.CONFLICT,
                 assertThrows(BusinessException.class, () -> service.editarRol(1L, new RolRequest("ADMIN", null, Set.of(1L)))).getStatus());
 
-        // Mantener nombre SUPERADMIN -> OK
+        // Quitar permiso usuarios:gestionar a SUPERADMIN -> 409
+        Permiso p2 = Permiso.builder().id(2L).codigo("ventas:crear").modulo("VENTAS").build();
         when(rolRepository.existsByNombreIgnoreCaseAndIdNot("SUPERADMIN", 1L)).thenReturn(false);
+        when(permisoRepository.findAllById(Set.of(2L))).thenReturn(List.of(p2));
+        assertEquals(HttpStatus.CONFLICT,
+                assertThrows(BusinessException.class, () -> service.editarRol(1L, new RolRequest("SUPERADMIN", null, Set.of(2L)))).getStatus());
+
+        // Mantener nombre y usuarios:gestionar -> OK
         when(permisoRepository.findAllById(Set.of(1L))).thenReturn(List.of(p1));
         RolResponse editado = service.editarRol(1L, new RolRequest("superadmin", "Rol raíz", Set.of(1L)));
         assertEquals("SUPERADMIN", editado.nombre());

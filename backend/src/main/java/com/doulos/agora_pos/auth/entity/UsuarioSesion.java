@@ -40,6 +40,7 @@ public class UsuarioSesion {
     @Column(name = "revocado_en")
     private OffsetDateTime revocadoEn;
 
+    @Builder.Default
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false)
     private OffsetDateTime creadoEn = OffsetDateTime.now(ZoneOffset.UTC);

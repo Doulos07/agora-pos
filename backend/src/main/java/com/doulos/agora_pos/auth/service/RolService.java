@@ -1,5 +1,8 @@
 package com.doulos.agora_pos.auth.service;
 
+import com.doulos.agora_pos.auditoria.entity.enums.AccionAuditoria;
+import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
+import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.auth.dto.rol.PermisoResponse;
 import com.doulos.agora_pos.auth.dto.rol.RolRequest;
 import com.doulos.agora_pos.auth.dto.rol.RolResponse;
@@ -26,6 +29,7 @@ public class RolService {
 
     private final RolRepository rolRepository;
     private final PermisoRepository permisoRepository;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<RolResponse> listarRoles() {
@@ -62,7 +66,15 @@ public class RolService {
                 .permisos(permisos)
                 .build();
 
-        return RolResponse.fromEntity(rolRepository.save(rol));
+        Rol guardado = rolRepository.save(rol);
+        auditoriaService.registrar(
+                EntidadAuditada.ROL,
+                guardado.getId(),
+                AccionAuditoria.CREAR,
+                null,
+                snapshot(guardado)
+        );
+        return RolResponse.fromEntity(guardado);
     }
 
     @Transactional
@@ -71,8 +83,9 @@ public class RolService {
                 .orElseThrow(() -> new ResourceNotFoundException("Rol no encontrado con id: " + id));
 
         String nombre = normalizarNombre(dto.nombre());
+        boolean esSuperadmin = ROL_SUPERADMIN.equalsIgnoreCase(rol.getNombre());
         // Protege el nombre del rol base SUPERADMIN
-        if (ROL_SUPERADMIN.equalsIgnoreCase(rol.getNombre()) && !ROL_SUPERADMIN.equals(nombre)) {
+        if (esSuperadmin && !ROL_SUPERADMIN.equals(nombre)) {
             throw BusinessException.conflict("No se puede renombrar el rol SUPERADMIN");
         }
         if (rolRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
@@ -80,11 +93,25 @@ public class RolService {
         }
 
         Set<Permiso> permisos = resolverPermisos(dto.permisoIds());
+        if (esSuperadmin && permisos.stream().noneMatch(p -> "usuarios:gestionar".equals(p.getCodigo()))) {
+            throw BusinessException.conflict(
+                    "No se puede quitar el permiso 'usuarios:gestionar' al rol SUPERADMIN"
+            );
+        }
+
+        var antes = snapshot(rol);
         rol.setNombre(nombre);
         rol.setDescripcion(normalizarOpcional(dto.descripcion()));
         rol.getPermisos().clear();
         rol.getPermisos().addAll(permisos);
 
+        auditoriaService.registrar(
+                EntidadAuditada.ROL,
+                rol.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                antes,
+                snapshot(rol)
+        );
         return RolResponse.fromEntity(rol);
     }
 
@@ -96,6 +123,10 @@ public class RolService {
             throw BusinessException.unprocessable("Uno o más roles indicados no existen");
         }
         return new HashSet<>(encontrados);
+    }
+
+    public void bloquearRolSuperadmin() {
+        rolRepository.findByNombreForUpdate(ROL_SUPERADMIN);
     }
 
     private Set<Permiso> resolverPermisos(Set<Long> permisoIds) {
@@ -112,5 +143,14 @@ public class RolService {
 
     private String normalizarOpcional(String valor) {
         return (valor == null || valor.isBlank()) ? null : valor.trim();
+    }
+
+    private java.util.Map<String, Object> snapshot(Rol rol) {
+        List<String> permisos = rol.getPermisos().stream().map(Permiso::getCodigo).sorted().toList();
+        return AuditoriaService.snapshot(
+                "nombre", rol.getNombre(),
+                "descripcion", rol.getDescripcion(),
+                "permisos", permisos
+        );
     }
 }

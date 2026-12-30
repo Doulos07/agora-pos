@@ -179,7 +179,7 @@ class UsuarioControllerTest {
 
     private UsuarioResponse crearRespuestaUsuario() {
         return new UsuarioResponse(
-                2L, "Juan", "juan@agora.local", true,
+                2L, "Juan", "juan@agora.local", true, false,
                 OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC), Set.of("CAJERO")
         );
     }

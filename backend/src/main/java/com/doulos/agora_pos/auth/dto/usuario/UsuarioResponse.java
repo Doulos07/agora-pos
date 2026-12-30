@@ -12,6 +12,7 @@ public record UsuarioResponse(
         String nombreCompleto,
         String email,
         boolean activo,
+        boolean tienePin,
         OffsetDateTime creadoEn,
         OffsetDateTime actualizadoEn,
         Set<String> roles
@@ -26,6 +27,7 @@ public record UsuarioResponse(
                 u.getNombreCompleto(),
                 u.getEmail(),
                 u.isActivo(),
+                u.tienePin(),
                 u.getCreadoEn(),
                 u.getActualizadoEn(),
                 nombresRoles

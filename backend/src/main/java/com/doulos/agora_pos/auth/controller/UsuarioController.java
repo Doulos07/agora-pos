@@ -3,6 +3,7 @@ package com.doulos.agora_pos.auth.controller;
 import com.doulos.agora_pos.auth.dto.usuario.ActualizarUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CambiarPasswordRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CrearUsuarioRequest;
+import com.doulos.agora_pos.auth.dto.usuario.EstablecerPinRequest;
 import com.doulos.agora_pos.auth.dto.usuario.UsuarioResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.UsuarioService;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/usuarios")
+@RequestMapping("/api/usuarios")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('usuarios:gestionar')")
 @Tag(name = "Usuarios")
@@ -91,6 +92,21 @@ public class UsuarioController {
             @Valid @RequestBody CambiarPasswordRequest dto
     ) {
         usuarioService.cambiarPassword(id, dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Configurar o eliminar PIN de un usuario", description = "Permite habilitar o quitar el PIN (4-6 dígitos) para cambio rápido en POS compartido. Requiere `usuarios:gestionar`.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "PIN actualizado"),
+            @ApiResponse(responseCode = "400", description = "Error de validación", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @PutMapping("/{id}/pin")
+    public ResponseEntity<Void> establecerPin(
+            @PathVariable Long id,
+            @Valid @RequestBody EstablecerPinRequest dto
+    ) {
+        usuarioService.establecerPin(id, dto);
         return ResponseEntity.noContent().build();
     }
 

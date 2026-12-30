@@ -4,6 +4,7 @@ import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
+import com.doulos.agora_pos.auth.service.UsuarioService;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,9 +44,12 @@ class AuthControllerExceptionTest {
     @Mock
     private AuthService authService;
 
+    @Mock
+    private UsuarioService usuarioService;
+
     @BeforeEach
     void setUp() {
-        AuthController controller = new AuthController(authService);
+        AuthController controller = new AuthController(authService, usuarioService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())

@@ -5,5 +5,8 @@ public enum EntidadAuditada {
     PROVEEDOR,
     CONFIGURACION_LOCAL,
     USUARIO,
-    MEDIO_PAGO
+    ROL,
+    MEDIO_PAGO,
+    PRODUCTO,
+    PROMOCION
 }

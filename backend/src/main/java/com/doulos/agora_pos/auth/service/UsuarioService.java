@@ -6,6 +6,7 @@ import com.doulos.agora_pos.auditoria.service.AuditoriaService;
 import com.doulos.agora_pos.auth.dto.usuario.ActualizarUsuarioRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CambiarPasswordRequest;
 import com.doulos.agora_pos.auth.dto.usuario.CrearUsuarioRequest;
+import com.doulos.agora_pos.auth.dto.usuario.EstablecerPinRequest;
 import com.doulos.agora_pos.auth.dto.usuario.UsuarioResponse;
 import com.doulos.agora_pos.auth.entity.Rol;
 import com.doulos.agora_pos.auth.entity.Usuario;
@@ -21,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -91,8 +91,12 @@ public class UsuarioService {
                 && usuario.tieneRol(ROL_SUPERADMIN)
                 && nuevosRoles.stream().noneMatch(r -> ROL_SUPERADMIN.equalsIgnoreCase(r.getNombre()));
 
-        if (quitaSuperadmin && usuarioRepository.countByActivoTrueAndRolesNombre(ROL_SUPERADMIN) <= 1) {
-            throw BusinessException.conflict("No se puede quitar el rol SUPERADMIN al último administrador activo");
+        if (quitaSuperadmin) {
+            // Bloquea la fila del rol SUPERADMIN para serializar degradaciones concurrentes
+            rolService.bloquearRolSuperadmin();
+            if (usuarioRepository.countByActivoTrueAndRolesNombre(ROL_SUPERADMIN) <= 1) {
+                throw BusinessException.conflict("No se puede quitar el rol SUPERADMIN al último administrador activo");
+            }
         }
 
         Map<String, Object> datosViejos = snapshot(usuario);
@@ -114,6 +118,27 @@ public class UsuarioService {
         usuario.cambiarPassword(passwordEncoder.encode(dto.nuevaPassword()));
         // Revoca sesiones activas para forzar re-autenticación con la nueva contraseña
         usuarioSesionRepository.revocarTodasActivasPorUsuario(id, OffsetDateTime.now(ZoneOffset.UTC));
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                null,
+                AuditoriaService.snapshot("passwordActualizada", true)
+        );
+    }
+
+    @Transactional
+    public void establecerPin(Long id, EstablecerPinRequest dto) {
+        Usuario usuario = obtenerConRoles(id);
+        boolean limpiar = dto.pin() == null || dto.pin().isBlank();
+        usuario.establecerPin(limpiar ? null : passwordEncoder.encode(dto.pin()));
+        auditoriaService.registrar(
+                EntidadAuditada.USUARIO,
+                usuario.getId(),
+                AccionAuditoria.ACTUALIZAR,
+                null,
+                AuditoriaService.snapshot("tienePin", !limpiar)
+        );
     }
 
     @Transactional
@@ -145,9 +170,12 @@ public class UsuarioService {
         if (!usuario.isActivo()) {
             return;
         }
-        if (usuario.tieneRol(ROL_SUPERADMIN)
-                && usuarioRepository.countByActivoTrueAndRolesNombre(ROL_SUPERADMIN) <= 1) {
-            throw BusinessException.conflict("No se puede desactivar al último SUPERADMIN activo");
+        if (usuario.tieneRol(ROL_SUPERADMIN)) {
+            // Bloquea la fila del rol SUPERADMIN para serializar bajas concurrentes
+            rolService.bloquearRolSuperadmin();
+            if (usuarioRepository.countByActivoTrueAndRolesNombre(ROL_SUPERADMIN) <= 1) {
+                throw BusinessException.conflict("No se puede desactivar al último SUPERADMIN activo");
+            }
         }
 
         Map<String, Object> antes = snapshot(usuario);

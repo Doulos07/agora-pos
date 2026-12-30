@@ -1,11 +1,15 @@
 package com.doulos.agora_pos.auth.controller;
 
 import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
+import com.doulos.agora_pos.auth.dto.auth.LoginPinRequest;
 import com.doulos.agora_pos.auth.dto.auth.LoginRequest;
+import com.doulos.agora_pos.auth.dto.auth.OperadorPinResponse;
 import com.doulos.agora_pos.auth.dto.auth.RefreshTokenRequest;
 import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
+import com.doulos.agora_pos.auth.dto.usuario.EstablecerPinRequest;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.service.AuthService;
+import com.doulos.agora_pos.auth.service.UsuarioService;
 import com.doulos.agora_pos.shared.exception.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -18,12 +22,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Controlador REST encargado de los endpoints públicos de autenticación y
@@ -36,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final UsuarioService usuarioService;
 
     /**
      * Autentica al usuario con email y contraseña e inicia una sesión persistente.
@@ -139,11 +148,59 @@ public class AuthController {
         return ResponseEntity.ok(authService.obtenerPerfilActual(usuario));
     }
 
+    @Operation(
+            summary = "Listar operadores con PIN habilitado",
+            description = "Disponible solo para sesiones autenticadas en mostrador (`cajas:operar` o `ventas:crear`). No expone emails ni roles."
+    )
+    @ApiResponse(responseCode = "200", description = "Operadores con PIN configurado")
+    @GetMapping("/operadores-pin")
+    @PreAuthorize("hasAnyAuthority('cajas:operar', 'ventas:crear')")
+    public ResponseEntity<List<OperadorPinResponse>> listarOperadoresPin() {
+        return ResponseEntity.ok(authService.listarOperadoresPin());
+    }
+
+    @Operation(
+            summary = "Cambiar usuario en terminal compartida con PIN",
+            description = "Requiere una sesión autenticada activa en la computadora del local. Revoca el refresh token anterior y emite tokens del nuevo operador."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cambio de usuario exitoso"),
+            @ApiResponse(responseCode = "401", description = "PIN inválido o usuario inactivo", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "429", description = "Demasiados intentos fallidos", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @PostMapping("/login-pin")
+    public ResponseEntity<AuthResponse> loginPin(
+            @Valid @RequestBody LoginPinRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        String userAgent = httpRequest.getHeader("User-Agent");
+        String ip = extraerIpCliente(httpRequest);
+        return ResponseEntity.ok(authService.autenticarConPin(request, userAgent, ip));
+    }
+
+    @Operation(summary = "Configurar o eliminar mi propio PIN", description = "Permite al usuario autenticado definir o limpiar su PIN (4-6 dígitos).")
+    @ApiResponse(responseCode = "204", description = "PIN actualizado")
+    @PutMapping("/mi-pin")
+    public ResponseEntity<Void> actualizarMiPin(
+            @AuthenticationPrincipal Usuario usuario,
+            @Valid @RequestBody EstablecerPinRequest request
+    ) {
+        usuarioService.establecerPin(usuario.getId(), request);
+        return ResponseEntity.noContent().build();
+    }
+
     private String extraerIpCliente(HttpServletRequest request) {
         String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
+        String candidate = (forwardedFor != null && !forwardedFor.isBlank())
+                ? forwardedFor.split(",")[0].trim()
+                : request.getRemoteAddr();
+        if (candidate != null && candidate.length() <= 45) {
+            return candidate;
         }
-        return request.getRemoteAddr();
+        String fallback = request.getRemoteAddr();
+        if (fallback == null) {
+            return null;
+        }
+        return fallback.length() <= 45 ? fallback : fallback.substring(0, 45);
     }
 }

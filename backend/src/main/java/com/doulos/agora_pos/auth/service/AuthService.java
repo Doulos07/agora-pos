@@ -1,13 +1,16 @@
 package com.doulos.agora_pos.auth.service;
 
 import com.doulos.agora_pos.auth.dto.auth.AuthResponse;
+import com.doulos.agora_pos.auth.dto.auth.LoginPinRequest;
 import com.doulos.agora_pos.auth.dto.auth.LoginRequest;
+import com.doulos.agora_pos.auth.dto.auth.OperadorPinResponse;
 import com.doulos.agora_pos.auth.dto.auth.RefreshTokenRequest;
 import com.doulos.agora_pos.auth.dto.auth.UsuarioActualResponse;
 import com.doulos.agora_pos.auth.entity.Permiso;
 import com.doulos.agora_pos.auth.entity.Rol;
 import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.auth.entity.UsuarioSesion;
+import com.doulos.agora_pos.auth.repository.UsuarioRepository;
 import com.doulos.agora_pos.auth.repository.UsuarioSesionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,11 +26,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -41,9 +48,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final int MAX_PIN_INTENTOS = 5;
+    private static final long PIN_BLOQUEO_SEGUNDOS = 300;
+
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final UsuarioSesionRepository usuarioSesionRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final ConcurrentHashMap<Long, PinAttemptState> pinAttempts = new ConcurrentHashMap<>();
 
     @Value("${app.jwt.refresh-expiration-days}")
     private long refreshExpirationDays;
@@ -68,6 +81,60 @@ public class AuthService {
         OffsetDateTime expiraEn = OffsetDateTime.now(ZoneOffset.UTC).plusDays(refreshExpirationDays);
         return emitirTokensYGuardarSesion(usuario, userAgent, ip, expiraEn);
     }
+
+    @Transactional(readOnly = true)
+    public List<OperadorPinResponse> listarOperadoresPin() {
+        return usuarioRepository.findByActivoTrueAndPinHashIsNotNullOrderByNombreCompletoAsc().stream()
+                .map(u -> new OperadorPinResponse(u.getId(), u.getNombreCompleto()))
+                .toList();
+    }
+
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public AuthResponse autenticarConPin(LoginPinRequest request, String userAgent, String ip) {
+        Instant ahora = Instant.now();
+        PinAttemptState estado = pinAttempts.get(request.usuarioId());
+        if (estado != null && estado.bloqueadoHasta() != null && estado.bloqueadoHasta().isAfter(ahora)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Demasiados intentos de PIN fallidos. Esperá unos minutos o ingresá con email y contraseña."
+            );
+        }
+
+        Usuario objetivo = usuarioRepository.findWithRolesAndPermisosById(request.usuarioId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario o PIN inválido"));
+
+        if (!objetivo.isEnabled() || !objetivo.tienePin()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El usuario no tiene PIN habilitado o está inactivo");
+        }
+
+        if (!passwordEncoder.matches(request.pin(), objetivo.getPinHash())) {
+            pinAttempts.compute(request.usuarioId(), (_id, prev) -> {
+                int fallos = (prev == null || (prev.bloqueadoHasta() != null && prev.bloqueadoHasta().isBefore(ahora)))
+                        ? 1
+                        : prev.fallos() + 1;
+                Instant bloqueo = fallos >= MAX_PIN_INTENTOS ? ahora.plusSeconds(PIN_BLOQUEO_SEGUNDOS) : null;
+                return new PinAttemptState(fallos, bloqueo);
+            });
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "PIN incorrecto");
+        }
+
+        pinAttempts.remove(request.usuarioId());
+
+        // Revoca la sesión previa de la terminal compartida para no dejar refresh tokens sueltos
+        if (request.refreshToken() != null && !request.refreshToken().isBlank()) {
+            String prevHash = hashToken(request.refreshToken());
+            usuarioSesionRepository.findByTokenHashAndRevocadoEnIsNull(prevHash)
+                    .ifPresent(s -> {
+                        s.revocar(OffsetDateTime.now(ZoneOffset.UTC));
+                        usuarioSesionRepository.save(s);
+                    });
+        }
+
+        OffsetDateTime expiraEn = OffsetDateTime.now(ZoneOffset.UTC).plusDays(refreshExpirationDays);
+        return emitirTokensYGuardarSesion(objetivo, userAgent, ip, expiraEn);
+    }
+
+    private record PinAttemptState(int fallos, Instant bloqueadoHasta) {}
 
     /**
      * Renueva las credenciales aplicando rotación de Refresh Token (un solo uso).
