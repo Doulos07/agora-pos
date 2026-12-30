@@ -11,6 +11,7 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.enums.ConceptoContable;
 import com.doulos.agora_pos.shared.enums.EstadoOperacion;
 import com.doulos.agora_pos.shared.exception.BusinessException;
+import com.doulos.agora_pos.ventas.entity.enums.MotivoDevolucionCategoria;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -57,6 +58,10 @@ public class Devolucion implements Contabilizable {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_categoria", nullable = false, length = 40)
+    private MotivoDevolucionCategoria motivoCategoria = MotivoDevolucionCategoria.OTRO;
+
     @Column(nullable = false)
     private String motivo;
 
@@ -70,6 +75,14 @@ public class Devolucion implements Contabilizable {
     public Devolucion(
             UUID idempotencyKey, Venta venta, SesionCaja sesionCaja,
             Usuario usuario, MedioPago medioPago, String motivo
+    ) {
+        this(idempotencyKey, venta, sesionCaja, usuario, medioPago, MotivoDevolucionCategoria.OTRO, motivo);
+    }
+
+    public Devolucion(
+            UUID idempotencyKey, Venta venta, SesionCaja sesionCaja,
+            Usuario usuario, MedioPago medioPago,
+            MotivoDevolucionCategoria motivoCategoria, String motivo
     ) {
         Objects.requireNonNull(idempotencyKey, "La clave de idempotencia es obligatoria");
         Objects.requireNonNull(venta, "La venta es obligatoria");
@@ -92,6 +105,7 @@ public class Devolucion implements Contabilizable {
         this.sesionCaja = sesionCaja;
         this.usuario = usuario;
         this.medioPago = medioPago;
+        this.motivoCategoria = (motivoCategoria != null) ? motivoCategoria : MotivoDevolucionCategoria.OTRO;
         this.motivo = motivo;
     }
 

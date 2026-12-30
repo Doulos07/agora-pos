@@ -99,7 +99,8 @@ public class DevolucionService {
         MedioPago medioPago = medioPagoService.obtenerOperable(dto.medioPagoId());
 
         Devolucion devolucion = new Devolucion(
-                dto.idempotencyKey(), venta, sesionCaja, usuario, medioPago, dto.motivo()
+                dto.idempotencyKey(), venta, sesionCaja, usuario, medioPago,
+                dto.motivoCategoria(), dto.motivo()
         );
 
         Map<Long, VentaItem> itemsVentaPorId = venta.getItems().stream()

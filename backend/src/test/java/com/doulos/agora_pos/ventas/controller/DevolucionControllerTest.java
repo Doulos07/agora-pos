@@ -4,6 +4,7 @@ import com.doulos.agora_pos.auth.entity.Usuario;
 import com.doulos.agora_pos.shared.exception.GlobalExceptionHandler;
 import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionRequest;
 import com.doulos.agora_pos.ventas.dto.devolucion.DevolucionResponse;
+import com.doulos.agora_pos.ventas.entity.enums.MotivoDevolucionCategoria;
 import com.doulos.agora_pos.ventas.service.DevolucionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,6 +66,7 @@ class DevolucionControllerTest {
 
         mockMvc.perform(get("/api/devoluciones").param("desde", "2026-12-01").param("hasta", "2026-12-30"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].motivoCategoria").value("DEFECTUOSO"))
                 .andExpect(jsonPath("$[0].motivo").value("Defectuoso"));
     }
 
@@ -105,6 +107,7 @@ class DevolucionControllerTest {
                                   "ventaId": 10,
                                   "sesionCajaId": 1,
                                   "medioPagoId": 1,
+                                  "motivoCategoria": "DEFECTUOSO",
                                   "motivo": "Defectuoso",
                                   "items": [{"ventaItemId": 100, "cantidad": 1, "reingresaStock": true}]
                                 }
@@ -140,7 +143,8 @@ class DevolucionControllerTest {
     private DevolucionResponse crearRespuestaDevolucion(UUID key) {
         return new DevolucionResponse(
                 1L, key, 10L, 1L, 1L, "Cajero", 1L, "Efectivo",
-                new BigDecimal("500.00"), "Defectuoso", OffsetDateTime.now(ZoneOffset.UTC), List.of()
+                new BigDecimal("500.00"), MotivoDevolucionCategoria.DEFECTUOSO,
+                "Defectuoso", OffsetDateTime.now(ZoneOffset.UTC), List.of()
         );
     }
 }

@@ -27,6 +27,7 @@ import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionItemRequest;
 import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionRequest;
 import com.doulos.agora_pos.ventas.dto.devolucion.DevolucionResponse;
 import com.doulos.agora_pos.ventas.entity.Devolucion;
+import com.doulos.agora_pos.ventas.entity.enums.MotivoDevolucionCategoria;
 import com.doulos.agora_pos.ventas.entity.Venta;
 import com.doulos.agora_pos.ventas.entity.VentaItem;
 import com.doulos.agora_pos.ventas.repository.DevolucionRepository;
@@ -124,11 +125,12 @@ class DevolucionServiceTest {
         });
 
         DevolucionResponse res = service.registrarDevolucion(new CrearDevolucionRequest(
-                key, 50L, 5L, 2L, "Producto equivocado",
+                key, 50L, 5L, 2L, MotivoDevolucionCategoria.ERROR_VENTA, "Producto equivocado",
                 List.of(new CrearDevolucionItemRequest(100L, BigDecimal.ONE, true))
         ), usuario);
 
         assertEquals(new BigDecimal("900.00"), res.total());
+        assertEquals(MotivoDevolucionCategoria.ERROR_VENTA, res.motivoCategoria());
         assertEquals(new BigDecimal("900.00"), cliente.getSaldo());
         verify(movimientoStockService).registrarDevolucionCliente(eq(producto), eq(new BigDecimal("1.000")), any(), eq(usuario));
 
@@ -152,11 +154,12 @@ class DevolucionServiceTest {
         when(devolucionRepository.sumarMontoDevueltoPorVentaItem(100L)).thenReturn(new BigDecimal("900.00"));
         when(devolucionRepository.saveAndFlush(any(Devolucion.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.registrarDevolucion(new CrearDevolucionRequest(
+        DevolucionResponse sinCategoria = service.registrarDevolucion(new CrearDevolucionRequest(
                 key, 50L, 5L, 1L, "Envase roto",
                 List.of(new CrearDevolucionItemRequest(100L, BigDecimal.ONE, false))
         ), usuario);
 
+        assertEquals(MotivoDevolucionCategoria.OTRO, sinCategoria.motivoCategoria());
         verifyNoInteractions(movimientoStockService);
         verify(cuentaFondoService).debitar(fondoCaja, new BigDecimal("900.00"));
 

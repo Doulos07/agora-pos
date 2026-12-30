@@ -2,6 +2,7 @@
 package com.doulos.agora_pos.ventas.dto.devolucion;
 
 import com.doulos.agora_pos.ventas.entity.Devolucion;
+import com.doulos.agora_pos.ventas.entity.enums.MotivoDevolucionCategoria;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -18,6 +19,7 @@ public record DevolucionResponse(
         Long medioPagoId,
         String medioPagoNombre,
         BigDecimal total,
+        MotivoDevolucionCategoria motivoCategoria,
         String motivo,
         OffsetDateTime fecha,
         List<DevolucionItemResponse> items
@@ -37,6 +39,7 @@ public record DevolucionResponse(
                 d.getMedioPago().getId(),
                 d.getMedioPago().getNombre(),
                 d.getTotal(),
+                d.getMotivoCategoria(),
                 d.getMotivo(),
                 d.getFecha(),
                 detalle
