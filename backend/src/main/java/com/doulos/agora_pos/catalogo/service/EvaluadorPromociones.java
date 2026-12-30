@@ -199,24 +199,79 @@ class EvaluadorPromociones {
 
     private <K> Map<K, BigDecimal> distribuir(BigDecimal total, List<Peso<K>> pesos) {
         Map<K, BigDecimal> salida = new LinkedHashMap<>();
+        if (pesos.isEmpty() || total.compareTo(BigDecimal.ZERO) <= 0) {
+            for (Peso<K> peso : pesos) {
+                salida.put(peso.clave(), BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            }
+            return salida;
+        }
+
         BigDecimal sumaPesos = pesos.stream().map(Peso::peso).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal acumulado = BigDecimal.ZERO;
+        if (sumaPesos.compareTo(BigDecimal.ZERO) <= 0) {
+            for (Peso<K> peso : pesos) {
+                salida.put(peso.clave(), BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            }
+            return salida;
+        }
+
+        BigDecimal[] asignado = new BigDecimal[pesos.size()];
+        boolean[] saturado = new boolean[pesos.size()];
+        Arrays.fill(asignado, BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+
+        BigDecimal restante = total.setScale(2, RoundingMode.HALF_UP);
+        // Redistribuye cualquier excedente por encima del tope entre las líneas con margen disponible
+        while (restante.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal pesoLibre = BigDecimal.ZERO;
+            int ultimoLibre = -1;
+            for (int i = 0; i < pesos.size(); i++) {
+                if (!saturado[i] && pesos.get(i).peso().compareTo(BigDecimal.ZERO) > 0) {
+                    pesoLibre = pesoLibre.add(pesos.get(i).peso());
+                    ultimoLibre = i;
+                }
+            }
+            if (ultimoLibre == -1 || pesoLibre.compareTo(BigDecimal.ZERO) <= 0) {
+                break;
+            }
+
+            BigDecimal repartidoRonda = BigDecimal.ZERO;
+            boolean huboTope = false;
+            for (int i = 0; i < pesos.size(); i++) {
+                if (saturado[i] || pesos.get(i).peso().compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+                BigDecimal cuota;
+                if (i == ultimoLibre) {
+                    cuota = restante.subtract(repartidoRonda);
+                } else {
+                    BigDecimal proporcion = pesos.get(i).peso().divide(pesoLibre, 6, RoundingMode.HALF_UP);
+                    cuota = restante.multiply(proporcion).setScale(2, RoundingMode.HALF_UP);
+                }
+                if (cuota.compareTo(BigDecimal.ZERO) < 0) {
+                    cuota = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+                }
+
+                BigDecimal nuevoValor = asignado[i].add(cuota);
+                BigDecimal tope = pesos.get(i).tope();
+                if (tope != null && nuevoValor.compareTo(tope) >= 0) {
+                    BigDecimal delta = tope.subtract(asignado[i]).max(BigDecimal.ZERO);
+                    asignado[i] = tope;
+                    saturado[i] = true;
+                    repartidoRonda = repartidoRonda.add(delta);
+                    huboTope = true;
+                } else {
+                    asignado[i] = nuevoValor;
+                    repartidoRonda = repartidoRonda.add(cuota);
+                }
+            }
+
+            restante = restante.subtract(repartidoRonda).max(BigDecimal.ZERO);
+            if (!huboTope) {
+                break;
+            }
+        }
 
         for (int i = 0; i < pesos.size(); i++) {
-            Peso<K> actual = pesos.get(i);
-            BigDecimal cuota;
-            if (i == pesos.size() - 1) {
-                cuota = total.subtract(acumulado);
-            } else {
-                BigDecimal proporcion = actual.peso().divide(sumaPesos, 6, RoundingMode.HALF_UP);
-                cuota = total.multiply(proporcion).setScale(2, RoundingMode.HALF_UP);
-            }
-            // Limita la cuota al bruto de la línea para evitar errores por redondeo
-            if (actual.tope() != null && cuota.compareTo(actual.tope()) > 0) {
-                cuota = actual.tope();
-            }
-            acumulado = acumulado.add(cuota);
-            salida.put(actual.clave(), cuota);
+            salida.put(pesos.get(i).clave(), asignado[i]);
         }
         return salida;
     }

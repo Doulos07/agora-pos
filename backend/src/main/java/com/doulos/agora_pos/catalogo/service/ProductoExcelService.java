@@ -77,10 +77,10 @@ public class ProductoExcelService {
                 cId.setCellValue(p.getId());
                 cId.setCellStyle(estiloSoloLectura);
 
-                if (p.getSku() != null) row.createCell(1).setCellValue(p.getSku());
-                row.createCell(2).setCellValue(p.getNombre());
-                row.createCell(3).setCellValue(p.getCategoria().getNombre());
-                row.createCell(4).setCellValue(p.getRubro().getNombre());
+                if (p.getSku() != null) row.createCell(1).setCellValue(neutralizarFormula(p.getSku()));
+                row.createCell(2).setCellValue(neutralizarFormula(p.getNombre()));
+                row.createCell(3).setCellValue(neutralizarFormula(p.getCategoria().getNombre()));
+                row.createCell(4).setCellValue(neutralizarFormula(p.getRubro().getNombre()));
                 if (p.getPlu() != null) row.createCell(5).setCellValue(p.getPlu());
                 row.createCell(6).setCellValue(p.getUnidadMedida().name());
                 row.createCell(7).setCellValue(p.getPrecioCompra().doubleValue());
@@ -94,7 +94,8 @@ public class ProductoExcelService {
                 cStock.setCellStyle(estiloSoloLectura);
 
                 // Columna 13 (nuevo_stock) queda intencionalmente vacía
-                obtenerPrimerCodigoUnitario(p.getId()).ifPresent(cod -> row.createCell(14).setCellValue(cod));
+                obtenerPrimerCodigoUnitario(p.getId())
+                        .ifPresent(cod -> row.createCell(14).setCellValue(neutralizarFormula(cod)));
             }
 
             agregarDesplegables(hoja, categorias.size(), rubros.size(), Math.max(rowIdx + 200, 500));
@@ -113,6 +114,13 @@ public class ProductoExcelService {
     public ImportacionExcelResponse importarExcel(MultipartFile archivo, boolean soloValidar, Usuario usuario) {
         if (archivo == null || archivo.isEmpty()) {
             throw new IllegalArgumentException("El archivo Excel es obligatorio");
+        }
+        String originalName = archivo.getOriginalFilename();
+        if (originalName != null) {
+            String lower = originalName.toLowerCase(Locale.ROOT);
+            if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls")) {
+                throw new IllegalArgumentException("Formato no soportado: subí un archivo .xlsx o .xls");
+            }
         }
 
         List<FilaLeida> filas = leerArchivo(archivo);
@@ -198,6 +206,14 @@ public class ProductoExcelService {
                 producto = productoRepository.saveAndFlush(producto);
             } else {
                 producto = v.existente();
+                if (v.unidadMedida() == UnidadMedida.UNIDAD
+                        && producto.getStockActual() != null
+                        && producto.getStockActual().stripTrailingZeros().scale() > 0) {
+                    throw new IllegalArgumentException(
+                            "No se puede cambiar '" + producto.getNombre()
+                                    + "' a UNIDAD mientras tenga stock fraccionario (" + producto.getStockActual() + ")"
+                    );
+                }
                 producto.setSku(v.sku());
                 producto.setNombre(v.nombre());
                 producto.setCategoria(v.categoria());
@@ -472,11 +488,36 @@ public class ProductoExcelService {
         return val.isEmpty() ? null : val;
     }
 
+    private String neutralizarFormula(String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        char first = value.charAt(0);
+        if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+            return "'" + value;
+        }
+        return value;
+    }
+
+    private String normalizarNumeroExcel(String raw) {
+        String s = raw.trim().replace(" ", "");
+        int lastComma = s.lastIndexOf(',');
+        int lastDot = s.lastIndexOf('.');
+        if (lastComma >= 0 && lastDot >= 0) {
+            // El último separador presente actúa como decimal; el otro como miles
+            if (lastComma > lastDot) {
+                return s.replace(".", "").replace(",", ".");
+            }
+            return s.replace(",", "");
+        }
+        return s.replace(",", ".");
+    }
+
     private Long leerLong(Cell cell, DataFormatter formatter, int fila, String col) {
         String txt = leerTexto(cell, formatter);
         if (txt == null) return null;
         try {
-            return new BigDecimal(txt.replace(",", ".")).longValueExact();
+            return new BigDecimal(normalizarNumeroExcel(txt)).longValueExact();
         } catch (Exception e) {
             throw new IllegalArgumentException("Fila " + fila + " (" + col + "): valor numérico inválido '" + txt + "'");
         }
@@ -486,7 +527,7 @@ public class ProductoExcelService {
         String txt = leerTexto(cell, formatter);
         if (txt == null) return null;
         try {
-            return new BigDecimal(txt.replace(",", ".")).intValueExact();
+            return new BigDecimal(normalizarNumeroExcel(txt)).intValueExact();
         } catch (Exception e) {
             throw new IllegalArgumentException("Fila " + fila + " (" + col + "): entero inválido '" + txt + "'");
         }
@@ -500,7 +541,7 @@ public class ProductoExcelService {
         String txt = leerTexto(cell, formatter);
         if (txt == null) return null;
         try {
-            return new BigDecimal(txt.replace(",", "."));
+            return new BigDecimal(normalizarNumeroExcel(txt));
         } catch (Exception e) {
             throw new IllegalArgumentException("Fila " + fila + " (" + col + "): decimal inválido '" + txt + "'");
         }
