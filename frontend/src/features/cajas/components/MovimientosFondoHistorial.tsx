@@ -16,6 +16,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input, Select } from "@/shared/components/ui/input";
 import { exportToCsv } from "@/shared/utils/csvExport";
+import { getDefaultDateRange } from "@/shared/utils/dateRange";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import { useMovimientosFondoQuery } from "../hooks/useCajas";
 import { TIPOS_MOVIMIENTO_FONDO } from "../schemas/cajas.schema";
@@ -24,15 +25,7 @@ import type {
   TipoMovimientoFondo,
 } from "../types/cajas.types";
 
-const getDefaultDates = () => {
-  const today = new Date();
-  const from = new Date(today);
-  from.setDate(today.getDate() - 29);
-  return {
-    desde: from.toISOString().slice(0, 10),
-    hasta: today.toISOString().slice(0, 10),
-  };
-};
+const getDefaultDates = () => getDefaultDateRange(29);
 
 interface MovimientosFondoHistorialProps {
   fondos: readonly CuentaFondoResponse[];

@@ -53,10 +53,14 @@ export const useToggleCajaMutation = () => {
   });
 };
 
-export const useMediosPagoQuery = (soloActivos = false) =>
+export const useMediosPagoQuery = (
+  soloActivos = false,
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: cajasKeys.mediosPago(soloActivos),
     queryFn: () => cajasApi.listarMediosPago(soloActivos),
+    enabled: options?.enabled ?? true,
   });
 
 export const useCrearMedioPagoMutation = () => {
@@ -99,6 +103,13 @@ export const useMiSesionActivaQuery = (enabled = true) =>
     queryFn: cajasApi.obtenerMiSesionActiva,
     enabled,
     retry: false,
+  });
+
+export const useSesionesAbiertasQuery = (enabled = true) =>
+  useQuery({
+    queryKey: ["sesiones-caja", "abiertas"] as const,
+    queryFn: cajasApi.listarSesionesAbiertas,
+    enabled,
   });
 
 export const useAbrirSesionMutation = () => {
@@ -161,6 +172,7 @@ export const useRegistrarMovimientoFondoMutation = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["movimientos-fondo"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: cajasKeys.cajas });
       qc.invalidateQueries({ queryKey: ["contabilidad"] });
     },

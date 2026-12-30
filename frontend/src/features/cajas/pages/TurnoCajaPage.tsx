@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { useConfiguracionQuery } from "@/features/configuracion";
 import { handleFormApiError } from "@/shared/api/apiError";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -24,6 +25,7 @@ import {
   useCajasQuery,
   useCerrarSesionMutation,
   useMiSesionActivaQuery,
+  useSesionesAbiertasQuery,
 } from "../hooks/useCajas";
 import {
   abrirSesionSchema,
@@ -40,8 +42,13 @@ import {
  */
 export const TurnoCajaPage = () => {
   const navigate = useNavigate();
-  const { data: sesionActiva, isLoading: loadingSesion } =
+  const { data: configuracion } = useConfiguracionQuery();
+  const { data: miSesionActiva, isLoading: loadingSesion } =
     useMiSesionActivaQuery(true);
+  const { data: sesionesAbiertas = [], isLoading: loadingAbiertas } =
+    useSesionesAbiertasQuery(!loadingSesion && !miSesionActiva);
+  const sesionActiva = miSesionActiva ?? sesionesAbiertas[0] ?? null;
+  const esSesionAjena = !miSesionActiva && Boolean(sesionActiva);
   const { data: cajas = [] } = useCajasQuery();
   const abrirMutation = useAbrirSesionMutation();
   const cerrarMutation = useCerrarSesionMutation();
@@ -118,7 +125,7 @@ export const TurnoCajaPage = () => {
     );
   };
 
-  if (loadingSesion) {
+  if (loadingSesion || (!miSesionActiva && loadingAbiertas)) {
     return (
       <p className="text-sm text-muted-foreground">Verificando turno...</p>
     );
@@ -130,7 +137,9 @@ export const TurnoCajaPage = () => {
         title="Turno de caja"
         description={
           sesionActiva
-            ? "Tenés una sesión abierta. Contá el efectivo en caja para cerrar tu turno."
+            ? esSesionAjena
+              ? `Hay una sesión abierta por ${sesionActiva.usuarioApertura}. Podés continuar operando o cerrarla con arqueo ciego.`
+              : "Tenés una sesión abierta. Contá el efectivo en caja para cerrar tu turno."
             : "Abrí un turno de caja para habilitar ventas y cobros en efectivo."
         }
       />
@@ -212,8 +221,13 @@ export const TurnoCajaPage = () => {
               <Badge variant="success">ABIERTA</Badge>
             </div>
             <CardDescription>
-              Apertura: {formatDateTime(sesionActiva.fechaApertura)} · Monto
-              inicial: {formatCurrency(sesionActiva.montoInicial)}
+              Apertura:{" "}
+              {formatDateTime(
+                sesionActiva.fechaApertura,
+                configuracion?.zonaHoraria,
+              )}{" "}
+              · Monto inicial: {formatCurrency(sesionActiva.montoInicial)}
+              {esSesionAjena ? ` · Abrió: ${sesionActiva.usuarioApertura}` : ""}
             </CardDescription>
           </CardHeader>
           <CardContent>

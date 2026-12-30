@@ -95,13 +95,13 @@ export const CodigosModal = ({
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
+                  <td colSpan={canManage ? 5 : 4} className="px-3 py-4 text-center text-muted-foreground">
                     Cargando códigos...
                   </td>
                 </tr>
               ) : codigos.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
+                  <td colSpan={canManage ? 5 : 4} className="px-3 py-4 text-center text-muted-foreground">
                     No tiene códigos registrados.
                   </td>
                 </tr>

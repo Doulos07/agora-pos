@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
@@ -65,6 +65,13 @@ export const CobrosClientePage = () => {
       observacion: "",
     },
   });
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      rotateKey();
+    });
+    return () => subscription.unsubscribe();
+  }, [form, rotateKey]);
 
   const selectedClienteId = useWatch({
     control: form.control,

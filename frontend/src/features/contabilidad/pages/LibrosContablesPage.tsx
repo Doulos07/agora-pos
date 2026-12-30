@@ -7,6 +7,7 @@ import { Input, Select } from "@/shared/components/ui/input";
 import { BalanceSumasSaldosTab } from "../components/BalanceSumasSaldosTab";
 import { LibroDiarioTab } from "../components/LibroDiarioTab";
 import { LibroMayorTab } from "../components/LibroMayorTab";
+import { getCurrentMonthRange } from "@/shared/utils/dateRange";
 import {
   useCuentasContableQuery,
   useLibroDiarioQuery,
@@ -16,14 +17,7 @@ import {
 
 type Tab = "diario" | "mayor" | "balance";
 
-const getDefaultDates = () => {
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  return {
-    desde: firstDay.toISOString().slice(0, 10),
-    hasta: today.toISOString().slice(0, 10),
-  };
-};
+const getDefaultDates = () => getCurrentMonthRange();
 
 export const LibrosContablesPage = () => {
   const defaults = getDefaultDates();

@@ -40,7 +40,9 @@ export const useCrearCompraMutation = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: comprasKeys.all });
       qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
       qc.invalidateQueries({ queryKey: ["proveedores"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
     },
   });
 };
@@ -58,7 +60,9 @@ export const useAnularCompraMutation = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: comprasKeys.all });
       qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
       qc.invalidateQueries({ queryKey: ["proveedores"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
     },
   });
 };
@@ -78,6 +82,8 @@ export const useRegistrarCompraPagoMutation = () => {
       qc.invalidateQueries({ queryKey: comprasKeys.pagos(variables.id) });
       qc.invalidateQueries({ queryKey: ["proveedores"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
     },
   });

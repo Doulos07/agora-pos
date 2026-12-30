@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
-import { useMediosPagoQuery, useMiSesionActivaQuery } from "@/features/cajas";
+import {
+  useMediosPagoQuery,
+  useMiSesionActivaQuery,
+  useSesionesAbiertasQuery,
+} from "@/features/cajas";
 import { useProductosQuery, useRubrosQuery } from "@/features/catalogo";
 import { useClientesQuery } from "@/features/clientes";
 import { useConfiguracionQuery } from "@/features/configuracion";
@@ -34,8 +38,11 @@ export const PosPage = () => {
   const isOnline = useOnlineStatus();
   const scanInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: sesionActiva, isLoading: loadingSesion } =
+  const { data: miSesionActiva, isLoading: loadingSesion } =
     useMiSesionActivaQuery(true);
+  const { data: sesionesAbiertas = [], isLoading: loadingAbiertas } =
+    useSesionesAbiertasQuery(!loadingSesion && !miSesionActiva);
+  const sesionActiva = miSesionActiva ?? sesionesAbiertas[0] ?? null;
   const { data: mediosPago = [] } = useMediosPagoQuery(true);
   const { data: clientes = [] } = useClientesQuery({ soloActivos: true });
   const { data: rubros = [] } = useRubrosQuery(true);
@@ -120,7 +127,7 @@ export const PosPage = () => {
     );
   };
 
-  if (loadingSesion) {
+  if (loadingSesion || (!miSesionActiva && loadingAbiertas)) {
     return (
       <p className="text-sm text-muted-foreground">Cargando mostrador...</p>
     );
@@ -172,7 +179,10 @@ export const PosPage = () => {
         cajaNombre={sesionActiva.cajaNombre}
         clientes={clientes}
         clienteId={clienteId}
-        onClienteChange={setClienteId}
+        onClienteChange={(id) => {
+          setClienteId(id);
+          pos.rotateKey();
+        }}
         simulacion={pos.simulacion}
         canCobrar={
           isOnline &&

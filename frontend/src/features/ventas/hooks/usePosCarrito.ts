@@ -350,12 +350,13 @@ export const usePosCarrito = ({
       },
     ]);
     setEfectivoRecibido("");
+    rotateKey();
   };
 
   const addPago = () => {
     const restante = Math.max(
       0,
-      ((simulacion?.subtotal ?? 0) * 100 - sumPagosBaseCents) / 100,
+      (toCents(simulacion?.subtotal ?? 0) - sumPagosBaseCents) / 100,
     );
     setPagos((prev) => [
       ...prev,
@@ -409,6 +410,7 @@ export const usePosCarrito = ({
 
   return {
     idempotencyKey,
+    rotateKey,
     cart,
     simulacion,
     simulating,

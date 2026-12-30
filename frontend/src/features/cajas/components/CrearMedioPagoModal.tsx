@@ -25,7 +25,7 @@ export const CrearMedioPagoModal = ({
   onOpenChange,
 }: CrearMedioPagoModalProps) => {
   const crearMutation = useCrearMedioPagoMutation();
-  const { data: fondos = [] } = useCuentasFondoQuery(true);
+  const { data: fondos = [] } = useCuentasFondoQuery(true, { enabled: open });
   const form = useForm<CrearMedioPagoFormValues>({
     resolver: zodResolver(crearMedioPagoSchema),
     defaultValues: {

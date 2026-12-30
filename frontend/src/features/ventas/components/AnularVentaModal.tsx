@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/features/auth";
 import { useCuentasFondoQuery } from "@/features/contabilidad";
 import { toastApiError } from "@/shared/api/apiError";
 import { FormActions } from "@/shared/components/FormActions";
@@ -16,9 +17,21 @@ interface AnularVentaModalProps {
 }
 
 export const AnularVentaModal = ({ venta, onClose }: AnularVentaModalProps) => {
+  const canVerFondos = usePermission({
+    anyPermission: [
+      "cajas:operar",
+      "cajas:gestionar",
+      "contabilidad:gestionar",
+      "compras:gestionar",
+      "clientes:cobrar",
+      "clientes:gestionar",
+    ],
+  });
   const [motivo, setMotivo] = useState("");
   const [fondoId, setFondoId] = useState("");
-  const { data: fondos = [] } = useCuentasFondoQuery(true);
+  const { data: fondos = [] } = useCuentasFondoQuery(true, {
+    enabled: Boolean(venta) && canVerFondos,
+  });
   const anularMutation = useAnularVentaMutation();
 
   const handleSubmit = (event: React.FormEvent) => {

@@ -21,7 +21,7 @@ interface CajaModalProps {
 export const CajaModal = ({ open, onOpenChange, caja }: CajaModalProps) => {
   const crearMutation = useCrearCajaMutation();
   const editarMutation = useEditarCajaMutation();
-  const { data: fondos = [] } = useCuentasFondoQuery(true);
+  const { data: fondos = [] } = useCuentasFondoQuery(true, { enabled: open });
   const isEditing = Boolean(caja);
 
   const fondoOptions = useMemo(

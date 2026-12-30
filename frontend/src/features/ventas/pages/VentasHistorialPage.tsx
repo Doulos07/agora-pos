@@ -10,6 +10,10 @@ import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { exportToCsv } from "@/shared/utils/csvExport";
+import {
+  getLocalDateString,
+  localDateToUtcRange,
+} from "@/shared/utils/dateRange";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import { AnularVentaModal } from "../components/AnularVentaModal";
 import { DetalleVentaModal } from "../components/DetalleVentaModal";
@@ -17,24 +21,23 @@ import { DevolucionModal } from "../components/DevolucionModal";
 import { useVentasRangoQuery } from "../hooks/useVentas";
 import type { VentaResponse } from "../types/ventas.types";
 
-const toIsoRange = (desdeDate: string, hastaDate: string) => ({
-  desde: new Date(`${desdeDate}T00:00:00`).toISOString(),
-  hasta: new Date(`${hastaDate}T23:59:59.999`).toISOString(),
-});
-
 export const VentasHistorialPage = () => {
-  const today = new Date().toISOString().slice(0, 10);
+  const { data: configuracion } = useConfiguracionQuery();
+  const today = getLocalDateString(new Date(), configuracion?.zonaHoraria);
   const [desdeDate, setDesdeDate] = useState(today);
   const [hastaDate, setHastaDate] = useState(today);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [anularTarget, setAnularTarget] = useState<VentaResponse | null>(null);
   const [devolucionId, setDevolucionId] = useState<number | null>(null);
 
-  const range = toIsoRange(desdeDate, hastaDate);
-  const { data: configuracion } = useConfiguracionQuery();
+  const range = localDateToUtcRange(
+    desdeDate,
+    hastaDate,
+    configuracion?.zonaHoraria,
+  );
   const { data: ventas = [], isLoading } = useVentasRangoQuery(
-    range.desde,
-    range.hasta,
+    range.desdeIso,
+    range.hastaIso,
   );
 
   const columns: readonly ColumnDef<VentaResponse>[] = [

@@ -72,6 +72,9 @@ export const useRegistrarCobroClienteMutation = () => {
         queryKey: clientesKeys.cobros(variables.clienteId),
       });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["movimientos-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
     },
   });

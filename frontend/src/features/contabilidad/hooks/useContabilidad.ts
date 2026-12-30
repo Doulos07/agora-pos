@@ -105,10 +105,14 @@ export const useAsignarCuentaAutomaticaMutation = () => {
   });
 };
 
-export const useCuentasFondoQuery = (soloActivos = false) => {
+export const useCuentasFondoQuery = (
+  soloActivos = false,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: contabilidadKeys.cuentasFondo(soloActivos),
     queryFn: () => contabilidadApi.listarCuentasFondo(soloActivos),
+    enabled: options?.enabled ?? true,
   });
 };
 

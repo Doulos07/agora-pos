@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
@@ -25,7 +25,9 @@ interface PagoCompraModalProps {
 
 export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
-  const { data: fondos = [] } = useCuentasFondoQuery(true);
+  const { data: fondos = [] } = useCuentasFondoQuery(true, {
+    enabled: Boolean(compra),
+  });
   const pagoMutation = useRegistrarCompraPagoMutation();
 
   const form = useForm<RegistrarCompraPagoFormValues>({
@@ -37,6 +39,24 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
       comprobantePago: "",
     },
   });
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      rotateKey();
+    });
+    return () => subscription.unsubscribe();
+  }, [form, rotateKey]);
+
+  const closeAndReset = () => {
+    form.reset({
+      cuentaFondoId: "",
+      formaPago: "TRANSFERENCIA",
+      monto: 0,
+      comprobantePago: "",
+    });
+    rotateKey();
+    onClose();
+  };
 
   const selectedFormaPago = useWatch({
     control: form.control,
@@ -68,9 +88,7 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
           toast.success(
             `Pago registrado. Saldo pendiente: ${formatCurrency(res.saldoPendienteCompra)}`,
           );
-          rotateKey();
-          form.reset();
-          onClose();
+          closeAndReset();
         },
         onError: (error) => handleFormApiError(error, form),
       },
@@ -81,7 +99,7 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
     <Modal
       open={Boolean(compra)}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) closeAndReset();
       }}
       title={compra ? `Pagar compra #${compra.id}` : "Registrar pago"}
       description={
@@ -151,7 +169,7 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
           <Input id="cp-comp" {...form.register("comprobantePago")} />
         </FormField>
         <FormActions
-          onCancel={onClose}
+          onCancel={closeAndReset}
           submitLabel="Registrar pago"
           loadingLabel="Registrando..."
           loading={pagoMutation.isPending}

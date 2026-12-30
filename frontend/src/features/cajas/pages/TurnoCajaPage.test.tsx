@@ -16,6 +16,20 @@ describe("TurnoCajaPage (RN-CAJ-03 arqueo ciego y RN-CAJ-08 apertura)", () => {
       http.get(`${API}/sesiones-caja/activa`, () =>
         HttpResponse.json({ message: "Sin sesión" }, { status: 404 }),
       ),
+      http.get(`${API}/sesiones-caja/abiertas`, () => HttpResponse.json([])),
+      http.get(`${API}/configuracion`, () =>
+        HttpResponse.json({
+          id: 1,
+          nombreFantasia: "Ágora Test",
+          razonSocial: null,
+          cuit: null,
+          direccion: null,
+          telefono: null,
+          zonaHoraria: "America/Argentina/Buenos_Aires",
+          limiteCreditoDefault: 0,
+          permiteStockNegativo: false,
+        }),
+      ),
       http.get(`${API}/cajas`, () =>
         HttpResponse.json([
           {

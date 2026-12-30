@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
@@ -31,6 +32,13 @@ export const MovimientosFondoPage = () => {
   const canManageContabilidad = usePermission({
     permission: "contabilidad:gestionar",
   });
+  const canRegistrarMovimiento = usePermission({
+    anyPermission: [
+      "cajas:operar",
+      "cajas:gestionar",
+      "contabilidad:gestionar",
+    ],
+  });
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
   const { data: fondos = [] } = useCuentasFondoQuery(true);
   const { data: cuentasContable = [] } = useCuentasContableQuery(
@@ -54,6 +62,13 @@ export const MovimientosFondoPage = () => {
       motivo: "",
     },
   });
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      rotateKey();
+    });
+    return () => subscription.unsubscribe();
+  }, [form, rotateKey]);
 
   const tipo = useWatch({ control: form.control, name: "tipo" });
   const reqOrigen =
@@ -106,6 +121,7 @@ export const MovimientosFondoPage = () => {
         description="Registrá transferencias, aportes, ingresos, retiros o gastos menores."
       />
 
+      {canRegistrarMovimiento && (
       <Card>
         <CardHeader>
           <CardTitle>Nuevo movimiento</CardTitle>
@@ -251,6 +267,7 @@ export const MovimientosFondoPage = () => {
           </form>
         </CardContent>
       </Card>
+      )}
 
       <MovimientosFondoHistorial
         fondos={fondos}

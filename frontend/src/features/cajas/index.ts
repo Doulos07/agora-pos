@@ -10,6 +10,7 @@ export {
   useMediosPagoQuery,
   useMiSesionActivaQuery,
   useRegistrarMovimientoFondoMutation,
+  useSesionesAbiertasQuery,
   useSesionesAdminQuery,
   useToggleCajaMutation,
   useToggleMedioPagoMutation,

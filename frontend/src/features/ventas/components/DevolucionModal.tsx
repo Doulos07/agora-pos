@@ -21,7 +21,9 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
   const { data: venta } = useVentaQuery(ventaId);
   const { data: sesionActiva } = useMiSesionActivaQuery(Boolean(ventaId));
-  const { data: mediosPago = [] } = useMediosPagoQuery(true);
+  const { data: mediosPago = [] } = useMediosPagoQuery(true, {
+    enabled: Boolean(ventaId),
+  });
   const devolverMutation = useCrearDevolucionMutation();
 
   const [medioPagoId, setMedioPagoId] = useState("");
@@ -31,6 +33,16 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
   const [motivo, setMotivo] = useState("");
   const [cantidades, setCantidades] = useState<Record<number, string>>({});
   const [reingresan, setReingresan] = useState<Record<number, boolean>>({});
+
+  const resetAndClose = () => {
+    setMedioPagoId("");
+    setMotivoCategoria("");
+    setMotivo("");
+    setCantidades({});
+    setReingresan({});
+    rotateKey();
+    onClose();
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -74,11 +86,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
       {
         onSuccess: (dev) => {
           toast.success(`Devolución #${dev.id} registrada`);
-          rotateKey();
-          setMotivoCategoria("");
-          setMotivo("");
-          setCantidades({});
-          onClose();
+          resetAndClose();
         },
         onError: (error) => toastApiError(error),
       },
@@ -89,7 +97,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
     <Modal
       open={Boolean(ventaId)}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) resetAndClose();
       }}
       title={venta ? `Devolución Venta #${venta.id}` : "Devolución"}
       description="Indicá las cantidades a devolver y si reingresan al stock."
@@ -129,25 +137,28 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                           maxDecimals={3}
                           aria-label={`Devolver ${item.descripcion}`}
                           value={cantidades[itemId] ?? ""}
-                          onValueChange={(_numeric, normalized) =>
+                          onValueChange={(_numeric, normalized) => {
                             setCantidades((prev) => ({
                               ...prev,
                               [itemId]: normalized,
-                            }))
-                          }
+                            }));
+                            rotateKey();
+                          }}
                           className="h-7 text-right font-mono"
                         />
                       </td>
                       <td className="px-3 py-2 text-center">
                         <input
                           type="checkbox"
+                          aria-label={`Reingresa stock ${item.descripcion}`}
                           checked={reingresan[itemId] ?? true}
-                          onChange={(event) =>
+                          onChange={(event) => {
                             setReingresan((prev) => ({
                               ...prev,
                               [itemId]: event.target.checked,
-                            }))
-                          }
+                            }));
+                            rotateKey();
+                          }}
                           className="size-4 accent-primary"
                         />
                       </td>
@@ -163,7 +174,10 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
               <Select
                 id="dev-mp"
                 value={medioPagoId}
-                onChange={(event) => setMedioPagoId(event.target.value)}
+                onChange={(event) => {
+                  setMedioPagoId(event.target.value);
+                  rotateKey();
+                }}
               >
                 <option value="">Seleccionar...</option>
                 {mediosPago.map((mp) => (
@@ -177,11 +191,12 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
               <Select
                 id="dev-cat"
                 value={motivoCategoria}
-                onChange={(event) =>
+                onChange={(event) => {
                   setMotivoCategoria(
                     event.target.value as MotivoDevolucionCategoria | "",
-                  )
-                }
+                  );
+                  rotateKey();
+                }}
               >
                 <option value="">Seleccionar categoría...</option>
                 {MOTIVO_DEVOLUCION_OPTIONS.map((opt) => (
@@ -197,14 +212,17 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                   id="dev-motivo"
                   placeholder="Ej. Envase golpeado al abrir el bulto"
                   value={motivo}
-                  onChange={(event) => setMotivo(event.target.value)}
+                  onChange={(event) => {
+                    setMotivo(event.target.value);
+                    rotateKey();
+                  }}
                 />
               </FormField>
             </div>
           </div>
 
           <FormActions
-            onCancel={onClose}
+            onCancel={resetAndClose}
             submitLabel="Registrar devolución"
             loadingLabel="Registrando..."
             loading={devolverMutation.isPending}

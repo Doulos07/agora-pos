@@ -140,6 +140,15 @@ const cerrarSesion = async (
   return data;
 };
 
+const listarSesionesAbiertas = async (): Promise<
+  SesionCajaOperativaResponse[]
+> => {
+  const { data } = await httpClient.get<SesionCajaOperativaResponse[]>(
+    `${SESIONES_URL}/abiertas`,
+  );
+  return data;
+};
+
 const listarSesionesAdmin = async (
   filtros: SesionFiltros = {},
 ): Promise<SesionCajaAdminResponse[]> => {
@@ -184,6 +193,7 @@ export const cajasApi = {
   activarMedioPago,
   desactivarMedioPago,
   obtenerMiSesionActiva,
+  listarSesionesAbiertas,
   abrirSesion,
   cerrarSesion,
   listarSesionesAdmin,

@@ -64,9 +64,13 @@ export const useCrearVentaMutation = () => {
     mutationFn: (payload: CrearVentaRequest) => ventasApi.crear(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ventasKeys.all });
+      qc.invalidateQueries({ queryKey: ["reportes", "liquidacion-rubros"] });
       qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
       qc.invalidateQueries({ queryKey: ["clientes"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
     },
   });
@@ -84,9 +88,13 @@ export const useAnularVentaMutation = () => {
     }) => ventasApi.anular(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ventasKeys.all });
+      qc.invalidateQueries({ queryKey: ["reportes", "liquidacion-rubros"] });
       qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
       qc.invalidateQueries({ queryKey: ["clientes"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
     },
   });
@@ -99,13 +107,17 @@ export const useCrearDevolucionMutation = () => {
       ventasApi.crearDevolucion(payload),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ventasKeys.all });
+      qc.invalidateQueries({ queryKey: ["reportes", "liquidacion-rubros"] });
       qc.invalidateQueries({ queryKey: ["devoluciones"] });
       qc.invalidateQueries({
         queryKey: ventasKeys.devoluciones(variables.ventaId),
       });
       qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
       qc.invalidateQueries({ queryKey: ["clientes"] });
       qc.invalidateQueries({ queryKey: ["cuentas-fondo"] });
+      qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
+      qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
     },
   });

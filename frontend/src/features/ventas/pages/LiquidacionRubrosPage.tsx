@@ -15,17 +15,11 @@ import {
   LiquidacionCharts,
   type VistaReporteModo,
 } from "../components/LiquidacionCharts";
+import { getCurrentMonthRange } from "@/shared/utils/dateRange";
 import { useLiquidacionRubrosQuery } from "../hooks/useVentas";
 import type { LiquidacionRubroItemResponse } from "../types/ventas.types";
 
-const getDefaultDates = () => {
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  return {
-    desde: firstDay.toISOString().slice(0, 10),
-    hasta: today.toISOString().slice(0, 10),
-  };
-};
+const getDefaultDates = () => getCurrentMonthRange();
 
 export const LiquidacionRubrosPage = () => {
   const defaults = getDefaultDates();

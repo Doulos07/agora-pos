@@ -107,10 +107,15 @@ test.describe("Ciclo operativo completo (DB aislada)", () => {
     const confirmarExceso = page.getByRole("button", {
       name: "Confirmar cobro",
     });
-    if (await confirmarExceso.isVisible().catch(() => false)) {
+    const cobroOk = page.getByText(/Cobro #/i);
+    await Promise.race([
+      confirmarExceso.waitFor({ state: "visible", timeout: 5000 }).catch(() => {}),
+      cobroOk.waitFor({ state: "visible", timeout: 5000 }).catch(() => {}),
+    ]);
+    if (await confirmarExceso.isVisible()) {
       await confirmarExceso.click();
     }
-    await expect(page.getByText(/Cobro #/i)).toBeVisible();
+    await expect(cobroOk).toBeVisible();
 
     // 5. Cerrar turno con arqueo ciego
     await page.goto("/pos/turno");

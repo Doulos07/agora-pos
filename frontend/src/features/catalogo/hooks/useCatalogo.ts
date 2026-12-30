@@ -64,10 +64,14 @@ export const useHistorialPreciosQuery = (productoId: number | null) =>
     enabled: Boolean(productoId),
   });
 
-export const usePromocionesQuery = (soloVigentes = false) =>
+export const usePromocionesQuery = (
+  soloVigentes = false,
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: catalogoKeys.promociones(soloVigentes),
     queryFn: () => catalogoApi.listarPromociones(soloVigentes),
+    enabled: options?.enabled ?? true,
   });
 
 export const useCrearCategoriaMutation = () => {

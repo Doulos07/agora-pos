@@ -35,27 +35,22 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import {
+  getCurrentMonthRange,
+  getLocalDateString,
+  localDateToUtcRange,
+} from "@/shared/utils/dateRange";
+import {
   formatCompactCurrency,
   formatCurrency,
   formatDateTime,
 } from "@/shared/utils/formatters";
 
-const getMonthRange = () => {
-  const today = new Date();
-  return {
-    desde: new Date(today.getFullYear(), today.getMonth(), 1)
-      .toISOString()
-      .slice(0, 10),
-    hasta: today.toISOString().slice(0, 10),
-  };
-};
+const getMonthRange = () => getCurrentMonthRange();
 
 const getTodayIsoRange = () => {
-  const today = new Date().toISOString().slice(0, 10);
-  return {
-    desde: new Date(`${today}T00:00:00`).toISOString(),
-    hasta: new Date(`${today}T23:59:59.999`).toISOString(),
-  };
+  const today = getLocalDateString();
+  const { desdeIso, hastaIso } = localDateToUtcRange(today, today);
+  return { desde: desdeIso, hasta: hastaIso };
 };
 
 export const ReposicionWidget = () => {

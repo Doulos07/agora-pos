@@ -53,7 +53,7 @@ export const EtiquetasModal = ({
     data: promosVigentes = [],
     isFetching,
     refetch,
-  } = usePromocionesQuery(true);
+  } = usePromocionesQuery(true, { enabled: open });
 
   const generatedAt = useMemo(
     () => formatDateTime(new Date().toISOString()),

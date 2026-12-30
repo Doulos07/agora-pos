@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
+import { useEffect } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -35,6 +36,13 @@ export const NuevaCompraPage = () => {
       ],
     },
   });
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      rotateKey();
+    });
+    return () => subscription.unsubscribe();
+  }, [form, rotateKey]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,

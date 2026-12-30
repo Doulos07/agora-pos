@@ -29,7 +29,7 @@ export const ProductosExcelPage = () => {
       anchor.href = url;
       anchor.download = "productos.xlsx";
       anchor.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success("Planilla productos.xlsx descargada");
     } catch (error) {
       toastApiError(error, "No se pudo exportar el archivo Excel.");
