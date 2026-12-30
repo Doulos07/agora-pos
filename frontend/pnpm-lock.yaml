@@ -72,6 +72,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
+      '@playwright/test':
+        specifier: ^1.66.1
+        version: 1.66.1
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)))
@@ -564,6 +567,11 @@ packages:
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
+
+  '@playwright/test@1.66.1':
+    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@reduxjs/toolkit@2.17.0':
     resolution: {integrity: sha512-PWbbzfO/n9O0Jjj0OYT9+T9ICQ2tRoKFOV4kxBBYsvmbeiSLeFGcoJSPzZ6SEhoBcSKmZkXyaMpDZm4oKb7g3w==}
@@ -2160,6 +2168,16 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss-selector-parser@7.2.1:
     resolution: {integrity: sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ==}
     engines: {node: '>=4'}
@@ -3163,6 +3181,10 @@ snapshots:
   '@opentelemetry/api@1.9.1': {}
 
   '@oxc-project/types@0.164.0': {}
+
+  '@playwright/test@1.66.1':
+    dependencies:
+      playwright: 1.66.1
 
   '@reduxjs/toolkit@2.17.0(@types/react@19.3.4)(react-redux@9.3.3(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1))(react@19.3.1)':
     dependencies:
@@ -4592,6 +4614,12 @@ snapshots:
   pkg-up@3.1.0:
     dependencies:
       find-up: 3.0.0
+
+  playwright-core@1.66.1: {}
+
+  playwright@1.66.1:
+    dependencies:
+      playwright-core: 1.66.1
 
   postcss-selector-parser@7.2.1:
     dependencies:
