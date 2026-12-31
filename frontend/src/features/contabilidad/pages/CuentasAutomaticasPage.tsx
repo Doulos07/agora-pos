@@ -4,9 +4,9 @@ import { toast } from "sonner";
 import { toastApiError } from "@/shared/api/apiError";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Select } from "@/shared/components/ui/input";
 import {
   useAsignarCuentaAutomaticaMutation,
   useCuentasAutomaticasQuery,
@@ -83,24 +83,25 @@ export const CuentasAutomaticasPage = () => {
           (row.cuentaContableId ? String(row.cuentaContableId) : "");
 
         return (
-          <Select
+          <SearchableSelect
+            aria-label={`Cuenta para ${row.concepto}`}
+            options={cuentasImputables.map((cuenta) => ({
+              value: String(cuenta.id),
+              label: `${cuenta.codigo} — ${cuenta.nombre}`,
+              description: cuenta.tipo,
+              keywords: cuenta.codigo,
+            }))}
             value={value}
-            onChange={(event) =>
+            onValueChange={(val) =>
               setDrafts((prev) => ({
                 ...prev,
-                [row.concepto]: event.target.value,
+                [row.concepto]: val,
               }))
             }
-            aria-label={`Cuenta para ${row.concepto}`}
+            placeholder="Seleccionar cuenta..."
+            searchPlaceholder="Buscar por código o nombre..."
             className="min-w-64"
-          >
-            <option value="">Seleccionar cuenta...</option>
-            {cuentasImputables.map((cuenta) => (
-              <option key={cuenta.id} value={cuenta.id}>
-                {cuenta.codigo} — {cuenta.nombre} ({cuenta.tipo})
-              </option>
-            ))}
-          </Select>
+          />
         );
       },
     },

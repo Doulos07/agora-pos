@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, Search } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -9,6 +9,10 @@ import { handleFormApiError } from "@/shared/api/apiError";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
+import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "@/shared/components/SearchableSelect";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -40,7 +44,6 @@ const formatSaldoCliente = (saldo: number): string => {
 
 export const CobrosClientePage = () => {
   const { key: idempotencyKey, rotateKey } = useIdempotencyKey();
-  const [clienteFiltro, setClienteFiltro] = useState("");
   const [confirmExcessValues, setConfirmExcessValues] =
     useState<CobroClienteFormValues | null>(null);
 
@@ -48,15 +51,16 @@ export const CobrosClientePage = () => {
   const { data: fondos = [] } = useCuentasFondoQuery(true);
   const registrarMutation = useRegistrarCobroClienteMutation();
 
-  const clientesFiltrados = useMemo(() => {
-    const term = clienteFiltro.trim().toLowerCase();
-    if (!term) return clientes;
-    return clientes.filter(
-      (c) =>
-        c.nombreCompleto.toLowerCase().includes(term) ||
-        c.dni.toLowerCase().includes(term),
-    );
-  }, [clientes, clienteFiltro]);
+  const clienteOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      clientes.map((c) => ({
+        value: String(c.id),
+        label: c.nombreCompleto,
+        description: `DNI ${c.dni} · ${formatSaldoCliente(c.saldo)}`,
+        keywords: c.dni,
+      })),
+    [clientes],
+  );
 
   const form = useForm<CobroClienteFormValues>({
     resolver: zodResolver(cobroClienteSchema),
@@ -115,7 +119,6 @@ export const CobrosClientePage = () => {
           );
           rotateKey();
           setConfirmExcessValues(null);
-          setClienteFiltro("");
           form.reset({
             clienteId: "",
             cuentaFondoId: values.cuentaFondoId,
@@ -164,58 +167,21 @@ export const CobrosClientePage = () => {
             className="flex flex-col gap-4"
           >
             <div className="flex flex-col gap-2">
-              <Label htmlFor="cobro-cliente-buscar">
-                Buscar cliente por nombre o DNI
-              </Label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-                <Input
-                  id="cobro-cliente-buscar"
-                  placeholder="Ej. 30123456 o Juan Pérez"
-                  value={clienteFiltro}
-                  onChange={(event) => setClienteFiltro(event.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              {clienteFiltro.trim() &&
-                clientesFiltrados.length === 1 &&
-                clientesFiltrados[0] &&
-                String(clientesFiltrados[0].id) !== selectedClienteId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    className="self-start"
-                    onClick={() => {
-                      const match = clientesFiltrados[0];
-                      if (match) {
-                        form.setValue("clienteId", String(match.id), {
-                          shouldValidate: true,
-                        });
-                      }
-                    }}
-                  >
-                    Seleccionar: {clientesFiltrados[0].nombreCompleto} (DNI{" "}
-                    {clientesFiltrados[0].dni})
-                  </Button>
+              <Label htmlFor="cobro-cliente">Cliente</Label>
+              <Controller
+                control={form.control}
+                name="clienteId"
+                render={({ field }) => (
+                  <SearchableSelect
+                    id="cobro-cliente"
+                    options={clienteOptions}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="Seleccionar cliente..."
+                    searchPlaceholder="Buscar por nombre o DNI..."
+                  />
                 )}
-
-              <Label htmlFor="cobro-cliente" className="mt-1">
-                Cliente
-              </Label>
-              <Select id="cobro-cliente" {...form.register("clienteId")}>
-                <option value="">
-                  {clientesFiltrados.length === 0
-                    ? "Sin coincidencias"
-                    : "Seleccionar cliente..."}
-                </option>
-                {clientesFiltrados.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombreCompleto} — DNI {c.dni} —{" "}
-                    {formatSaldoCliente(c.saldo)}
-                  </option>
-                ))}
-              </Select>
+              />
               {form.formState.errors.clienteId?.message && (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.clienteId.message}

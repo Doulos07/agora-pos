@@ -90,12 +90,8 @@ test.describe("Ciclo operativo completo (DB aislada)", () => {
 
     // 4. Cobrar cuenta corriente en /pos/cobros
     await page.goto("/pos/cobros");
-    const cliSelect = page.getByLabel("Cliente");
-    const firstCli = await cliSelect
-      .locator("option")
-      .nth(1)
-      .getAttribute("value");
-    await cliSelect.selectOption(firstCli ?? "");
+    await page.getByRole("combobox", { name: "Cliente" }).click();
+    await page.getByRole("option").first().click();
     const fondoSelect = page.getByLabel("Cuenta de fondo destino");
     const firstFondo = await fondoSelect
       .locator("option")

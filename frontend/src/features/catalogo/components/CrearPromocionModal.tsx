@@ -7,6 +7,7 @@ import { handleFormApiError } from "@/shared/api/apiError";
 import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
 import { FormField } from "@/shared/components/FormField";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Button } from "@/shared/components/ui/button";
 import { Input, Select } from "@/shared/components/ui/input";
 import { Modal } from "@/shared/components/ui/modal";
@@ -388,19 +389,29 @@ export const CrearPromocionModal = ({
             </div>
             {fields.map((field, index) => (
               <div key={field.id} className="flex items-center gap-2">
-                <Select
-                  {...form.register(`productos.${index}.productoId`, {
-                    valueAsNumber: true,
-                  })}
-                  className="flex-1"
-                >
-                  <option value={0}>Seleccionar producto...</option>
-                  {productos.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} ({formatCurrency(p.precioVenta)})
-                    </option>
-                  ))}
-                </Select>
+                <div className="min-w-0 flex-1">
+                  <Controller
+                    control={form.control}
+                    name={`productos.${index}.productoId`}
+                    render={({ field: prodField }) => (
+                      <SearchableSelect
+                        aria-label={`Producto ${index + 1}`}
+                        options={productos.map((p) => ({
+                          value: String(p.id),
+                          label: p.nombre,
+                          description: formatCurrency(p.precioVenta),
+                          keywords: `${p.sku ?? ""} ${p.plu ?? ""}`,
+                        }))}
+                        value={prodField.value ? String(prodField.value) : ""}
+                        onValueChange={(val) =>
+                          prodField.onChange(val ? Number(val) : 0)
+                        }
+                        placeholder="Seleccionar producto..."
+                        searchPlaceholder="Buscar por nombre, SKU o PLU..."
+                      />
+                    )}
+                  />
+                </div>
                 <Controller
                   control={form.control}
                   name={`productos.${index}.cantidadRequerida`}

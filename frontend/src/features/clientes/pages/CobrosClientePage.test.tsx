@@ -70,12 +70,15 @@ describe("CobrosClientePage", () => {
 
     renderWithProviders(<CobrosClientePage />, { route: "/pos/cobros" });
 
-    const buscar = await screen.findByLabelText(/Buscar cliente por nombre o DNI/i);
-    await user.type(buscar, "30123456");
-
-    await user.click(
-      await screen.findByRole("button", { name: /Seleccionar: Juan Pérez/i }),
+    const clienteTrigger = await screen.findByRole("combobox", {
+      name: "Cliente",
+    });
+    await user.click(clienteTrigger);
+    const searchInput = await screen.findByPlaceholderText(
+      "Buscar por nombre o DNI...",
     );
+    await user.type(searchInput, "30123456");
+    await user.click(await screen.findByRole("option", { name: /Juan Pérez/ }));
     expect(screen.getAllByText(/Debe \$ 15\.000,00/).length).toBeGreaterThan(0);
 
     // En EFECTIVO solo ofrece Caja Principal
@@ -133,10 +136,12 @@ describe("CobrosClientePage", () => {
 
     renderWithProviders(<CobrosClientePage />, { route: "/pos/cobros" });
 
-    const clienteSelect = await screen.findByLabelText("Cliente");
-    await screen.findByRole("option", { name: /Juan Pérez/i });
+    const clienteTrigger = await screen.findByRole("combobox", {
+      name: "Cliente",
+    });
     await screen.findByRole("option", { name: /Caja Principal/i });
-    await user.selectOptions(clienteSelect, "1");
+    await user.click(clienteTrigger);
+    await user.click(await screen.findByRole("option", { name: /Juan Pérez/ }));
     await user.selectOptions(screen.getByLabelText("Cuenta de fondo destino"), "10");
 
     const montoInput = screen.getByLabelText("Monto a cobrar");

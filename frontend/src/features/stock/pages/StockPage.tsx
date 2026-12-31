@@ -10,9 +10,9 @@ import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Select } from "@/shared/components/ui/input";
 import { exportToCsv } from "@/shared/utils/csvExport";
 import { formatDateTime } from "@/shared/utils/formatters";
 import { AjusteModal } from "../components/AjusteModal";
@@ -203,20 +203,19 @@ export const StockPage = () => {
 
         {tab === "kardex" && (
           <FormField htmlFor="kardex-producto" label="Producto" className="min-w-72">
-            <Select
+            <SearchableSelect
               id="kardex-producto"
-              value={productoId ?? ""}
-              onChange={(event) =>
-                setProductoId(event.target.value ? Number(event.target.value) : null)
-              }
-            >
-              <option value="">Seleccionar producto...</option>
-              {productos.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre} (Stock: {p.stockActual} {p.unidadMedida})
-                </option>
-              ))}
-            </Select>
+              options={productos.map((p) => ({
+                value: String(p.id),
+                label: p.nombre,
+                description: `Stock: ${p.stockActual} ${p.unidadMedida}`,
+                keywords: `${p.sku ?? ""} ${p.plu ?? ""}`,
+              }))}
+              value={productoId ? String(productoId) : ""}
+              onValueChange={(val) => setProductoId(val ? Number(val) : null)}
+              placeholder="Seleccionar producto..."
+              searchPlaceholder="Buscar por nombre, SKU o PLU..."
+            />
           </FormField>
         )}
       </FilterBar>

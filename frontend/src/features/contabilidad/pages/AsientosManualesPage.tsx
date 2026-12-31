@@ -5,10 +5,11 @@ import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
 import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
-import { Input, Label, Select } from "@/shared/components/ui/input";
+import { Input, Label } from "@/shared/components/ui/input";
 import { formatCurrency } from "@/shared/utils/formatters";
 import {
   useCrearAsientoManualMutation,
@@ -137,20 +138,28 @@ export const AsientosManualesPage = () => {
                     {fields.map((field, index) => (
                       <tr key={field.id}>
                         <td className="px-3 py-2">
-                          <Select
-                            aria-label={`Cuenta línea ${index + 1}`}
-                            {...form.register(
-                              `lineas.${index}.cuentaContableId`,
-                              { valueAsNumber: true },
+                          <Controller
+                            control={form.control}
+                            name={`lineas.${index}.cuentaContableId`}
+                            render={({ field: lineField }) => (
+                              <SearchableSelect
+                                aria-label={`Cuenta línea ${index + 1}`}
+                                options={cuentas.map((cuenta) => ({
+                                  value: String(cuenta.id),
+                                  label: `${cuenta.codigo} — ${cuenta.nombre}`,
+                                  keywords: cuenta.codigo,
+                                }))}
+                                value={
+                                  lineField.value ? String(lineField.value) : ""
+                                }
+                                onValueChange={(val) =>
+                                  lineField.onChange(val ? Number(val) : 0)
+                                }
+                                placeholder="Seleccionar cuenta..."
+                                searchPlaceholder="Buscar por código o nombre..."
+                              />
                             )}
-                          >
-                            <option value={0}>Seleccionar cuenta...</option>
-                            {cuentas.map((cuenta) => (
-                              <option key={cuenta.id} value={cuenta.id}>
-                                {cuenta.codigo} — {cuenta.nombre}
-                              </option>
-                            ))}
-                          </Select>
+                          />
                           {form.formState.errors.lineas?.[index]
                             ?.cuentaContableId?.message && (
                             <p className="mt-1 text-xs text-destructive">

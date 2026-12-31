@@ -8,9 +8,10 @@ import { useProveedoresQuery } from "@/features/proveedores";
 import { handleFormApiError } from "@/shared/api/apiError";
 import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { Input, Label, Select } from "@/shared/components/ui/input";
+import { Input, Label } from "@/shared/components/ui/input";
 import {
   useIdempotencyKey,
   useRotateKeyOnValuesChange,
@@ -102,14 +103,27 @@ export const NuevaCompraPage = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <Label htmlFor="compra-prov">Proveedor</Label>
-                <Select id="compra-prov" {...form.register("proveedorId")}>
-                  <option value="">Seleccionar proveedor...</option>
-                  {proveedores.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.razonSocial}
-                    </option>
-                  ))}
-                </Select>
+                <Controller
+                  control={form.control}
+                  name="proveedorId"
+                  render={({ field }) => (
+                    <SearchableSelect
+                      id="compra-prov"
+                      options={proveedores.map((p) => ({
+                        value: String(p.id),
+                        label: p.razonSocial,
+                        description: p.cuit
+                          ? `CUIT ${p.cuit}`
+                          : (p.nombreFantasia ?? undefined),
+                        keywords: `${p.nombreFantasia ?? ""} ${p.cuit ?? ""}`,
+                      }))}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Seleccionar proveedor..."
+                      searchPlaceholder="Buscar por nombre o CUIT..."
+                    />
+                  )}
+                />
                 {form.formState.errors.proveedorId?.message && (
                   <p className="text-xs text-destructive">
                     {form.formState.errors.proveedorId.message}
@@ -178,33 +192,39 @@ export const NuevaCompraPage = () => {
                       return (
                         <tr key={field.id}>
                           <td className="px-3 py-2">
-                            <Select
-                              {...form.register(`items.${index}.productoId`, {
-                                valueAsNumber: true,
-                              })}
-                              onChange={(event) => {
-                                const id = Number(event.target.value);
-                                form.setValue(
-                                  `items.${index}.productoId`,
-                                  id,
-                                  { shouldValidate: true },
-                                );
-                                const prod = productos.find((p) => p.id === id);
-                                if (prod) {
-                                  form.setValue(
-                                    `items.${index}.costoUnitario`,
-                                    prod.precioCompra ?? 0,
-                                  );
-                                }
-                              }}
-                            >
-                              <option value={0}>Seleccionar...</option>
-                              {productos.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.nombre}
-                                </option>
-                              ))}
-                            </Select>
+                            <Controller
+                              control={form.control}
+                              name={`items.${index}.productoId`}
+                              render={({ field: itemField }) => (
+                                <SearchableSelect
+                                  aria-label={`Producto ítem ${index + 1}`}
+                                  options={productos.map((p) => ({
+                                    value: String(p.id),
+                                    label: p.nombre,
+                                    description: p.sku ?? undefined,
+                                    keywords: `${p.sku ?? ""} ${p.plu ?? ""}`,
+                                  }))}
+                                  value={
+                                    itemField.value ? String(itemField.value) : ""
+                                  }
+                                  onValueChange={(val) => {
+                                    const id = val ? Number(val) : 0;
+                                    itemField.onChange(id);
+                                    const prod = productos.find(
+                                      (p) => p.id === id,
+                                    );
+                                    if (prod) {
+                                      form.setValue(
+                                        `items.${index}.costoUnitario`,
+                                        prod.precioCompra ?? 0,
+                                      );
+                                    }
+                                  }}
+                                  placeholder="Seleccionar..."
+                                  searchPlaceholder="Buscar por nombre, SKU o PLU..."
+                                />
+                              )}
+                            />
                           </td>
                           <td className="px-3 py-2">
                             <Controller

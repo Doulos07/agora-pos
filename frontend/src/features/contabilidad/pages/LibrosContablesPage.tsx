@@ -2,8 +2,9 @@ import { useState } from "react";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { Button } from "@/shared/components/ui/button";
-import { Input, Select } from "@/shared/components/ui/input";
+import { Input } from "@/shared/components/ui/input";
 import { BalanceSumasSaldosTab } from "../components/BalanceSumasSaldosTab";
 import { LibroDiarioTab } from "../components/LibroDiarioTab";
 import { LibroMayorTab } from "../components/LibroMayorTab";
@@ -83,22 +84,18 @@ export const LibrosContablesPage = () => {
             label="Cuenta contable"
             className="min-w-64"
           >
-            <Select
+            <SearchableSelect
               id="libros-cuenta"
-              value={cuentaId ?? ""}
-              onChange={(event) =>
-                setCuentaId(
-                  event.target.value ? Number(event.target.value) : null,
-                )
-              }
-            >
-              <option value="">Seleccionar cuenta...</option>
-              {cuentas.map((cuenta) => (
-                <option key={cuenta.id} value={cuenta.id}>
-                  {cuenta.codigo} — {cuenta.nombre}
-                </option>
-              ))}
-            </Select>
+              options={cuentas.map((cuenta) => ({
+                value: String(cuenta.id),
+                label: `${cuenta.codigo} — ${cuenta.nombre}`,
+                keywords: cuenta.codigo,
+              }))}
+              value={cuentaId ? String(cuentaId) : ""}
+              onValueChange={(val) => setCuentaId(val ? Number(val) : null)}
+              placeholder="Seleccionar cuenta..."
+              searchPlaceholder="Buscar por código o nombre..."
+            />
           </FormField>
         )}
       </FilterBar>

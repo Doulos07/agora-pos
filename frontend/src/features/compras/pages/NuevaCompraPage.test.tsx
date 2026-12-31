@@ -64,13 +64,21 @@ describe("NuevaCompraPage", () => {
 
     renderWithProviders(<NuevaCompraPage />, { route: "/admin/compras/nueva" });
 
-    const provSelect = await screen.findByLabelText("Proveedor");
-    await screen.findByRole("option", { name: "Distribuidora Norte" });
-    await screen.findByRole("option", { name: "Fideos Tallarín 500g" });
-    await user.selectOptions(provSelect, "1");
+    const provTrigger = await screen.findByRole("combobox", {
+      name: "Proveedor",
+    });
+    await user.click(provTrigger);
+    await user.click(
+      await screen.findByRole("option", { name: /Distribuidora Norte/ }),
+    );
 
-    const selects = screen.getAllByRole("combobox");
-    await user.selectOptions(selects[1]!, "5");
+    const prodTrigger = screen.getByRole("combobox", {
+      name: "Producto ítem 1",
+    });
+    await user.click(prodTrigger);
+    await user.click(
+      await screen.findByRole("option", { name: /Fideos Tallarín 500g/ }),
+    );
 
     const cantidadInput = screen.getByLabelText("Cantidad bultos ítem 1");
     const unidadesInput = screen.getByLabelText("Unidades por bulto ítem 1");
@@ -88,6 +96,6 @@ describe("NuevaCompraPage", () => {
     expect(
       await screen.findByText("Falta configuración contable de compras"),
     ).toBeInTheDocument();
-    expect(provSelect).toHaveValue("1");
+    expect(provTrigger).toHaveTextContent("Distribuidora Norte");
   });
 });

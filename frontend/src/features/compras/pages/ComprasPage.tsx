@@ -6,10 +6,10 @@ import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { SearchableSelect } from "@/shared/components/SearchableSelect";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Select } from "@/shared/components/ui/input";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import { AnularCompraModal } from "../components/AnularCompraModal";
 import { DetalleCompraModal } from "../components/DetalleCompraModal";
@@ -134,18 +134,19 @@ export const ComprasPage = () => {
 
       <FilterBar>
         <FormField htmlFor="compras-prov" label="Proveedor" className="min-w-64">
-          <Select
+          <SearchableSelect
             id="compras-prov"
+            options={proveedores.map((p) => ({
+              value: String(p.id),
+              label: p.razonSocial,
+              description: p.cuit ? `CUIT ${p.cuit}` : (p.nombreFantasia ?? undefined),
+              keywords: `${p.nombreFantasia ?? ""} ${p.cuit ?? ""}`,
+            }))}
             value={proveedorId}
-            onChange={(event) => setProveedorId(event.target.value)}
-          >
-            <option value="">Todos</option>
-            {proveedores.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.razonSocial}
-              </option>
-            ))}
-          </Select>
+            onValueChange={setProveedorId}
+            emptyOptionLabel="Todos"
+            searchPlaceholder="Buscar por nombre o CUIT..."
+          />
         </FormField>
       </FilterBar>
 
