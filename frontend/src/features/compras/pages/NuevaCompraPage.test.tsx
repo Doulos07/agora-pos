@@ -72,11 +72,12 @@ describe("NuevaCompraPage", () => {
     const selects = screen.getAllByRole("combobox");
     await user.selectOptions(selects[1]!, "5");
 
-    const inputs = screen.getAllByRole("spinbutton");
-    await user.clear(inputs[0]!);
-    await user.type(inputs[0]!, "2");
-    await user.clear(inputs[1]!);
-    await user.type(inputs[1]!, "10");
+    const cantidadInput = screen.getByLabelText("Cantidad bultos ítem 1");
+    const unidadesInput = screen.getByLabelText("Unidades por bulto ítem 1");
+    await user.clear(cantidadInput);
+    await user.type(cantidadInput, "2");
+    await user.clear(unidadesInput);
+    await user.type(unidadesInput, "10");
 
     // 2 bultos * 10 unid * $650 = $ 13.000,00
     expect(

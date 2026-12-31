@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useCuentasFondoQuery } from "@/features/contabilidad";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
 import { FormField } from "@/shared/components/FormField";
 import { Input, Select } from "@/shared/components/ui/input";
@@ -139,12 +140,20 @@ export const CrearMedioPagoModal = ({
 
         <div className="grid grid-cols-2 gap-3">
           <FormField htmlFor="mp-recargo" label="Recargo (%)">
-            <Input
-              id="mp-recargo"
-              type="number"
-              step="0.01"
-              min="0"
-              {...form.register("recargoPorcentaje", { valueAsNumber: true })}
+            <Controller
+              control={form.control}
+              name="recargoPorcentaje"
+              render={({ field }) => (
+                <DecimalInput
+                  id="mp-recargo"
+                  name={field.name}
+                  ref={field.ref}
+                  maxDecimals={2}
+                  value={field.value}
+                  onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
           </FormField>
           <FormField
@@ -152,12 +161,20 @@ export const CrearMedioPagoModal = ({
             label="Descuento (%)"
             error={form.formState.errors.descuentoPorcentaje?.message}
           >
-            <Input
-              id="mp-descuento"
-              type="number"
-              step="0.01"
-              min="0"
-              {...form.register("descuentoPorcentaje", { valueAsNumber: true })}
+            <Controller
+              control={form.control}
+              name="descuentoPorcentaje"
+              render={({ field }) => (
+                <DecimalInput
+                  id="mp-descuento"
+                  name={field.name}
+                  ref={field.ref}
+                  maxDecimals={2}
+                  value={field.value}
+                  onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
           </FormField>
         </div>

@@ -1,17 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
-import { useEffect } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useProductosQuery } from "@/features/catalogo";
 import { useProveedoresQuery } from "@/features/proveedores";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input, Label, Select } from "@/shared/components/ui/input";
-import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import {
+  useIdempotencyKey,
+  useRotateKeyOnValuesChange,
+} from "@/shared/hooks/useIdempotencyKey";
 import { formatCurrency } from "@/shared/utils/formatters";
 import { useCrearCompraMutation } from "../hooks/useCompras";
 import {
@@ -37,12 +40,8 @@ export const NuevaCompraPage = () => {
     },
   });
 
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      rotateKey();
-    });
-    return () => subscription.unsubscribe();
-  }, [form, rotateKey]);
+  const watchedValues = useWatch({ control: form.control });
+  useRotateKeyOnValuesChange(watchedValues, rotateKey);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -208,37 +207,62 @@ export const NuevaCompraPage = () => {
                             </Select>
                           </td>
                           <td className="px-3 py-2">
-                            <Input
-                              type="number"
-                              step="0.001"
-                              min="0.001"
-                              className="text-right font-mono"
-                              {...form.register(
-                                `items.${index}.cantidadBultos`,
-                                { valueAsNumber: true },
+                            <Controller
+                              control={form.control}
+                              name={`items.${index}.cantidadBultos`}
+                              render={({ field: itemField }) => (
+                                <DecimalInput
+                                  name={itemField.name}
+                                  ref={itemField.ref}
+                                  maxDecimals={3}
+                                  aria-label={`Cantidad bultos ítem ${index + 1}`}
+                                  className="text-right font-mono"
+                                  value={itemField.value}
+                                  onValueChange={(num) =>
+                                    itemField.onChange(num ?? Number.NaN)
+                                  }
+                                  onBlur={itemField.onBlur}
+                                />
                               )}
                             />
                           </td>
                           <td className="px-3 py-2">
-                            <Input
-                              type="number"
-                              min="1"
-                              className="text-right font-mono"
-                              {...form.register(
-                                `items.${index}.unidadesPorBulto`,
-                                { valueAsNumber: true },
+                            <Controller
+                              control={form.control}
+                              name={`items.${index}.unidadesPorBulto`}
+                              render={({ field: itemField }) => (
+                                <DecimalInput
+                                  name={itemField.name}
+                                  ref={itemField.ref}
+                                  maxDecimals={0}
+                                  aria-label={`Unidades por bulto ítem ${index + 1}`}
+                                  className="text-right font-mono"
+                                  value={itemField.value}
+                                  onValueChange={(num) =>
+                                    itemField.onChange(num ?? Number.NaN)
+                                  }
+                                  onBlur={itemField.onBlur}
+                                />
                               )}
                             />
                           </td>
                           <td className="px-3 py-2">
-                            <Input
-                              type="number"
-                              step="0.0001"
-                              min="0"
-                              className="text-right font-mono"
-                              {...form.register(
-                                `items.${index}.costoUnitario`,
-                                { valueAsNumber: true },
+                            <Controller
+                              control={form.control}
+                              name={`items.${index}.costoUnitario`}
+                              render={({ field: itemField }) => (
+                                <DecimalInput
+                                  name={itemField.name}
+                                  ref={itemField.ref}
+                                  maxDecimals={4}
+                                  aria-label={`Costo unitario ítem ${index + 1}`}
+                                  className="text-right font-mono"
+                                  value={itemField.value}
+                                  onValueChange={(num) =>
+                                    itemField.onChange(num ?? Number.NaN)
+                                  }
+                                  onBlur={itemField.onBlur}
+                                />
                               )}
                             />
                           </td>

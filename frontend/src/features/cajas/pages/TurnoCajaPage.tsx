@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Unlock } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
 import { useConfiguracionQuery } from "@/features/configuracion";
 import { handleFormApiError } from "@/shared/api/apiError";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { SchemaFields } from "@/shared/components/form/SchemaFields";
 import { Badge } from "@/shared/components/ui/badge";
@@ -19,7 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { Input, Label, Select } from "@/shared/components/ui/input";
+import { Label, Select } from "@/shared/components/ui/input";
 import { formatCurrency, formatDateTime } from "@/shared/utils/formatters";
 import {
   clearTerminalCajaId,
@@ -197,14 +198,22 @@ export const TurnoCajaPage = () => {
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="turno-monto-inicial">Monto inicial</Label>
-                  <Input
-                    id="turno-monto-inicial"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    {...abrirForm.register("montoInicial", {
-                      valueAsNumber: true,
-                    })}
+                  <Controller
+                    control={abrirForm.control}
+                    name="montoInicial"
+                    render={({ field }) => (
+                      <DecimalInput
+                        id="turno-monto-inicial"
+                        name={field.name}
+                        ref={field.ref}
+                        maxDecimals={2}
+                        value={field.value}
+                        onValueChange={(num) =>
+                          field.onChange(num ?? Number.NaN)
+                        }
+                        onBlur={field.onBlur}
+                      />
+                    )}
                   />
                   {abrirForm.formState.errors.montoInicial?.message && (
                     <p className="text-xs text-destructive">

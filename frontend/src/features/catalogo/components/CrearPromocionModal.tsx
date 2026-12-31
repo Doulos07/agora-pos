@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
 import { FormField } from "@/shared/components/FormField";
 import { Button } from "@/shared/components/ui/button";
@@ -221,13 +222,20 @@ export const CrearPromocionModal = ({
               label="Porcentaje descuento (%)"
               error={form.formState.errors.porcentajeDescuento?.message}
             >
-              <Input
-                id="promo-pct"
-                type="number"
-                step="0.01"
-                {...form.register("porcentajeDescuento", {
-                  valueAsNumber: true,
-                })}
+              <Controller
+                control={form.control}
+                name="porcentajeDescuento"
+                render={({ field }) => (
+                  <DecimalInput
+                    id="promo-pct"
+                    name={field.name}
+                    ref={field.ref}
+                    maxDecimals={2}
+                    value={field.value ?? ""}
+                    onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
             </FormField>
           )}
@@ -238,10 +246,20 @@ export const CrearPromocionModal = ({
               label="Cantidad requerida"
               error={form.formState.errors.cantidadRequerida?.message}
             >
-              <Input
-                id="promo-req"
-                type="number"
-                {...form.register("cantidadRequerida", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="cantidadRequerida"
+                render={({ field }) => (
+                  <DecimalInput
+                    id="promo-req"
+                    name={field.name}
+                    ref={field.ref}
+                    maxDecimals={3}
+                    value={field.value ?? ""}
+                    onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
             </FormField>
           )}
@@ -252,10 +270,20 @@ export const CrearPromocionModal = ({
               label="Cantidad paga"
               error={form.formState.errors.cantidadPaga?.message}
             >
-              <Input
-                id="promo-paga"
-                type="number"
-                {...form.register("cantidadPaga", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="cantidadPaga"
+                render={({ field }) => (
+                  <DecimalInput
+                    id="promo-paga"
+                    name={field.name}
+                    ref={field.ref}
+                    maxDecimals={3}
+                    value={field.value ?? ""}
+                    onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
             </FormField>
           )}
@@ -266,11 +294,20 @@ export const CrearPromocionModal = ({
               label="Precio promocional"
               error={form.formState.errors.precioPromocional?.message}
             >
-              <Input
-                id="promo-precio"
-                type="number"
-                step="0.01"
-                {...form.register("precioPromocional", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="precioPromocional"
+                render={({ field }) => (
+                  <DecimalInput
+                    id="promo-precio"
+                    name={field.name}
+                    ref={field.ref}
+                    maxDecimals={2}
+                    value={field.value ?? ""}
+                    onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
             </FormField>
           )}
@@ -364,15 +401,23 @@ export const CrearPromocionModal = ({
                     </option>
                   ))}
                 </Select>
-                <Input
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  aria-label="Cantidad"
-                  className="w-24"
-                  {...form.register(`productos.${index}.cantidadRequerida`, {
-                    valueAsNumber: true,
-                  })}
+                <Controller
+                  control={form.control}
+                  name={`productos.${index}.cantidadRequerida`}
+                  render={({ field: prodField }) => (
+                    <DecimalInput
+                      name={prodField.name}
+                      ref={prodField.ref}
+                      maxDecimals={3}
+                      aria-label="Cantidad"
+                      className="w-24"
+                      value={prodField.value}
+                      onValueChange={(num) =>
+                        prodField.onChange(num ?? Number.NaN)
+                      }
+                      onBlur={prodField.onBlur}
+                    />
+                  )}
                 />
                 <Button
                   type="button"

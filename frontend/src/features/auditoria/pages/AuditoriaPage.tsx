@@ -1,6 +1,7 @@
 import { Eye } from "lucide-react";
 import { useState } from "react";
 import { DataTable, type ColumnDef } from "@/shared/components/DataTable";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { FormField } from "@/shared/components/FormField";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -143,14 +144,14 @@ export const AuditoriaPage = () => {
         </FormField>
 
         <FormField htmlFor="auditoria-entidad-id" label="ID Entidad">
-          <Input
+          <DecimalInput
             id="auditoria-entidad-id"
-            type="number"
+            maxDecimals={0}
             placeholder="Ej. 12"
             value={filtros.entidadId ?? ""}
-            onChange={(event) =>
+            onValueChange={(num) =>
               updateFilter({
-                entidadId: event.target.value ? Number(event.target.value) : undefined,
+                entidadId: num !== null && num > 0 ? num : undefined,
               })
             }
           />

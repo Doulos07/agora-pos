@@ -1,15 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useMemo } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FORMAS_PAGO_OPTIONS } from "@/features/cajas";
 import { useCuentasFondoQuery } from "@/features/contabilidad";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { FormActions } from "@/shared/components/FormActions";
 import { FormField } from "@/shared/components/FormField";
 import { Input, Select } from "@/shared/components/ui/input";
 import { Modal } from "@/shared/components/ui/modal";
-import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import {
+  useIdempotencyKey,
+  useRotateKeyOnValuesChange,
+} from "@/shared/hooks/useIdempotencyKey";
 import { formatCurrency } from "@/shared/utils/formatters";
 import { useRegistrarCompraPagoMutation } from "../hooks/useCompras";
 import {
@@ -40,12 +44,8 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
     },
   });
 
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      rotateKey();
-    });
-    return () => subscription.unsubscribe();
-  }, [form, rotateKey]);
+  const watchedValues = useWatch({ control: form.control });
+  useRotateKeyOnValuesChange(watchedValues, rotateKey);
 
   const closeAndReset = () => {
     form.reset({
@@ -157,12 +157,20 @@ export const PagoCompraModal = ({ compra, onClose }: PagoCompraModalProps) => {
           label="Monto"
           error={form.formState.errors.monto?.message}
         >
-          <Input
-            id="cp-monto"
-            type="number"
-            step="0.01"
-            min="0.01"
-            {...form.register("monto", { valueAsNumber: true })}
+          <Controller
+            control={form.control}
+            name="monto"
+            render={({ field }) => (
+              <DecimalInput
+                id="cp-monto"
+                name={field.name}
+                ref={field.ref}
+                maxDecimals={2}
+                value={field.value}
+                onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                onBlur={field.onBlur}
+              />
+            )}
           />
         </FormField>
         <FormField htmlFor="cp-comp" label="Comprobante (opcional)">

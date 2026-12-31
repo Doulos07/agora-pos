@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -161,15 +162,23 @@ export const AsientosManualesPage = () => {
                           )}
                         </td>
                         <td className="px-3 py-2">
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            aria-label={`Debe línea ${index + 1}`}
-                            className="text-right font-mono"
-                            {...form.register(`lineas.${index}.debe`, {
-                              valueAsNumber: true,
-                            })}
+                          <Controller
+                            control={form.control}
+                            name={`lineas.${index}.debe`}
+                            render={({ field: lineField }) => (
+                              <DecimalInput
+                                name={lineField.name}
+                                ref={lineField.ref}
+                                maxDecimals={2}
+                                aria-label={`Debe línea ${index + 1}`}
+                                className="text-right font-mono"
+                                value={lineField.value}
+                                onValueChange={(num) =>
+                                  lineField.onChange(num ?? Number.NaN)
+                                }
+                                onBlur={lineField.onBlur}
+                              />
+                            )}
                           />
                           {form.formState.errors.lineas?.[index]?.debe
                             ?.message && (
@@ -179,15 +188,23 @@ export const AsientosManualesPage = () => {
                           )}
                         </td>
                         <td className="px-3 py-2">
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            aria-label={`Haber línea ${index + 1}`}
-                            className="text-right font-mono"
-                            {...form.register(`lineas.${index}.haber`, {
-                              valueAsNumber: true,
-                            })}
+                          <Controller
+                            control={form.control}
+                            name={`lineas.${index}.haber`}
+                            render={({ field: lineField }) => (
+                              <DecimalInput
+                                name={lineField.name}
+                                ref={lineField.ref}
+                                maxDecimals={2}
+                                aria-label={`Haber línea ${index + 1}`}
+                                className="text-right font-mono"
+                                value={lineField.value}
+                                onValueChange={(num) =>
+                                  lineField.onChange(num ?? Number.NaN)
+                                }
+                                onBlur={lineField.onBlur}
+                              />
+                            )}
                           />
                         </td>
                         <td className="px-3 py-2 text-right">

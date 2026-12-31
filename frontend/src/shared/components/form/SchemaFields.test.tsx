@@ -65,4 +65,30 @@ describe("SchemaFields (inputs numéricos)", () => {
       expect.anything(),
     );
   });
+
+  it("acepta coma y punto decimal en campos numéricos y no muestra NaN al limpiar", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(<TestForm onSubmit={onSubmit} />);
+
+    const cantidad = screen.getByLabelText("Cantidad");
+    await user.clear(cantidad);
+    expect(cantidad).toHaveValue("");
+
+    await user.type(cantidad, "12,5");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      { opcionalTextoNum: "", obligatorioNum: 12.5 },
+      expect.anything(),
+    );
+
+    await user.clear(cantidad);
+    await user.type(cantidad, "3.25");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      { opcionalTextoNum: "", obligatorioNum: 3.25 },
+      expect.anything(),
+    );
+  });
 });

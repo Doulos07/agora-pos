@@ -51,7 +51,7 @@ describe("TurnoCajaPage (RN-CAJ-03 arqueo ciego y RN-CAJ-08 apertura)", () => {
     await user.selectOptions(cajaSelect, "1");
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Monto inicial")).toHaveValue(25500.5);
+      expect(screen.getByLabelText("Monto inicial")).toHaveValue("25500.5");
     });
   });
 
@@ -120,7 +120,7 @@ describe("TurnoCajaPage (RN-CAJ-03 arqueo ciego y RN-CAJ-08 apertura)", () => {
     renderWithProviders(<TurnoCajaPage />, { route: "/pos/turno" });
 
     const input = await screen.findByLabelText("Efectivo declarado en caja");
-    expect(input).toHaveValue(null);
+    expect(input).toHaveValue("");
 
     await user.click(screen.getByRole("button", { name: "Cerrar turno de caja" }));
     expect(

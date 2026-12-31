@@ -158,6 +158,6 @@ describe("CobrosClientePage", () => {
         "La forma de pago no coincide con la cuenta de fondo",
       ),
     ).toBeInTheDocument();
-    expect(montoInput).toHaveValue(5000);
+    expect(montoInput).toHaveValue("5000");
   });
 });

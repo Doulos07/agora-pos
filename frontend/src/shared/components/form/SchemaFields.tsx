@@ -1,7 +1,13 @@
 import { useId } from "react";
 import { cn } from "cn";
-import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
+import {
+  Controller,
+  type FieldValues,
+  type Path,
+  type UseFormReturn,
+} from "react-hook-form";
 import { z } from "zod";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import {
   formFieldRegistry,
   type SelectOption,
@@ -109,10 +115,8 @@ export const SchemaFields = <TSchema extends z.ZodObject<z.ZodRawShape>>({
           isNumberInput && expectsNumberSchema(fieldSchema);
 
         // `register(name)` inyecta `name`, `ref`, `onChange` y `onBlur` de React Hook Form.
-        const fieldProps = form.register(
-          name,
-          useValueAsNumber ? { valueAsNumber: true } : undefined,
-        );
+        // Los campos numéricos se renderizan vía `Controller` + `DecimalInput` para aceptar `.` y `,`.
+        const fieldProps = isNumberInput ? undefined : form.register(name);
 
         // Los controles booleanos ponen el checkbox/switch al lado de su etiqueta.
         if (meta.control === "checkbox" || meta.control === "switch") {
@@ -209,6 +213,37 @@ export const SchemaFields = <TSchema extends z.ZodObject<z.ZodRawShape>>({
                   </option>
                 ))}
               </select>
+            ) : meta.control === "input" && isNumberInput ? (
+              <Controller
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                  <DecimalInput
+                    id={fieldId}
+                    name={field.name}
+                    ref={field.ref}
+                    value={
+                      typeof field.value === "number" ||
+                      typeof field.value === "string"
+                        ? field.value
+                        : ""
+                    }
+                    onValueChange={(num, normalized) => {
+                      if (useValueAsNumber) {
+                        field.onChange(num ?? Number.NaN);
+                      } else {
+                        field.onChange(normalized);
+                      }
+                    }}
+                    onBlur={field.onBlur}
+                    placeholder={meta.placeholder}
+                    autoComplete={meta.autoComplete}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={describedBy}
+                    className={fieldControlClassName}
+                  />
+                )}
+              />
             ) : meta.control === "input" ? (
               <input
                 id={fieldId}

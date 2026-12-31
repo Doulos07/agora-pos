@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
 import {
@@ -8,6 +7,7 @@ import {
   useCuentasFondoQuery,
 } from "@/features/contabilidad";
 import { handleFormApiError } from "@/shared/api/apiError";
+import { DecimalInput } from "@/shared/components/DecimalInput";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -17,8 +17,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { Input, Label, Select, Textarea } from "@/shared/components/ui/input";
-import { useIdempotencyKey } from "@/shared/hooks/useIdempotencyKey";
+import { Label, Select, Textarea } from "@/shared/components/ui/input";
+import {
+  useIdempotencyKey,
+  useRotateKeyOnValuesChange,
+} from "@/shared/hooks/useIdempotencyKey";
 import { formatCurrency } from "@/shared/utils/formatters";
 import { MovimientosFondoHistorial } from "../components/MovimientosFondoHistorial";
 import { useRegistrarMovimientoFondoMutation } from "../hooks/useCajas";
@@ -63,12 +66,8 @@ export const MovimientosFondoPage = () => {
     },
   });
 
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      rotateKey();
-    });
-    return () => subscription.unsubscribe();
-  }, [form, rotateKey]);
+  const watchedValues = useWatch({ control: form.control });
+  useRotateKeyOnValuesChange(watchedValues, rotateKey);
 
   const tipo = useWatch({ control: form.control, name: "tipo" });
   const reqOrigen =
@@ -229,12 +228,20 @@ export const MovimientosFondoPage = () => {
 
             <div className="flex flex-col gap-1">
               <Label htmlFor="mf-monto">Monto</Label>
-              <Input
-                id="mf-monto"
-                type="number"
-                step="0.01"
-                min="0.01"
-                {...form.register("monto", { valueAsNumber: true })}
+              <Controller
+                control={form.control}
+                name="monto"
+                render={({ field }) => (
+                  <DecimalInput
+                    id="mf-monto"
+                    name={field.name}
+                    ref={field.ref}
+                    maxDecimals={2}
+                    value={field.value}
+                    onValueChange={(num) => field.onChange(num ?? Number.NaN)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {form.formState.errors.monto?.message && (
                 <p className="text-xs text-destructive">

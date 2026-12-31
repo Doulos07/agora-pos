@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Genera un UUID v4 usando `crypto.randomUUID()` cuando está disponible y cae
@@ -44,4 +44,28 @@ export const useIdempotencyKey = () => {
   }, []);
 
   return { key, rotateKey };
+};
+
+/**
+ * Rota la `idempotencyKey` únicamente cuando cambian los valores del formulario
+ * (omite el montaje inicial), usando `useWatch` en lugar de `form.watch()`
+ * para mantener compatibilidad con React Compiler.
+ */
+export const useRotateKeyOnValuesChange = (
+  values: unknown,
+  rotateKey: () => string,
+): void => {
+  const snapshot = JSON.stringify(values);
+  const prevSnapshotRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (prevSnapshotRef.current === null) {
+      prevSnapshotRef.current = snapshot;
+      return;
+    }
+    if (prevSnapshotRef.current !== snapshot) {
+      prevSnapshotRef.current = snapshot;
+      rotateKey();
+    }
+  }, [snapshot, rotateKey]);
 };

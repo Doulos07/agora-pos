@@ -31,11 +31,21 @@ const isAllowedDraft = (
   if (maxDecimals !== undefined) {
     const normalized = normalizeDecimal(raw);
     const dotIndex = normalized.indexOf(".");
+    if (maxDecimals === 0 && dotIndex >= 0) {
+      return false;
+    }
     if (dotIndex >= 0 && normalized.length - dotIndex - 1 > maxDecimals) {
       return false;
     }
   }
   return true;
+};
+
+const formatExternalValue = (value: number | string): string => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "";
+  }
+  return value;
 };
 
 /**
@@ -50,7 +60,7 @@ export const DecimalInput = ({
   onBlur,
   ...props
 }: DecimalInputProps) => {
-  const externalText = String(value);
+  const externalText = formatExternalValue(value);
   const [draft, setDraft] = useState(externalText);
   const [lastExternal, setLastExternal] = useState(externalText);
 
@@ -62,7 +72,7 @@ export const DecimalInput = ({
     const externalNum = parseDecimal(externalText);
     const sameNumber =
       (draftNum !== null && externalNum !== null && draftNum === externalNum) ||
-      (draft.trim() === "" && externalNum === 0);
+      (draft.trim() === "" && (externalNum === 0 || externalNum === null));
     if (!sameNumber) {
       setDraft(externalText);
     }
