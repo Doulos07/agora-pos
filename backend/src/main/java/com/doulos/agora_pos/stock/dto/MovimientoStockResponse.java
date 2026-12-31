@@ -21,6 +21,7 @@ public record MovimientoStockResponse(
         Long ventaItemId,
         Long compraItemId,
         Long devolucionItemId,
+        Long pedidoItemId,
         OffsetDateTime fecha
 ) {
     public static MovimientoStockResponse fromEntity(MovimientoStock m) {
@@ -37,6 +38,7 @@ public record MovimientoStockResponse(
                 m.getVentaItemId(),
                 m.getCompraItemId(),
                 m.getDevolucionItemId(),
+                m.getPedidoItemId(),
                 m.getFecha()
         );
     }

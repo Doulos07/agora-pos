@@ -65,7 +65,7 @@ class MovimientoStockControllerTest {
     void listarKardex_devuelve200() throws Exception {
         MovimientoStockResponse resp = new MovimientoStockResponse(
                 1L, 10L, "Yerba", 1L, "Encargado", TipoMovimientoStock.AJUSTE,
-                DireccionMovimientoStock.ENTRADA, new BigDecimal("5.000"), "Inicial", null, null, null, OffsetDateTime.now(ZoneOffset.UTC)
+                DireccionMovimientoStock.ENTRADA, new BigDecimal("5.000"), "Inicial", null, null, null, null, OffsetDateTime.now(ZoneOffset.UTC)
         );
         when(service.listarKardex(10L)).thenReturn(List.of(resp));
 
@@ -79,7 +79,7 @@ class MovimientoStockControllerTest {
     void mermasYAjustes_bordesDeValidacion() throws Exception {
         MovimientoStockResponse resp = new MovimientoStockResponse(
                 2L, 10L, "Yerba", 1L, "Encargado", TipoMovimientoStock.MERMA,
-                DireccionMovimientoStock.SALIDA, new BigDecimal("0.001"), "Rotura", null, null, null, OffsetDateTime.now(ZoneOffset.UTC)
+                DireccionMovimientoStock.SALIDA, new BigDecimal("0.001"), "Rotura", null, null, null, null, OffsetDateTime.now(ZoneOffset.UTC)
         );
         when(service.registrarMerma(any(RegistrarMermaRequest.class), eq(usuario))).thenReturn(resp);
         when(service.registrarAjuste(any(RegistrarAjusteStockRequest.class), eq(usuario))).thenReturn(resp);

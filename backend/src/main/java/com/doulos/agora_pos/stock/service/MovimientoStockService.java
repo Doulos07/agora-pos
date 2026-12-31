@@ -105,6 +105,26 @@ public class MovimientoStockService {
         return Optional.of(aplicarYGuardar(producto, MovimientoStock.paraAnulacionCompra(producto, usuario, cantidadUnidades, compraItemId)));
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<MovimientoStock> registrarReservaPedido(
+            Producto producto, BigDecimal cantidadUnidades, Long pedidoItemId, Usuario usuario
+    ) {
+        if (!producto.isControlaStock()) {
+            return Optional.empty();
+        }
+        return Optional.of(aplicarYGuardar(producto, MovimientoStock.paraReservaPedido(producto, usuario, cantidadUnidades, pedidoItemId)));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<MovimientoStock> registrarLiberacionPedido(
+            Producto producto, BigDecimal cantidadUnidades, Long pedidoItemId, Usuario usuario
+    ) {
+        if (!producto.isControlaStock()) {
+            return Optional.empty();
+        }
+        return Optional.of(aplicarYGuardar(producto, MovimientoStock.paraLiberacionPedido(producto, usuario, cantidadUnidades, pedidoItemId)));
+    }
+
     private Producto obtenerProductoParaAjusteManual(Long productoId, BigDecimal cantidad) {
         Producto producto = productoService.obtenerYBloquear(productoId);
         if (!producto.isControlaStock()) {

@@ -66,6 +66,9 @@ public class MovimientoStock implements Contabilizable {
     @Column(name = "devolucion_item_id")
     private Long devolucionItemId;
 
+    @Column(name = "pedido_item_id")
+    private Long pedidoItemId;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private OffsetDateTime fecha;
@@ -74,32 +77,42 @@ public class MovimientoStock implements Contabilizable {
 
     public static MovimientoStock paraVenta(Producto producto, Usuario usuario, BigDecimal cantidad, Long ventaItemId) {
         Objects.requireNonNull(ventaItemId, "El ID del ítem de venta es obligatorio");
-        return crear(producto, usuario, TipoMovimientoStock.VENTA, DireccionMovimientoStock.SALIDA, cantidad, null, ventaItemId, null, null);
+        return crear(producto, usuario, TipoMovimientoStock.VENTA, DireccionMovimientoStock.SALIDA, cantidad, null, ventaItemId, null, null, null);
     }
 
     public static MovimientoStock paraAnulacionVenta(Producto producto, Usuario usuario, BigDecimal cantidad, Long ventaItemId) {
         Objects.requireNonNull(ventaItemId, "El ID del ítem de venta es obligatorio");
-        return crear(producto, usuario, TipoMovimientoStock.ANULACION_VENTA, DireccionMovimientoStock.ENTRADA, cantidad, null, ventaItemId, null, null);
+        return crear(producto, usuario, TipoMovimientoStock.ANULACION_VENTA, DireccionMovimientoStock.ENTRADA, cantidad, null, ventaItemId, null, null, null);
     }
 
     public static MovimientoStock paraDevolucionCliente(Producto producto, Usuario usuario, BigDecimal cantidad, Long devolucionItemId) {
         Objects.requireNonNull(devolucionItemId, "El ID del ítem de devolución es obligatorio");
-        return crear(producto, usuario, TipoMovimientoStock.DEVOLUCION_CLIENTE, DireccionMovimientoStock.ENTRADA, cantidad, null, null, null, devolucionItemId);
+        return crear(producto, usuario, TipoMovimientoStock.DEVOLUCION_CLIENTE, DireccionMovimientoStock.ENTRADA, cantidad, null, null, null, devolucionItemId, null);
     }
 
     public static MovimientoStock paraCompra(Producto producto, Usuario usuario, BigDecimal cantidad, Long compraItemId) {
         Objects.requireNonNull(compraItemId, "El ID del ítem de compra es obligatorio");
-        return crear(producto, usuario, TipoMovimientoStock.COMPRA, DireccionMovimientoStock.ENTRADA, cantidad, null, null, compraItemId, null);
+        return crear(producto, usuario, TipoMovimientoStock.COMPRA, DireccionMovimientoStock.ENTRADA, cantidad, null, null, compraItemId, null, null);
     }
 
     public static MovimientoStock paraAnulacionCompra(Producto producto, Usuario usuario, BigDecimal cantidad, Long compraItemId) {
         Objects.requireNonNull(compraItemId, "El ID del ítem de compra es obligatorio");
-        return crear(producto, usuario, TipoMovimientoStock.ANULACION_COMPRA, DireccionMovimientoStock.SALIDA, cantidad, null, null, compraItemId, null);
+        return crear(producto, usuario, TipoMovimientoStock.ANULACION_COMPRA, DireccionMovimientoStock.SALIDA, cantidad, null, null, compraItemId, null, null);
+    }
+
+    public static MovimientoStock paraReservaPedido(Producto producto, Usuario usuario, BigDecimal cantidad, Long pedidoItemId) {
+        Objects.requireNonNull(pedidoItemId, "El ID del ítem de pedido es obligatorio");
+        return crear(producto, usuario, TipoMovimientoStock.RESERVA_PEDIDO, DireccionMovimientoStock.SALIDA, cantidad, null, null, null, null, pedidoItemId);
+    }
+
+    public static MovimientoStock paraLiberacionPedido(Producto producto, Usuario usuario, BigDecimal cantidad, Long pedidoItemId) {
+        Objects.requireNonNull(pedidoItemId, "El ID del ítem de pedido es obligatorio");
+        return crear(producto, usuario, TipoMovimientoStock.LIBERACION_PEDIDO, DireccionMovimientoStock.ENTRADA, cantidad, null, null, null, null, pedidoItemId);
     }
 
     public static MovimientoStock merma(Producto producto, Usuario usuario, BigDecimal cantidad, String motivo) {
         String motivoLimpio = exigirMotivo(motivo);
-        return crear(producto, usuario, TipoMovimientoStock.MERMA, DireccionMovimientoStock.SALIDA, cantidad, motivoLimpio, null, null, null);
+        return crear(producto, usuario, TipoMovimientoStock.MERMA, DireccionMovimientoStock.SALIDA, cantidad, motivoLimpio, null, null, null, null);
     }
 
     public static MovimientoStock ajuste(
@@ -107,7 +120,7 @@ public class MovimientoStock implements Contabilizable {
     ) {
         Objects.requireNonNull(direccion, "La dirección del ajuste es obligatoria");
         String motivoLimpio = exigirMotivo(motivo);
-        return crear(producto, usuario, TipoMovimientoStock.AJUSTE, direccion, cantidad, motivoLimpio, null, null, null);
+        return crear(producto, usuario, TipoMovimientoStock.AJUSTE, direccion, cantidad, motivoLimpio, null, null, null, null);
     }
 
     public BigDecimal calcularDelta() {
@@ -164,7 +177,7 @@ public class MovimientoStock implements Contabilizable {
 
     private static MovimientoStock crear(
             Producto producto, Usuario usuario, TipoMovimientoStock tipo, DireccionMovimientoStock direccion,
-            BigDecimal cantidad, String motivo, Long ventaItemId, Long compraItemId, Long devolucionItemId
+            BigDecimal cantidad, String motivo, Long ventaItemId, Long compraItemId, Long devolucionItemId, Long pedidoItemId
     ) {
         Objects.requireNonNull(producto, "El producto es obligatorio");
         Objects.requireNonNull(usuario, "El usuario es obligatorio");
@@ -182,6 +195,7 @@ public class MovimientoStock implements Contabilizable {
         m.ventaItemId = ventaItemId;
         m.compraItemId = compraItemId;
         m.devolucionItemId = devolucionItemId;
+        m.pedidoItemId = pedidoItemId;
         return m;
     }
 

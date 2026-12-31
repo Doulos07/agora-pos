@@ -22,6 +22,8 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaContable;
 import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
+import com.doulos.agora_pos.pedidos.entity.Pedido;
+import com.doulos.agora_pos.pedidos.service.PedidoService;
 import com.doulos.agora_pos.shared.enums.EstadoOperacion;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import com.doulos.agora_pos.shared.exception.ResourceNotFoundException;
@@ -59,6 +61,7 @@ public class VentaService {
     private final ClienteService clienteService;
     private final CuentaFondoService cuentaFondoService;
     private final AsientoContableService asientoContableService;
+    private final PedidoService pedidoService;
 
     @Transactional(readOnly = true)
     public List<VentaResponse> listarPorSesion(Long sesionCajaId) {
@@ -95,8 +98,18 @@ public class VentaService {
         // RN-VEN-11: toda venta requiere sesión de caja ABIERTA
         SesionCaja sesionCaja = sesionCajaService.exigirSesionAbierta(dto.sesionCajaId());
 
-        // Bloquea productos en orden ascendente de ID para evitar deadlocks
-        Map<Long, Producto> productos = bloquearProductosDeItems(dto.items());
+        // Si proviene de un pedido, bloquea pedido y valida cliente antes de bloquear productos
+        Pedido pedido = null;
+        Set<Long> pedidoProductoIds = Set.of();
+        if (dto.pedidoId() != null) {
+            pedido = pedidoService.obtenerBloqueadoParaVenta(dto.pedidoId(), dto.clienteId());
+            pedidoProductoIds = pedido.getItems().stream()
+                    .map(i -> i.getProducto().getId())
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+
+        // Bloquea la unión de productos (pedido + venta) en orden ascendente para evitar deadlocks
+        Map<Long, Producto> productos = bloquearProductosDeItems(dto.items(), pedidoProductoIds);
 
         // Prepara ítems y evalúa promociones vigentes sobre el carrito
         List<ItemPreparado> preparados = prepararItems(dto.items(), productos);
@@ -125,6 +138,12 @@ public class VentaService {
 
         // Guarda y hace flush para obtener los IDs de VentaItem antes del kardex
         venta = ventaRepository.saveAndFlush(venta);
+
+        // Libera la reserva del pedido antes de descontar la venta para evitar doble baja de stock
+        if (pedido != null) {
+            pedidoService.liberarStockParaVenta(pedido, productos, usuario);
+            pedidoService.marcarEntregado(pedido, venta.getId());
+        }
 
         // Impacta stock por cada ítem de producto (RN-STK-01 y RN-STK-08)
         for (VentaItem item : venta.getItems()) {
@@ -288,10 +307,18 @@ public class VentaService {
     }
 
 
-    private Map<Long, Producto> bloquearProductosDeItems(List<CrearVentaItemRequest> items) {
-        List<Long> idsOrdenados = items.stream()
+    private Map<Long, Producto> bloquearProductosDeItems(
+            List<CrearVentaItemRequest> items,
+            Set<Long> pedidoProductoIds
+    ) {
+        Set<Long> ventaProductoIds = items.stream()
                 .map(CrearVentaItemRequest::productoId)
                 .filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+
+        List<Long> idsOrdenados = java.util.stream.Stream.concat(
+                        ventaProductoIds.stream(), pedidoProductoIds.stream()
+                )
                 .distinct()
                 .sorted()
                 .toList();
@@ -299,7 +326,7 @@ public class VentaService {
         Map<Long, Producto> mapa = new HashMap<>();
         for (Long id : idsOrdenados) {
             Producto p = productoService.obtenerYBloquear(id);
-            if (!p.isActivo()) {
+            if (ventaProductoIds.contains(id) && !p.isActivo()) {
                 throw BusinessException.unprocessable("El producto '" + p.getNombre() + "' está inactivo");
             }
             mapa.put(id, p);
