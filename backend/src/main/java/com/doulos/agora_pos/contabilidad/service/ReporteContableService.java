@@ -9,6 +9,7 @@ import com.doulos.agora_pos.contabilidad.repository.AsientoContableRepository;
 import com.doulos.agora_pos.contabilidad.repository.CuentaContableRepository;
 import com.doulos.agora_pos.contabilidad.repository.ReporteContableRepository;
 import com.doulos.agora_pos.shared.exception.BusinessException;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -125,6 +127,11 @@ public class ReporteContableService {
         }
         if (desde.isAfter(hasta)) {
             throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
+        if (ChronoUnit.DAYS.between(desde, hasta) > RangoFechasValidator.MAX_RANGO_DIAS) {
+            throw new IllegalArgumentException(
+                    "El rango de fechas no puede superar los " + RangoFechasValidator.MAX_RANGO_DIAS + " días"
+            );
         }
         ZoneId zona = configuracionLocalService.obtenerZonaHoraria();
         OffsetDateTime inicio = desde.atStartOfDay(zona).toOffsetDateTime();

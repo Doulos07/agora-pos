@@ -7,6 +7,7 @@ import com.doulos.agora_pos.auditoria.entity.enums.EntidadAuditada;
 import com.doulos.agora_pos.auditoria.repository.AuditoriaEventoRepository;
 import com.doulos.agora_pos.auditoria.specification.AuditoriaEventoSpecs;
 import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -35,8 +37,15 @@ public class AuditoriaConsultaService {
             LocalDate hasta,
             Pageable pageable
     ) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+        if (desde != null && hasta != null) {
+            if (desde.isAfter(hasta)) {
+                throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+            }
+            if (ChronoUnit.DAYS.between(desde, hasta) > RangoFechasValidator.MAX_RANGO_DIAS) {
+                throw new IllegalArgumentException(
+                        "El rango de fechas no puede superar los " + RangoFechasValidator.MAX_RANGO_DIAS + " días"
+                );
+            }
         }
 
         OffsetDateTime inicio = null;

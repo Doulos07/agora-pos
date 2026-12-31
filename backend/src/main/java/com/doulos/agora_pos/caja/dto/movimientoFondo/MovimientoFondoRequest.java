@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -28,6 +29,7 @@ public record MovimientoFondoRequest(
         BigDecimal monto,
 
         @NotBlank(message = "El motivo del movimiento es requerido")
+        @Size(max = 500, message = "El motivo no puede superar los 500 caracteres")
         String motivo
 ) {
 }

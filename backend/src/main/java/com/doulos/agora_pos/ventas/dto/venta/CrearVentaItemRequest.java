@@ -5,12 +5,14 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
 public record CrearVentaItemRequest(
         Long productoId,
         Long productoCodigoId,
+        @Size(max = 255, message = "La descripción no puede superar los 255 caracteres")
         String descripcion,
         Long rubroId,
 

@@ -27,5 +27,6 @@ public record RegistrarCobroClienteRequest(
         @Size(max = 200)
         String comprobantePago,
 
+        @Size(max = 500, message = "La observación no puede superar los 500 caracteres")
         String observacion
 ) {}

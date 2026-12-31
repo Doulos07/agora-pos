@@ -15,6 +15,7 @@ import com.doulos.agora_pos.contabilidad.entity.CuentaFondo;
 import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -112,9 +113,7 @@ public class SesionCajaService {
     public List<SesionCajaAdminResponse> listarHistorialAdmin(
             Long cajaId, EstadoCaja estado, LocalDate desde, LocalDate hasta
     ) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
-        }
+        RangoFechasValidator.validar(desde, hasta);
 
         OffsetDateTime inicio = null;
         OffsetDateTime finExclusivo = null;

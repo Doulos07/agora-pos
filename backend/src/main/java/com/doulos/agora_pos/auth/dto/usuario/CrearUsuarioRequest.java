@@ -10,6 +10,7 @@ import java.util.Set;
 
 public record CrearUsuarioRequest(
         @NotBlank(message = "El nombre completo es obligatorio")
+        @Size(max = 255, message = "El nombre completo no puede superar los 255 caracteres")
         String nombreCompleto,
 
         @NotBlank(message = "El email es obligatorio")

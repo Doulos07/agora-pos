@@ -11,6 +11,7 @@ import java.util.List;
 
 public record CrearAsientoContableRequest(
         @NotBlank(message = "La descripción del asiento es obligatoria")
+        @Size(max = 500, message = "La descripción no puede superar los 500 caracteres")
         String descripcion,
 
         @NotEmpty(message = "El asiento debe tener al menos dos líneas")

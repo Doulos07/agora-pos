@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ public record CrearDevolucionRequest(
         MotivoDevolucionCategoria motivoCategoria,
 
         @NotBlank(message = "El motivo de la devolución es obligatorio")
+        @Size(max = 500, message = "El motivo no puede superar los 500 caracteres")
         String motivo,
 
         @NotEmpty(message = "La devolución debe tener al menos un ítem")

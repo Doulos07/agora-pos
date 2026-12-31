@@ -1,6 +1,7 @@
 package com.doulos.agora_pos.ventas.service;
 
 import com.doulos.agora_pos.configuracion.service.ConfiguracionLocalService;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import com.doulos.agora_pos.ventas.dto.reporte.LiquidacionRubroItemResponse;
 import com.doulos.agora_pos.ventas.dto.reporte.LiquidacionRubrosResponse;
 import com.doulos.agora_pos.ventas.repository.ReporteVentasRepository;
@@ -13,6 +14,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.Function;
 
@@ -30,6 +32,11 @@ public class ReporteVentasService {
         }
         if (desde.isAfter(hasta)) {
             throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
+        }
+        if (ChronoUnit.DAYS.between(desde, hasta) > RangoFechasValidator.MAX_RANGO_DIAS) {
+            throw new IllegalArgumentException(
+                    "El rango de fechas no puede superar los " + RangoFechasValidator.MAX_RANGO_DIAS + " días"
+            );
         }
 
         // Convierte fechas locales a rango semiabierto respetando la zona horaria del comercio

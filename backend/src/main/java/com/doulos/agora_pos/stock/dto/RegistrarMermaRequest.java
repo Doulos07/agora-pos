@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
@@ -17,5 +18,6 @@ public record RegistrarMermaRequest(
         BigDecimal cantidad,
 
         @NotBlank(message = "El motivo es obligatorio")
+        @Size(max = 500, message = "El motivo no puede superar los 500 caracteres")
         String motivo
 ) {}

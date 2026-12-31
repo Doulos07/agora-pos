@@ -15,6 +15,7 @@ import com.doulos.agora_pos.contabilidad.service.AsientoContableService;
 import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import com.doulos.agora_pos.shared.exception.ResourceNotFoundException;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import com.doulos.agora_pos.stock.service.MovimientoStockService;
 import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionItemRequest;
 import com.doulos.agora_pos.ventas.dto.devolucion.CrearDevolucionRequest;
@@ -57,9 +58,7 @@ public class DevolucionService {
         ZoneId zone = configuracionLocalService.obtenerZonaHoraria();
         LocalDate fechaHasta = (hasta != null) ? hasta : LocalDate.now(zone);
         LocalDate fechaDesde = (desde != null) ? desde : fechaHasta.minusDays(29);
-        if (fechaDesde.isAfter(fechaHasta)) {
-            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
-        }
+        RangoFechasValidator.validar(fechaDesde, fechaHasta);
         OffsetDateTime desdeUtc = fechaDesde.atStartOfDay(zone).toOffsetDateTime();
         OffsetDateTime hastaUtc = fechaHasta.plusDays(1).atStartOfDay(zone).minusNanos(1).toOffsetDateTime();
         return devolucionRepository.findByFechaBetweenOrderByFechaDesc(desdeUtc, hastaUtc).stream()

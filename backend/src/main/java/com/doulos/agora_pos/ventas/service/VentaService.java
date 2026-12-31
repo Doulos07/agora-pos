@@ -25,6 +25,7 @@ import com.doulos.agora_pos.contabilidad.service.CuentaFondoService;
 import com.doulos.agora_pos.shared.enums.EstadoOperacion;
 import com.doulos.agora_pos.shared.exception.BusinessException;
 import com.doulos.agora_pos.shared.exception.ResourceNotFoundException;
+import com.doulos.agora_pos.shared.util.RangoFechasValidator;
 import com.doulos.agora_pos.stock.service.MovimientoStockService;
 import com.doulos.agora_pos.ventas.dto.venta.*;
 import com.doulos.agora_pos.ventas.entity.Venta;
@@ -68,9 +69,7 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public List<VentaResponse> listarPorRango(OffsetDateTime desde, OffsetDateTime hasta) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            throw BusinessException.unprocessable("La fecha 'desde' no puede ser posterior a 'hasta'");
-        }
+        RangoFechasValidator.validar(desde, hasta);
         return ventaRepository.findByFechaBetweenOrderByFechaDesc(desde, hasta).stream()
                 .map(v -> VentaResponse.fromEntity(v, false))
                 .toList();
