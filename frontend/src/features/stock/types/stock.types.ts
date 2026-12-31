@@ -5,7 +5,9 @@ export type TipoMovimientoStock =
   | "AJUSTE"
   | "DEVOLUCION_CLIENTE"
   | "ANULACION_VENTA"
-  | "ANULACION_COMPRA";
+  | "ANULACION_COMPRA"
+  | "RESERVA_PEDIDO"
+  | "LIBERACION_PEDIDO";
 
 export type DireccionMovimientoStock = "ENTRADA" | "SALIDA";
 
@@ -22,6 +24,7 @@ export interface MovimientoStockResponse {
   ventaItemId: number | null;
   compraItemId: number | null;
   devolucionItemId: number | null;
+  pedidoItemId: number | null;
   fecha: string;
 }
 

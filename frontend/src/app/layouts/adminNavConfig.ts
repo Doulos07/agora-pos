@@ -50,6 +50,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { to: "/admin", label: "Inicio", icon: Home, end: true },
       { to: "/admin/ventas", label: "Ventas", icon: Receipt, permission: "ventas:ver" },
+      { to: "/pos/pedidos", label: "Pedidos", icon: ClipboardList, permission: "pedidos:gestionar" },
       {
         to: "/admin/devoluciones",
         label: "Devoluciones",

@@ -1,5 +1,6 @@
+import { ClipboardList, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { usePermission } from "@/features/auth";
 import {
@@ -9,6 +10,7 @@ import {
 import { useProductosQuery, useRubrosQuery } from "@/features/catalogo";
 import { useClientesQuery } from "@/features/clientes";
 import { useConfiguracionQuery } from "@/features/configuracion";
+import { usePedidoQuery } from "@/features/pedidos";
 import { toastApiError } from "@/shared/api/apiError";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -45,14 +47,68 @@ export const PosPage = () => {
   const { data: productos = [] } = useProductosQuery({ soloActivos: true });
   const { data: configuracion } = useConfiguracionQuery();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawPedidoId = searchParams.get("pedidoId");
+  const pedidoIdParam =
+    rawPedidoId && /^\d+$/.test(rawPedidoId) ? Number(rawPedidoId) : null;
+  const { data: pedidoCargado } = usePedidoQuery(pedidoIdParam);
   const crearVentaMutation = useCrearVentaMutation();
 
   const [clienteId, setClienteId] = useState("");
+  const [activePedidoId, setActivePedidoId] = useState<number | null>(null);
+  const [hydratedPedidoId, setHydratedPedidoId] = useState<number | null>(null);
   const [libreOpen, setLibreOpen] = useState(false);
   const [cobroOpen, setCobroOpen] = useState(false);
   const [ticketVenta, setTicketVenta] = useState<VentaResponse | null>(null);
 
   const pos = usePosCarrito({ mediosPago, canOmitirAjuste, cobroOpen });
+
+  // Hidrata cliente y carrito al abrir /pos?pedidoId=... sin setState en useEffect
+  if (
+    pedidoCargado &&
+    productos.length > 0 &&
+    hydratedPedidoId !== pedidoCargado.id &&
+    (pedidoCargado.estado === "PENDIENTE" || pedidoCargado.estado === "LISTO")
+  ) {
+    const lines = pedidoCargado.items.map((item) => {
+      const producto = productos.find((p) => p.id === item.productoId);
+      return {
+        uid: `pedido-${pedidoCargado.id}-${item.productoId}`,
+        productoId: item.productoId,
+        productoCodigoId: null,
+        descripcion: item.productoNombre,
+        rubroId: producto?.rubroId ?? null,
+        categoriaNombre: producto?.categoriaNombre ?? null,
+        imagenUrl: producto?.imagenUrl ?? null,
+        cantidad: item.cantidad,
+        precioUnitario: null,
+      };
+    });
+    setHydratedPedidoId(pedidoCargado.id);
+    setClienteId(String(pedidoCargado.clienteId));
+    setActivePedidoId(pedidoCargado.id);
+    pos.replaceCart(lines);
+  }
+
+  useEffect(() => {
+    if (!pedidoCargado) return;
+    if (
+      pedidoCargado.estado !== "PENDIENTE" &&
+      pedidoCargado.estado !== "LISTO"
+    ) {
+      toast.error(
+        `El pedido #${pedidoCargado.id} ya no está disponible (${pedidoCargado.estado}).`,
+      );
+      setSearchParams({}, { replace: true });
+    }
+  }, [pedidoCargado, setSearchParams]);
+
+  const discardPedido = () => {
+    setActivePedidoId(null);
+    setHydratedPedidoId(null);
+    setSearchParams({}, { replace: true });
+    pos.rotateKey();
+  };
 
   const openCobroModal = () => {
     pos.initPagos();
@@ -104,6 +160,7 @@ export const PosPage = () => {
         idempotencyKey: pos.idempotencyKey,
         sesionCajaId: sesionActiva.id,
         clienteId: clienteId ? Number(clienteId) : null,
+        pedidoId: activePedidoId,
         items: toItemRequests(pos.cart),
         pagos: pos.buildPagosPayload(),
       },
@@ -112,6 +169,11 @@ export const PosPage = () => {
           toast.success(`Venta #${venta.id} confirmada`);
           setCobroOpen(false);
           setClienteId("");
+          setActivePedidoId(null);
+          setHydratedPedidoId(null);
+          if (pedidoIdParam !== null) {
+            setSearchParams({}, { replace: true });
+          }
           pos.clearCart();
           setTicketVenta(venta);
         },
@@ -148,6 +210,33 @@ export const PosPage = () => {
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="flex flex-col gap-4 lg:col-span-2">
+        {activePedidoId !== null && pedidoCargado?.id === activePedidoId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+            <div className="flex items-start gap-2">
+              <ClipboardList className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div>
+                <div className="font-medium text-foreground">
+                  Pedido #{pedidoCargado.id} · {pedidoCargado.clienteNombre}{" "}
+                  (stock reservado)
+                </div>
+                {pedidoCargado.nota && (
+                  <p className="text-xs text-muted-foreground">
+                    Nota: {pedidoCargado.nota}
+                  </p>
+                )}
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={discardPedido}
+            >
+              <X />
+              Desvincular pedido
+            </Button>
+          </div>
+        )}
         <PosSearchBar
           scanInputRef={scanInputRef}
           productos={productos}

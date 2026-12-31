@@ -38,6 +38,10 @@ const CobrosClientePage = lazyNamed(
   () => import("@/features/clientes/pages/CobrosClientePage"),
   "CobrosClientePage",
 );
+const PedidosPage = lazyNamed(
+  () => import("@/features/pedidos/pages/PedidosPage"),
+  "PedidosPage",
+);
 
 // General y Ventas Admin
 const DashboardPage = lazyNamed(
@@ -190,6 +194,17 @@ export const router = createBrowserRouter([
             element: <RequirePermission permission="cajas:operar" fallbackPath="/pos" />,
             children: [
               { path: "turno", element: withSuspense(<TurnoCajaPage />) },
+            ],
+          },
+          {
+            element: (
+              <RequirePermission
+                permission="pedidos:gestionar"
+                fallbackPath="/pos"
+              />
+            ),
+            children: [
+              { path: "pedidos", element: withSuspense(<PedidosPage />) },
             ],
           },
           {

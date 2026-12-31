@@ -72,6 +72,7 @@ export const useCrearVentaMutation = () => {
       qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
     },
   });
 };
@@ -96,6 +97,7 @@ export const useAnularVentaMutation = () => {
       qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
     },
   });
 };
@@ -119,6 +121,7 @@ export const useCrearDevolucionMutation = () => {
       qc.invalidateQueries({ queryKey: ["sesiones-caja"] });
       qc.invalidateQueries({ queryKey: ["contabilidad"] });
       qc.invalidateQueries({ queryKey: ["cajas"] });
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
     },
   });
 };

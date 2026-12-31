@@ -24,6 +24,7 @@ export interface CrearVentaRequest {
   idempotencyKey: string;
   sesionCajaId: number;
   clienteId: number | null;
+  pedidoId?: number | null;
   items: CrearVentaItemRequest[];
   pagos: CrearVentaPagoRequest[];
 }

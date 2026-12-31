@@ -338,6 +338,16 @@ export const usePosCarrito = ({
     rotateKey();
   };
 
+  const replaceCart = (lines: CartLine[]) => {
+    setCart(lines);
+    setSimulacion(null);
+    setSimError(false);
+    setSimulating(false);
+    setPagos([]);
+    setEfectivoRecibido("");
+    rotateKey();
+  };
+
   const initPagos = () => {
     const defaultMedio =
       mediosPago.find((m) => m.formaPago === "EFECTIVO") ?? mediosPago[0];
@@ -428,6 +438,7 @@ export const usePosCarrito = ({
     updateCantidad,
     removeLine,
     clearCart,
+    replaceCart,
     initPagos,
     addPago,
     updatePago,

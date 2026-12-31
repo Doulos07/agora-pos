@@ -68,6 +68,21 @@ export const PosLayout = () => {
               Turno de caja
             </NavLink>
           </Can>
+          <Can permission="pedidos:gestionar">
+            <NavLink
+              to="/pos/pedidos"
+              className={({ isActive }) =>
+                cn(
+                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )
+              }
+            >
+              Pedidos
+            </NavLink>
+          </Can>
           <Can anyPermission={["clientes:cobrar", "clientes:gestionar"]}>
             <NavLink
               to="/pos/cobros"
