@@ -53,6 +53,15 @@ test.describe("Ciclo operativo completo (DB aislada)", () => {
     await page.getByRole("button", { name: "Agregar al carrito" }).click();
 
     await page.getByRole("button", { name: /Cobrar \(F4\)/i }).click();
+    // Efectivo demo tiene 5% de descuento: omitimos el ajuste para ingresar $ 2.000
+    // exactos en la caja recién abierta ($ 0) y poder devolver $ 2.000 en efectivo.
+    await page.getByLabel("Omitir ajuste").check();
+    await expect(
+      page.getByRole("dialog").getByText("Descuentos por medio"),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("dialog").getByText("Total final"),
+    ).toBeVisible();
     await page
       .getByLabel("Billetes rápidos")
       .getByRole("button", { name: /\$\s*2\.000,00/ })

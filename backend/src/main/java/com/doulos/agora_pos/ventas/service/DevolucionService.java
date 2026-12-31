@@ -150,7 +150,7 @@ public class DevolucionService {
 
         // RN-STK-02: crea movimiento de stock solo para ítems que reingresan en buen estado
         for (DevolucionItem item : devolucion.getItems()) {
-            if (item.isReingresaStock()) {
+            if (item.isReingresaStock() && item.getVentaItem().getProducto() != null) {
                 Producto producto = item.getVentaItem().getProducto();
                 movimientoStockService.registrarDevolucionCliente(
                         producto, item.getCantidadUnidades(), item.getId(), usuario

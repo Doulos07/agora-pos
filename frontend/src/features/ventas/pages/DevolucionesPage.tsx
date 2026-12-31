@@ -310,15 +310,19 @@ export const DevolucionesPage = () => {
         />
       </div>
 
-      {impactoPorCategoria.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Impacto por categoría</CardTitle>
-            <CardDescription>
-              Monto reintegrado agrupado por causa normalizada.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="h-60">
+      <Card>
+        <CardHeader>
+          <CardTitle>Impacto por categoría</CardTitle>
+          <CardDescription>
+            Monto reintegrado agrupado por causa normalizada.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className={impactoPorCategoria.length > 0 ? "h-60" : ""}>
+          {impactoPorCategoria.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Sin devoluciones en el período seleccionado.
+            </p>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={impactoPorCategoria}
@@ -357,9 +361,9 @@ export const DevolucionesPage = () => {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
 
       <DataTable
         data={devoluciones}

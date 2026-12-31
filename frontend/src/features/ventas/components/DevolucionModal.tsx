@@ -154,7 +154,11 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                         <input
                           type="checkbox"
                           aria-label={`Reingresa stock ${item.descripcion}`}
-                          checked={reingresan[itemId] ?? true}
+                          disabled={item.productoId === null}
+                          checked={
+                            item.productoId !== null &&
+                            (reingresan[itemId] ?? true)
+                          }
                           onChange={(event) => {
                             setReingresan((prev) => ({
                               ...prev,
@@ -162,7 +166,7 @@ export const DevolucionModal = ({ ventaId, onClose }: DevolucionModalProps) => {
                             }));
                             rotateKey();
                           }}
-                          className="size-4 accent-primary"
+                          className="size-4 accent-primary disabled:opacity-40"
                         />
                       </td>
                     </tr>
