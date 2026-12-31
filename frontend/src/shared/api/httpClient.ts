@@ -2,7 +2,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import type { AuthTokens } from "@/shared/types/api.types";
 import { tokenStorage } from "./tokenStorage";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 
 const AUTH_EXCLUDED_PATHS = [
   "/auth/login",
