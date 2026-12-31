@@ -64,7 +64,7 @@ test.describe("Ciclo operativo completo (DB aislada)", () => {
     ).toBeVisible();
     await page
       .getByLabel("Billetes rápidos")
-      .getByRole("button", { name: /\$\s*2\.000,00/ })
+      .getByRole("button", { name: /^\$\s*2\.000,00$/ })
       .click();
     await page.getByRole("button", { name: "Confirmar venta" }).click();
     await expect(page.getByText(/confirmada/i)).toBeVisible();
